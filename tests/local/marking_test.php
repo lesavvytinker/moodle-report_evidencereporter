@@ -258,4 +258,25 @@ final class marking_test extends \advanced_testcase {
         $this->assertSame([$ids[$other->id]], $courses((int) $other->id));
         $this->assertSame([0], array_keys(marking::get_overview((int) $other->id + 1000)), 'No such category');
     }
+
+    /**
+     * A checklist cell opens the learner's own checklist with comment boxes open.
+     */
+    public function test_checklist_link(): void {
+        if (!checklist_items::is_installed()) {
+            $this->markTestSkipped('mod_checklist is not installed');
+        }
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $checklist = $gen->create_module('checklist', ['course' => $course->id]);
+        $learner = $gen->create_and_enrol($course, 'student');
+        $cm = get_fast_modinfo($course)->get_cm($checklist->cmid);
+        $url = marking::marking_url($cm, (int) $learner->id, new \stdClass());
+        $this->assertStringEndsWith('/mod/checklist/report.php', $url->get_path(false));
+        $this->assertEquals(
+            ['id' => $checklist->cmid, 'studentid' => $learner->id, 'editcomments' => 'on'],
+            $url->params()
+        );
+    }
 }

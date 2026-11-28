@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.1 (2026-12-16)
+- On the marking page, a Checklist cell opens that learner's checklist with the comment boxes open, so the assessor
+  can update their marks and add comments on one page (it used to open the gradebook's single view).
+
 ## 0.35.0 (2026-12-15)
 - **Marking for a category:** the all-courses marking overview can be narrowed to a course category (and its
   sub-categories), headed *Marking: <category>*, with a link back to all your courses. Used by Marking nudge 0.3.0 on

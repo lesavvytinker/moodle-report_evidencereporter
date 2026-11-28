@@ -522,6 +522,10 @@ class marking {
                 }
                 return !empty($fact->attemptid) ? new moodle_url('/mod/quiz/review.php', ['attempt' => $fact->attemptid])
                     : new moodle_url('/mod/quiz/view.php', ['id' => $cm->id]);
+            case 'checklist':
+                // The learner's own checklist, with comment boxes open: tick items and comment on one page.
+                return new moodle_url('/mod/checklist/report.php', ['id' => $cm->id, 'studentid' => $userid,
+                    'editcomments' => 'on']);
             default:
                 return new moodle_url('/grade/report/singleview/index.php', ['id' => $cm->course, 'item' => 'user',
                     'itemid' => $userid]);
