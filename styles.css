@@ -9,7 +9,7 @@
 }
 
 .report-evidencereporter-summary .er-summary tr.er-parent td {
-    background-color: #f2f4f7;
+    background-color: var(--er-soft);
     font-weight: 600;
 }
 
@@ -133,7 +133,7 @@
 }
 
 .report-evidencereporter-summary .er-summary tr.er-group th {
-    background-color: #e9ecef;
+    background-color: var(--er-soft);
     font-size: 1.05em;
 }
 
@@ -332,4 +332,163 @@
 }
 .report-evidencereporter-feedback .er-fbk-bar .progress {
     margin-top: .35rem;
+}
+
+/* Evidence summary: layout and spacing. Colours come from the site theme where it sets them. */
+.report-evidencereporter-summary {
+    --er-accent: var(--bs-primary, var(--primary, #0f6cbf));
+    --er-soft: var(--bs-tertiary-bg, #f5f7f9);
+    --er-line: var(--bs-border-color, #dee2e6);
+    --er-muted: var(--bs-secondary-color, #6a737b);
+    max-width: 1200px;
+}
+
+.report-evidencereporter-summary .er-controls {
+    background-color: var(--er-soft);
+    border: 1px solid var(--er-line);
+    border-radius: .5rem;
+    padding: 1rem 1.25rem;
+}
+
+.report-evidencereporter-summary .er-dochead {
+    border-top: 4px solid var(--er-accent);
+    padding-top: 1rem;
+}
+
+.report-evidencereporter-summary .er-title {
+    margin: .75rem 0 1rem;
+}
+
+.report-evidencereporter-summary .er-meta {
+    max-width: 52rem;
+}
+
+.report-evidencereporter-summary .er-meta th {
+    width: 12rem;
+    color: var(--er-muted);
+    font-weight: 600;
+}
+
+.report-evidencereporter-summary .er-meta th,
+.report-evidencereporter-summary .er-meta td {
+    padding: .35rem .5rem .35rem 0;
+}
+
+.report-evidencereporter-summary .er-jump a {
+    white-space: nowrap;
+}
+
+.report-evidencereporter-summary .er-section {
+    margin: 2.5rem 0 1rem;
+    padding-bottom: .4rem;
+    border-bottom: 2px solid var(--er-accent);
+}
+
+.report-evidencereporter-summary .table th,
+.report-evidencereporter-summary .table td {
+    vertical-align: top;
+    padding: .5rem .6rem;
+}
+
+.report-evidencereporter-summary .table thead th {
+    font-size: .875em;
+    font-weight: 600;
+    background-color: var(--er-soft);
+    border-bottom-width: 2px;
+}
+
+.report-evidencereporter-summary .table .badge {
+    margin-top: .25rem;
+}
+
+.report-evidencereporter-summary .er-feedbackline {
+    margin: 1rem 0;
+    padding: .6rem .9rem;
+    border-left: 4px solid var(--er-accent);
+    background-color: var(--er-soft);
+}
+
+.report-evidencereporter-summary .er-competency {
+    border-color: var(--er-line);
+}
+
+.report-evidencereporter-summary .er-comphead {
+    gap: .5rem;
+    background-color: var(--er-soft);
+    border-left: 4px solid var(--er-accent);
+    font-size: 1.05rem;
+    padding: .65rem 1rem;
+}
+
+.report-evidencereporter-summary .er-ratingbadge {
+    background-color: var(--er-accent);
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.report-evidencereporter-summary .er-compbody {
+    padding: 1rem;
+}
+
+.report-evidencereporter-summary .er-compbody > .table:last-child,
+.report-evidencereporter-summary .er-compbody > .er-record:last-child {
+    margin-bottom: 0;
+}
+
+.report-evidencereporter-summary .er-subheading {
+    margin: 1.25rem 0 .4rem;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--er-muted);
+}
+
+.report-evidencereporter-summary .er-compfoot {
+    background-color: transparent;
+    border-top: 1px dashed var(--er-line);
+    padding: .6rem 1rem;
+}
+
+.report-evidencereporter-summary .er-signoff {
+    border: 1px solid var(--er-line);
+    border-radius: .5rem;
+    padding: 1.25rem;
+}
+
+.report-evidencereporter-summary .er-signoffheading {
+    margin-bottom: .75rem;
+}
+
+@media print {
+    .report-evidencereporter-summary {
+        max-width: none;
+    }
+
+    .report-evidencereporter-summary .er-section {
+        margin-top: 1.5rem;
+        break-after: avoid;
+    }
+
+    .report-evidencereporter-summary .er-comphead,
+    .report-evidencereporter-summary .er-subheading,
+    .report-evidencereporter-summary .er-section + p {
+        break-after: avoid;
+    }
+
+    .report-evidencereporter-summary .er-dochead,
+    .report-evidencereporter-summary .er-comphead,
+    .report-evidencereporter-summary .er-ratingbadge,
+    .report-evidencereporter-summary .er-feedbackline,
+    .report-evidencereporter-summary .badge,
+    .report-evidencereporter-summary .table thead th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .report-evidencereporter-summary .er-competency {
+        display: block;
+        break-inside: auto;
+    }
 }

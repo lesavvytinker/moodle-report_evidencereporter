@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0 (2026-12-17)
+- **A tidier evidence summary.** The controls sit in one panel; the document header has an accent rule and a cleaner
+  details table; each section has a ruled heading, with *On this page* links to jump between them; table headers are
+  shaded; each competency's evidence is its own card with the rating as a badge and the RA/LLN lines in its footer;
+  the sign-off is boxed. Colours follow the site theme. Printing and PDFs keep the badges' colours, keep headings with
+  their tables, and let long competencies run across pages without gaps.
+
 ## 0.35.1 (2026-12-16)
 - On the marking page, a Checklist cell opens that learner's checklist with the comment boxes open, so the assessor
   can update their marks and add comments on one page (it used to open the gradebook's single view).

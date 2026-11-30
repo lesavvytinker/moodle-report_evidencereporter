@@ -398,6 +398,7 @@ $string['nopermissiontoviewevidence'] = 'There is no competency evidence for thi
 $string['note'] = 'Assessor note';
 $string['notreleased'] = 'Not released to student';
 $string['notset'] = 'Not set';
+$string['onthispage'] = 'On this page';
 $string['outcome'] = 'Outcome';
 $string['outcomesummary'] = 'Outcome summary';
 $string['overview'] = 'Overview';

@@ -96,7 +96,8 @@
     }
 }}
 <div class="report-evidencereporter-summary">
-    <div class="er-noprint mb-3 d-flex flex-wrap align-items-center">
+    <div class="er-controls er-noprint mb-4">
+    <div class="mb-3 d-flex flex-wrap align-items-center">
         <button type="button" class="btn btn-primary me-2" data-action="report_evidencereporter-print">{{#str}} printsummary, report_evidencereporter {{/str}}</button>
         <a class="btn btn-secondary me-4" href="{{packurl}}" data-action="report_evidencereporter-pack" title="{{#str}} packbuilding, report_evidencereporter {{/str}}">{{downloadpacklabel}}</a>
         <div class="form-check">
@@ -104,7 +105,7 @@
             <label class="form-check-label" for="report_evidencereporter-includefeedback">{{#str}} includefeedback, report_evidencereporter {{/str}}</label>
         </div>
     </div>
-    <form method="get" action="{{formurl}}" class="er-noprint mb-3 d-flex flex-wrap align-items-center" data-region="report_evidencereporter-scope">
+    <form method="get" action="{{formurl}}" class="mb-3 d-flex flex-wrap align-items-center" data-region="report_evidencereporter-scope">
         <input type="hidden" name="userid" value="{{userid}}">
         {{#redactflags}}<input type="hidden" name="{{name}}" value="1">{{/redactflags}}
         <label class="me-3 fw-bold" for="report_evidencereporter-scopechoice">{{#str}} scopechoice, report_evidencereporter {{/str}}</label>
@@ -113,7 +114,7 @@
         </select>
         <button type="submit" class="btn btn-outline-secondary btn-sm">{{#str}} scopeshow, report_evidencereporter {{/str}}</button>
     </form>
-    <form method="get" action="{{formurl}}" class="er-noprint er-redactform mb-3 d-flex flex-wrap align-items-center" data-region="report_evidencereporter-redact">
+    <form method="get" action="{{formurl}}" class="er-redactform mb-0 d-flex flex-wrap align-items-center" data-region="report_evidencereporter-redact">
         <input type="hidden" name="userid" value="{{userid}}">
         {{#scopeparams}}<input type="hidden" name="{{name}}" value="{{value}}">{{/scopeparams}}
         <span class="me-3 fw-bold">{{#str}} redactoptions, report_evidencereporter {{/str}}</span>
@@ -125,7 +126,9 @@
         {{/redactoptions}}
         <button type="submit" class="btn btn-outline-secondary btn-sm">{{#str}} applyredaction, report_evidencereporter {{/str}}</button>
     </form>
+    </div>
 
+    <header class="er-dochead mb-4">
     <div class="er-brand d-flex align-items-center mb-2">
         {{#logourl}}<img src="{{.}}" alt="{{orgname}}" class="er-logo me-3">{{/logourl}}
         <div>
@@ -133,8 +136,8 @@
             {{#documentheader}}<div class="er-docheader small text-muted">{{.}}</div>{{/documentheader}}
         </div>
     </div>
-    <h2 class="h3">{{terms.summarytitle}}</h2>
-    <table class="table table-sm er-meta">
+    <h2 class="h3 er-title">{{terms.summarytitle}}</h2>
+    <table class="table table-sm er-meta mb-0">
         <tbody>
             <tr><th scope="row">{{terms.learner}}</th><td>{{learnername}}</td></tr>
             <tr><th scope="row">{{#str}} username {{/str}}</th><td>{{learnerusername}}</td></tr>
@@ -145,9 +148,10 @@
             <tr><th scope="row">{{#str}} overview, report_evidencereporter {{/str}}</th><td>{{overviewtext}}</td></tr>
         </tbody>
     </table>
+    </header>
     {{#redactionnote}}<p class="er-redactionnote fst-italic">{{.}}</p>{{/redactionnote}}
     {{#frozennote}}<p class="er-frozennote fst-italic">{{#str}} frozenratings, report_evidencereporter {{/str}}</p>{{/frozennote}}
-    <p class="er-feedbackexcluded fst-italic">{{#str}} feedbackexcluded, report_evidencereporter {{/str}}</p>
+    <p class="er-feedbackexcluded fst-italic small text-muted">{{#str}} feedbackexcluded, report_evidencereporter {{/str}}</p>
     {{#restricted}}
         <div class="alert alert-info">{{#str}} restrictednotice, report_evidencereporter {{/str}}</div>
     {{/restricted}}
@@ -161,9 +165,16 @@
         </ul>
     </div>
     {{/hasdeclmissing}}
-    <h3 class="h4 mt-4">{{#str}} summaryheading, report_evidencereporter {{/str}}</h3>
+    <nav class="er-jump er-noprint small mb-2" aria-label="{{#str}} onthispage, report_evidencereporter {{/str}}">
+        <span class="text-muted me-1">{{#str}} onthispage, report_evidencereporter {{/str}}:</span>
+        <a href="#er-sec-summary">{{#str}} summaryheading, report_evidencereporter {{/str}}</a>
+        {{#showadjustments}} · <a href="#er-sec-adjustments">{{#str}} adjustmentsbyassessment, report_evidencereporter {{/str}}</a>{{/showadjustments}}
+        {{#hasllnlines}} · <a href="#er-sec-lln">{{#str}} llnbyassessment, report_evidencereporter {{/str}}</a>{{/hasllnlines}}
+        {{#hasdetails}} · <a href="#er-sec-detail">{{#str}} detailheading, report_evidencereporter {{/str}}</a>{{/hasdetails}}
+    </nav>
+    <h3 class="h4 er-section" id="er-sec-summary">{{#str}} summaryheading, report_evidencereporter {{/str}}</h3>
     <table class="table table-sm table-bordered er-summary">
-        <thead>
+        <thead class="table-light">
             <tr>
                 <th scope="col">{{terms.competency}}</th>
                 <th scope="col">{{#str}} currentrating, report_evidencereporter {{/str}}</th>
@@ -190,11 +201,11 @@
     </table>
 
     {{#showadjustments}}
-    <h3 class="h4 mt-4">{{#str}} adjustmentsbyassessment, report_evidencereporter {{/str}}</h3>
+    <h3 class="h4 er-section" id="er-sec-adjustments">{{#str}} adjustmentsbyassessment, report_evidencereporter {{/str}}</h3>
     <p class="small text-muted mb-1">{{#str}} adjustmentsnote, report_evidencereporter {{/str}}</p>
     {{#hasadjustments}}
     <table class="table table-sm table-bordered er-adjustments">
-        <thead>
+        <thead class="table-light">
             <tr>
                 <th scope="col">{{#str}} assessment, report_evidencereporter {{/str}}</th>
                 <th scope="col">{{#str}} radjline, report_evidencereporter {{/str}}</th>
@@ -227,12 +238,12 @@
     </table>
     {{/hasadjustments}}
     {{#hasfeedbackline}}
-    <p class="mt-3 er-feedbackline"><strong>{{#str}} feedbacklearnerheading, report_evidencereporter {{/str}}:</strong> {{feedbackline}}</p>
+    <p class="er-feedbackline"><strong>{{#str}} feedbacklearnerheading, report_evidencereporter {{/str}}:</strong> {{feedbackline}}</p>
     {{/hasfeedbackline}}
     {{#hasllnlines}}
-    <h3 class="h4 mt-4">{{#str}} llnbyassessment, report_evidencereporter {{/str}}</h3>
+    <h3 class="h4 er-section" id="er-sec-lln">{{#str}} llnbyassessment, report_evidencereporter {{/str}}</h3>
     <table class="table table-sm table-bordered er-lln">
-        <thead>
+        <thead class="table-light">
             <tr>
                 <th scope="col">{{#str}} assessment, report_evidencereporter {{/str}}</th>
                 <th scope="col">{{#str}} llnline, report_evidencereporter {{/str}}</th>
@@ -265,17 +276,21 @@
     {{/showadjustments}}
 
     {{#hasdetails}}
-    <h3 class="h4 mt-4 er-pagebreak">{{#str}} detailheading, report_evidencereporter {{/str}}</h3>
+    <h3 class="h4 er-section er-pagebreak" id="er-sec-detail">{{#str}} detailheading, report_evidencereporter {{/str}}</h3>
     {{/hasdetails}}
     {{#details}}
-    <section class="er-competency mb-4">
-        <h4 class="h5"><span class="er-idnumber">{{idnumber}}</span> {{name}}{{#currentrating}} &middot; {{.}}{{/currentrating}}</h4>
+    <section class="er-competency card mb-4">
+        <h4 class="h5 card-header er-comphead d-flex flex-wrap align-items-center mb-0">
+            <span><span class="er-idnumber">{{idnumber}}</span> {{name}}</span>
+            {{#currentrating}}<span class="badge er-ratingbadge ms-auto">{{.}}</span>{{/currentrating}}
+        </h4>
+        <div class="card-body er-compbody">
         {{#hasevidence}}
         <table class="table table-sm table-bordered er-evidence">
             <colgroup>
                 <col class="er-col-date"><col class="er-col-source"><col class="er-col-rating"><col class="er-col-assessor"><col class="er-col-feedback er-feedback">
             </colgroup>
-            <thead>
+            <thead class="table-light">
                 <tr>
                     <th scope="col">{{#str}} timecreated, report_evidencereporter {{/str}}</th>
                     <th scope="col">{{#str}} evidencesource, report_evidencereporter {{/str}}</th>
@@ -305,12 +320,12 @@
         </table>
         {{/hasevidence}}
         {{#hasattempts}}
-        <p class="fw-bold mb-1">{{#str}} attemptsheading, report_evidencereporter {{/str}}</p>
+        <p class="er-subheading">{{#str}} attemptsheading, report_evidencereporter {{/str}}</p>
         <table class="table table-sm table-bordered er-attempts">
             <colgroup>
                 <col class="er-col-activity"><col class="er-col-attempt"><col class="er-col-dates"><col class="er-col-grade"><col class="er-col-assessor"><col class="er-col-feedback er-feedback">
             </colgroup>
-            <thead>
+            <thead class="table-light">
                 <tr>
                     <th scope="col">{{#str}} activity, report_evidencereporter {{/str}}</th>
                     <th scope="col">{{#str}} attemptnumber, report_evidencereporter {{/str}}</th>
@@ -335,10 +350,10 @@
         </table>
         {{/hasattempts}}
         {{#hasquestions}}
-        <p class="fw-bold mb-1">{{#str}} questionsheading, report_evidencereporter {{/str}}</p>
+        <p class="er-subheading">{{#str}} questionsheading, report_evidencereporter {{/str}}</p>
         <p class="small text-muted mb-1">{{#str}} questionsnote, report_evidencereporter {{/str}}</p>
         <table class="table table-sm table-bordered er-questions">
-            <thead>
+            <thead class="table-light">
                 <tr>
                     <th scope="col">{{#str}} question, report_evidencereporter {{/str}}</th>
                     <th scope="col">{{#str}} questionmark, report_evidencereporter {{/str}}</th>
@@ -379,20 +394,23 @@
         </div>
         {{/records}}
         {{/hasrecords}}
+        </div>
         {{#hasassessmentlines}}
-        <p class="small mb-3 er-adjustmentline"><strong>{{#str}} radjline, report_evidencereporter {{/str}}:</strong>
+        <div class="card-footer er-compfoot small">
+        <p class="mb-1 er-adjustmentline"><strong>{{#str}} radjline, report_evidencereporter {{/str}}:</strong>
             {{#assessmentlines}}{{#sep}} · {{/sep}}{{activity}}: {{#none}}{{#str}} radjna, report_evidencereporter {{/str}}{{/none}}{{^none}}{{text}}{{/none}}{{/assessmentlines}}
         </p>
-        <p class="small mb-3 er-llnline"><strong>{{#str}} llnline, report_evidencereporter {{/str}}:</strong>
+        <p class="mb-0 er-llnline"><strong>{{#str}} llnline, report_evidencereporter {{/str}}:</strong>
             {{#assessmentlines}}{{#sep}} · {{/sep}}{{activity}}: {{lln}}{{/assessmentlines}}
         </p>
+        </div>
         {{/hasassessmentlines}}
     </section>
     {{/details}}
 
     {{#showsignoff}}
     <div class="er-signoff mt-5">
-        <p class="fw-bold">{{signoffheading}}</p>
+        <h3 class="h5 er-signoffheading">{{signoffheading}}</h3>
         {{#signoffstatement}}<p class="er-signoffstatement" style="white-space: pre-line;">{{.}}</p>{{/signoffstatement}}
         <table class="table table-borderless">
             <tbody>
