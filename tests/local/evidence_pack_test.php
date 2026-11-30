@@ -196,6 +196,9 @@ final class evidence_pack_test extends \advanced_testcase {
             $this->assertStringContainsString($reference, $document);
         }
         $this->assertStringContainsString('Sam Student (' . $student->username . ')', $pack->get_filename());
+        // The sign-off box is one table that TCPDF keeps on a single page.
+        $this->assertMatchesRegularExpression('/<table[^>]*nobr="true"><tr><td[^>]*><span style="font-size:12pt;"><strong>'
+            . preg_quote(s(branding::get_signoff_heading()), '/') . '/', $html[0]);
     }
 
     /**

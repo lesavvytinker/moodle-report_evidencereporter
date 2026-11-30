@@ -410,6 +410,7 @@
 
 .report-evidencereporter-summary .er-competency {
     border-color: var(--er-line);
+    margin-bottom: 2.75rem;
 }
 
 .report-evidencereporter-summary .er-comphead {
@@ -490,5 +491,11 @@
     .report-evidencereporter-summary .er-competency {
         display: block;
         break-inside: auto;
+        margin-bottom: 2rem;
+    }
+
+    .report-evidencereporter-summary .er-signoff {
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 }

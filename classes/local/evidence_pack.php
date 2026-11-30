@@ -489,21 +489,30 @@ class evidence_pack {
 
         // Evidence detail per competency (unless switched off in the settings).
         $showdetail = branding::show('evidencedetail');
-        foreach ($showdetail ? $summary->competencies : [] as $comp) {
-            if (!$comp->evidence && !($comp->attempts && branding::show('attempts')) && empty($comp->records)) {
-                continue;
-            }
-            $html .= '<h3>' . s($comp->idnumber . ' ' . $comp->name) . '</h3>';
+        $withdetail = array_filter($showdetail ? $summary->competencies : [], fn($comp) => $comp->evidence
+            || ($comp->attempts && branding::show('attempts')) || !empty($comp->records));
+        if ($withdetail) {
+            $html .= '<h2>' . s(get_string('detailheading', 'report_evidencereporter')) . '</h2>';
+        }
+        foreach ($withdetail as $comp) {
+            // Each unit starts with a shaded heading strip, kept on a page with its table's header and first row.
+            $heading = '<tr><td colspan="5" width="100%" style="background-color:' . pdf_style::SOFTER . ';'
+                . 'border-left:2.5px solid ' . pdf_style::accent() . ';font-size:11pt;"><strong>' . s($comp->idnumber)
+                . '</strong>&nbsp;&nbsp;' . s($comp->name)
+                . ($comp->currentrating !== '' ? '&nbsp;&nbsp;<span style="color:' . pdf_style::accent() . ';font-size:9pt;">'
+                    . s($comp->currentrating) . '</span>' : '') . '</td></tr>';
+            $html .= pdf_style::space(22);
             if ($comp->evidence) {
-                $html .= '<table border="1" cellpadding="3" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
+                $fbwidth = $this->includefeedback ? 34 : 54;
+                $columns = '<tr style="background-color:#e9ecef;font-weight:bold;">'
                     . '<td width="16%">' . s(get_string('timecreated', 'report_evidencereporter')) . '</td>'
-                    . '<td width="' . ($this->includefeedback ? 34 : 54) . '%">'
-                    . s(get_string('evidencesource', 'report_evidencereporter')) . '</td>'
+                    . '<td width="' . $fbwidth . '%">' . s(get_string('evidencesource', 'report_evidencereporter')) . '</td>'
                     . '<td width="14%">' . s(get_string('rating', 'report_evidencereporter')) . '</td>'
                     . '<td width="16%">' . s(terms::get('assessor')) . '</td>'
                     . ($this->includefeedback ? '<td width="20%">' . s(get_string('feedback', 'report_evidencereporter'))
                         . '</td>' : '')
                     . '</tr>';
+                $rows = [];
                 foreach ($comp->evidence as $item) {
                     $source = s($item->source) . ($item->description ? '<br><small>' . s($item->description) . '</small>' : '')
                         . ($item->grade ? '<br>' . s(get_string('activitygrade', 'report_evidencereporter') . ': '
@@ -514,15 +523,21 @@ class evidence_pack {
                             'report_evidencereporter'
                         )) . ': ' . s($item->similaritytext) . '</small>' : '')
                         . ($item->url ? '<br><small>' . s($item->url) . '</small>' : '');
-                    $html .= '<tr><td width="16%">' . s($item->date) . '<br><small>' . s($item->type) . '</small></td>'
-                        . '<td width="' . ($this->includefeedback ? 34 : 54) . '%">' . $source . '</td>'
+                    $rows[] = '<tr><td width="16%">' . s($item->date) . '<br><small>' . s($item->type) . '</small></td>'
+                        . '<td width="' . $fbwidth . '%">' . $source . '</td>'
                         . '<td width="14%">' . s($item->ratinggiven) . '</td>'
                         . '<td width="16%">' . s($item->assessor) . ($item->note ? '<br><small>' . $item->note . '</small>' : '')
                         . '</td>'
                         . ($this->includefeedback ? '<td width="20%">' . $item->feedback . '</td>' : '')
                         . '</tr>';
                 }
-                $html .= '</table>';
+                $html .= '<table border="1" cellpadding="4" width="100%" nobr="true">' . $heading . $columns . array_shift($rows)
+                    . '</table>';
+                if ($rows) {
+                    $html .= '<table border="1" cellpadding="4" width="100%">' . implode('', $rows) . '</table>';
+                }
+            } else {
+                $html .= '<table border="1" cellpadding="4" width="100%" nobr="true">' . $heading . '</table>';
             }
             if ($comp->attempts && branding::show('attempts')) {
                 $html .= '<p><strong>' . s(get_string('attemptsheading', 'report_evidencereporter')) . '</strong></p>'
@@ -568,11 +583,13 @@ class evidence_pack {
             }
         }
         if (branding::show('signoff')) {
-            $html .= '<p>&nbsp;</p><p><strong>' . s(branding::get_signoff_heading()) . '</strong></p>'
-                . (branding::get_signoff_statement() !== '' ? '<p>' . nl2br(s(branding::get_signoff_statement())) . '</p>' : '')
-                . '<p>' . s(get_string('reviewedby', 'report_evidencereporter')) . ': ________________________ &nbsp; '
+            // Boxed, and never split across pages.
+            $html .= pdf_style::space(24) . '<table border="1" cellpadding="10" width="100%" nobr="true"><tr><td width="100%">'
+                . '<span style="font-size:12pt;"><strong>' . s(branding::get_signoff_heading()) . '</strong></span><br><br>'
+                . (branding::get_signoff_statement() !== '' ? nl2br(s(branding::get_signoff_statement())) . '<br><br>' : '')
+                . '<br>' . s(get_string('reviewedby', 'report_evidencereporter')) . ': ________________________ &nbsp; '
                 . s(get_string('signature', 'report_evidencereporter')) . ': __________________ &nbsp; '
-                . s(get_string('date')) . ': ____________</p>';
+                . s(get_string('date')) . ': ____________<br></td></tr></table>';
         }
         return $html;
     }
@@ -727,7 +744,7 @@ class evidence_pack {
      * @return string PDF bytes
      */
     public function html_to_pdf(string $title, string $html): string {
-        $html = self::branded_html($html);
+        $html = pdf_style::apply(self::branded_html($html));
         if (defined('PHPUNIT_TEST') && PHPUNIT_TEST) {
             $this->renderedhtml[] = $html;
         }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37.0 (2026-12-18)
+- **The evidence pack's PDFs match the new summary look:** a brand-coloured rule under the title and each section
+  heading, light table lines, shaded header rows, and each unit opening with a shaded heading strip that stays on the
+  same page as its table's header and first row. The colour is the site theme's brand colour. An *Evidence by
+  competency* heading now introduces the per-unit detail, as on the page.
+- **The sign-off box always stays together on one page**, in the pack and when printing the summary page.
+- **More white space between units**, on the page, in print and in the pack.
+
 ## 0.36.0 (2026-12-17)
 - **A tidier evidence summary.** The controls sit in one panel; the document header has an accent rule and a cleaner
   details table; each section has a ruled heading, with *On this page* links to jump between them; table headers are
