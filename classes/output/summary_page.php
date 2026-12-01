@@ -128,7 +128,8 @@ class summary_page implements renderable, templatable {
             }
         }
 
-        // Reasonable adjustments by assessment ("No adjustment needed" or "Not recorded" when none), and where the viewer may record one for this learner.
+        // Reasonable adjustments by assessment ("No adjustment needed" or "Not recorded" when none), and where the
+        // viewer may record one for this learner.
         $assessments = [];
         $llnlines = [];
         foreach ($this->summary->assessments ?? [] as $assessment) {

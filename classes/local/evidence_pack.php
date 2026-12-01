@@ -595,7 +595,8 @@ class evidence_pack {
     }
 
     /**
-     * Reasonable adjustments by assessment, for the summary PDF ("No adjustment needed" or "Not recorded" when none): reasons only when the site includes
+     * Reasonable adjustments by assessment, for the summary PDF ("No adjustment needed" or "Not recorded" when none):
+     * reasons only when the site includes
      * them in downloads.
      *
      * @param \stdClass[] $assessments From {@see reasonable_adjustments::get_by_assessment()}

@@ -398,7 +398,8 @@ class reasonable_adjustments {
     }
 
     /**
-     * Every assessment linked to the given competencies, for the learner, with its reasonable adjustments (none: "No adjustment needed" or "Not recorded").
+     * Every assessment linked to the given competencies, for the learner, with its reasonable adjustments (none: "No
+     * adjustment needed" or "Not recorded").
      * Assessments are the learner's courses' activities linked to the competencies, plus any activity with an adjustment
      * for them; only those where the current user may see adjustments are listed, so nothing is shown to someone
      * who couldn't see one.
@@ -408,8 +409,9 @@ class reasonable_adjustments {
      * @param identity|null $identity Redaction for staff names
      * @param bool $fordownload See {@see format()}
      * @return stdClass[] cmid, activity, courseid, competencyids (int[]), items (see {@see get_for_user()}; with the
-     *                    assessor's recorded RA when there's no detailed adjustment), text (one line: the "none" wording, "Not recorded" or the
-     *                    adjustments), lln (one line: the "none" wording, the details or "Not recorded"), llnrecorded, llnyes
+     *                    assessor's recorded RA when there's no detailed adjustment), text (one line: the "none" wording,
+     *                    "Not recorded" or the adjustments), ranotrecorded, lln (one line: the "none" wording, the
+     *                    details or "Not recorded"), llnrecorded, llnyes, recorded, recordedtext
      */
     public static function get_by_assessment(
         int $userid,
