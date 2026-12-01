@@ -182,19 +182,23 @@ final class reasonable_adjustments_test extends \advanced_testcase {
         $this->assertStringContainsString('name="cmid"', $html, 'The teacher may record more.');
         $this->assertStringContainsString('Reasonable adjustments by assessment', $html);
 
-        // Every assessment is listed: those with none say N/A, there and under each competency.
+        // Every assessment is listed: those with nothing recorded say so, there and under each competency.
         $assessments = $summary->assessments;
         $this->assertSame(
             ['Knowledge quiz', 'Practice plan', 'Networking forum'],
             array_map(fn($a) => $a->activity, $assessments)
         );
-        $this->assertSame('N/A', $assessments[2]->text);
+        $this->assertSame('Not recorded', $assessments[2]->text);
+        $this->assertTrue($assessments[2]->ranotrecorded);
         $this->assertSame([], $assessments[2]->items);
         $pcsummary = array_values(array_filter($summary->competencies, fn($c) => (int) $c->id === (int) $d->pc->get('id')))[0];
         $this->assertCount(3, $pcsummary->assessments);
-        $this->assertMatchesRegularExpression('~Networking forum</td>\\s*<td colspan="5">N/A</td>~', $html);
+        $this->assertMatchesRegularExpression(
+            '~Networking forum</td>\\s*<td colspan="4" class="text-muted">Not recorded</td>~',
+            $html
+        );
 
-        // A teacher in another course sees none of them, and no "N/A" either.
+        // A teacher in another course sees none of them, not even the assessments.
         $this->setUser($d->otherteacher);
         $this->assertSame([], reasonable_adjustments::get_for_user((int) $d->learner->id, [$pcid]));
         $this->assertSame([], reasonable_adjustments::get_by_assessment((int) $d->learner->id, [$pcid]));
@@ -225,7 +229,7 @@ final class reasonable_adjustments_test extends \advanced_testcase {
             (int) $d->unit->get('id')
         );
         $this->assertStringContainsString('Reason: Learning support plan', $line);
-        $this->assertSame('N/A', reasonable_adjustments::for_judgement(
+        $this->assertSame('Not recorded', reasonable_adjustments::for_judgement(
             (int) $d->teacher->id,
             (int) $d->course->id,
             (int) $d->unit->get('id')

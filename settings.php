@@ -278,6 +278,22 @@ if ($hassiteconfig && $settings) {
         get_string('settings_radjreasons_desc', 'report_evidencereporter'),
         0
     ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/ranonetext',
+        get_string('settings_ranonetext', 'report_evidencereporter'),
+        get_string('settings_ranonetext_desc', 'report_evidencereporter'),
+        '',
+        PARAM_TEXT,
+        60
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/llnnonetext',
+        get_string('settings_llnnonetext', 'report_evidencereporter'),
+        get_string('settings_llnnonetext_desc', 'report_evidencereporter'),
+        '',
+        PARAM_TEXT,
+        60
+    ));
 
     // Similarity checks (Turnitin, Ouriginal, Copyleaks...) through Moodle's plagiarism API.
     $settings->add(new admin_setting_heading(

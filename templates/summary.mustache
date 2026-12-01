@@ -229,7 +229,8 @@
             {{#none}}
             <tr>
                 <td>{{activity}}</td>
-                <td colspan="5">{{#str}} radjna, report_evidencereporter {{/str}}</td>
+                <td colspan="4"{{#notrecorded}} class="text-muted"{{/notrecorded}}>{{text}}</td>
+                <td class="small">{{recordedtext}}</td>
             </tr>
             {{/none}}
             {{^none}}
@@ -407,7 +408,7 @@
         {{#hasassessmentlines}}
         <div class="card-footer er-compfoot small">
         <p class="mb-1 er-adjustmentline"><strong>{{#str}} radjline, report_evidencereporter {{/str}}:</strong>
-            {{#assessmentlines}}{{#sep}} · {{/sep}}{{activity}}: {{#none}}{{#str}} radjna, report_evidencereporter {{/str}}{{/none}}{{^none}}{{text}}{{/none}}{{/assessmentlines}}
+            {{#assessmentlines}}{{#sep}} · {{/sep}}{{activity}}: {{text}}{{/assessmentlines}}
         </p>
         <p class="mb-0 er-llnline"><strong>{{#str}} llnline, report_evidencereporter {{/str}}:</strong>
             {{#assessmentlines}}{{#sep}} · {{/sep}}{{activity}}: {{lln}}{{/assessmentlines}}

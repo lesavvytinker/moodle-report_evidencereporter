@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.39.0 (2026-12-20)
+- **"No adjustment needed" and "No LLN support needed" instead of "N/A"**, shown with who recorded it and when, on the
+  evidence summary (by assessment and under each unit), in the evidence pack and in sampling. The marking page says
+  "RA: none needed".
+- **"Not recorded" when the assessor hasn't recorded RA yet.** Previously an assessment with no RA recorded also
+  showed "N/A", so it looked the same as one where no adjustment was needed.
+- RA recorded as Yes with no details says "Adjustment made (details not recorded)".
+- New settings (Reasonable adjustments) to change the wording, e.g. "Discussed with learner: no adjustment needed"
+  where assessors ask every learner.
+- *Active learning plans* lists the plans in the order they were made (e.g. core, then electives), so editing a plan
+  no longer moves it to the top.
+
 ## 0.38.0 (2026-12-19)
 - **Filter the evidence summary by course.** A *Course* menu beside *Covering* lists the learner's courses with
   evidence for what's covered (those you may see). Choosing one shows the units that course covers (and those above

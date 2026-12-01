@@ -269,10 +269,13 @@ class scope {
      * @return plan[]
      */
     public static function get_active_plans(int $userid): array {
-        return array_values(array_filter(
+        $active = array_values(array_filter(
             self::get_plans($userid),
             fn(plan $plan) => (int) $plan->get('status') === plan::STATUS_ACTIVE
         ));
+        // In the order they were made (e.g. the core plan, then electives), so editing a plan doesn't reorder the page.
+        usort($active, fn(plan $a, plan $b) => (int) $a->get('id') <=> (int) $b->get('id'));
+        return $active;
     }
 
     /**

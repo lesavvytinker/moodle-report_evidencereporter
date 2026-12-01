@@ -487,7 +487,7 @@ class declarations {
      * The LLN line for a learner in an assessment.
      *
      * @param stdClass|null $record
-     * @return stdClass recorded (bool), yes (bool), text ("N/A", the details, or "Not recorded")
+     * @return stdClass recorded (bool), yes (bool), text ("No LLN support needed", the details, or "Not recorded")
      */
     public static function lln_line(?stdClass $record): stdClass {
         if (!$record || $record->lln === null) {
@@ -495,7 +495,41 @@ class declarations {
                 'text' => get_string('declnotrecorded', 'report_evidencereporter')];
         }
         return (object) ['recorded' => true, 'yes' => (bool) $record->lln,
-            'text' => $record->lln ? (string) $record->llndetails : get_string('radjna', 'report_evidencereporter')];
+            'text' => $record->lln ? (string) $record->llndetails : self::lln_none_text()];
+    }
+
+    /**
+     * The RA line for a learner in an assessment with no detailed adjustment.
+     *
+     * @param stdClass|null $record
+     * @return stdClass recorded (bool), text ("No adjustment needed", or "Not recorded")
+     */
+    public static function ra_line(?stdClass $record): stdClass {
+        if (!$record || $record->ra === null) {
+            return (object) ['recorded' => false, 'text' => get_string('declnotrecorded', 'report_evidencereporter')];
+        }
+        return (object) ['recorded' => true, 'text' => $record->ra
+            ? get_string('rayesnodetails', 'report_evidencereporter') : self::ra_none_text()];
+    }
+
+    /**
+     * What the summary says when the assessor recorded that no reasonable adjustment was needed (site setting).
+     *
+     * @return string
+     */
+    public static function ra_none_text(): string {
+        $text = trim((string) get_config('report_evidencereporter', 'ranonetext'));
+        return $text !== '' ? $text : get_string('ranone', 'report_evidencereporter');
+    }
+
+    /**
+     * What the summary says when the assessor recorded that no LLN support was needed (site setting).
+     *
+     * @return string
+     */
+    public static function lln_none_text(): string {
+        $text = trim((string) get_config('report_evidencereporter', 'llnnonetext'));
+        return $text !== '' ? $text : get_string('llnnone', 'report_evidencereporter');
     }
 
     /**
@@ -507,11 +541,12 @@ class declarations {
      * @param int $unitid
      * @param identity|null $identity
      * @return stdClass ra (adjustment lines, see {@see ra_item()}, for activities whose RA is yes), lln (one line per
-     *                  activity: "Activity: N/A / details / Not recorded"), cmids (the activities)
+     *                  activity: "Activity: No LLN support needed / details / Not recorded"), cmids (the activities),
+     *                  ranotrecorded (activities where RA isn't recorded)
      */
     public static function for_judgement(int $userid, int $courseid, int $unitid, ?identity $identity = null): stdClass {
         global $DB;
-        $result = (object) ['ra' => [], 'lln' => '', 'cmids' => []];
+        $result = (object) ['ra' => [], 'lln' => '', 'cmids' => [], 'ranotrecorded' => []];
         $sql = "SELECT DISTINCT mc.cmid
                   FROM {competency_modulecomp} mc
                   JOIN {competency} c ON c.id = mc.competencyid
@@ -538,6 +573,9 @@ class declarations {
             $record = self::get_effective($cm)[$userid] ?? null;
             if ($record && $record->ra && trim((string) $record->radetails) !== '') {
                 $result->ra[(int) $cm->id] = self::ra_item($record, $cm, $identity);
+            }
+            if (!$record || $record->ra === null) {
+                $result->ranotrecorded[] = (int) $cm->id;
             }
             $lines[] = $cm->get_formatted_name() . ': ' . self::lln_line($record)->text;
         }

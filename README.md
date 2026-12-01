@@ -172,7 +172,7 @@ confirming, per learner and assessment. Open it from the course's **Reports > Ma
   pass.
 - **Colours:** blue waiting to be marked; amber after 7 days, red after 14 (site settings *Amber after* and *Red after*).
   Rows with the most urgent marking come first.
-- **Reasonable adjustments:** each cell shows "RA: N/A" or how many are recorded, and any Moodle overrides or extensions
+- **Reasonable adjustments:** each cell shows "RA: none needed" or how many are recorded, and any Moodle overrides or extensions
   still to confirm, linking to the assessment's Reasonable adjustments page (where the activity records them).
 - **Sign-off:** a unit is **Ready to sign off** when all its assessments are Satisfactory and the unit isn't rated in the
   course yet; it links to the learner's rating page. Each row also links to the learner's evidence summary.
@@ -200,9 +200,10 @@ spoken responses, an alternative format and so on), the details, the reason and 
 - **Moodle's own:** quiz user overrides, assignment user overrides and assignment extensions are shown as a hint under
   the learner's RA details until RA is answered, and can be confirmed with a reason and approver on the detailed page.
 - **Where they appear, per assessment:** the evidence summary and the evidence pack's summary PDF list every assessment
-  linked to the learner's competencies, with its adjustments or "N/A"; each competency's evidence ends with a
-  "Reasonable adjustment" line for its assessments; validation sample registers have a column (the learner's
-  adjustments in that course and unit, or "N/A").
+  linked to the learner's competencies, with its adjustments, "No adjustment needed" (with who recorded it and when) or
+  "Not recorded"; each competency's evidence ends with a "Reasonable adjustment" line for its assessments; validation
+  sample registers have a column (the learner's adjustments in that course and unit, "No adjustment needed" or "Not
+  recorded").
 - **Who sees them:** staff with `report/evidencereporter:viewadjustments` (teachers and managers by default) see
   adjustments and reasons; `report/evidencereporter:manageadjustments` records them. Learners see their own unless
   *Learners see their own adjustments* is off.
@@ -250,9 +251,11 @@ that count toward the final grade aren't released until every learner is recorde
   proficient or everything under it has evidence. Learners don't see these flags on their own summary or pack.
 - **When:** each record keeps the date and time it was saved and who saved it, shown on the RA and LLN pages and in the
   LLN table of the summary and evidence pack ("Recorded 27/11/2026, 14:05 by …").
-- **Where it shows:** the evidence summary and evidence pack list LLN by assessment ("N/A", the details, or "Not
-  recorded") beside reasonable adjustments, and each competency's evidence ends with an LLN line; a recorded RA
-  appears as "Adjustment made" when there's no detailed adjustment. Validation sample registers have an LLN column.
+- **Where it shows:** the evidence summary and evidence pack list LLN by assessment ("No LLN support needed", the
+  details, or "Not recorded") beside reasonable adjustments, with who recorded it and when, and each competency's
+  evidence ends with an LLN line; a recorded RA appears as "Adjustment made" when there's no detailed adjustment.
+  Validation sample registers have an LLN column. The "none" wording for RA and LLN can be changed under Reasonable
+  adjustments in the settings, e.g. "Discussed with learner: no adjustment needed" if that is your process.
 - **Setting:** *Hold grades until RA and LLN are recorded* (on by default) applies to frameworks that record reasonable
   adjustments (*Record reasonable adjustments for*). Holds are re-checked when learners or grade items change, and
   hourly (*Check release holds for RA and LLN*).

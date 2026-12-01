@@ -312,7 +312,8 @@ final class declarations_test extends \advanced_testcase {
     }
 
     /**
-     * Shown per assessment: LLN as N/A, details or Not recorded, and the recorded RA where there's no detailed one.
+     * Shown per assessment: "No ... needed" (or the site's wording), details or Not recorded, and the recorded RA where
+     * there's no detailed one.
      */
     public function test_reporting(): void {
         $d = $this->setup_data();
@@ -326,7 +327,30 @@ final class declarations_test extends \advanced_testcase {
         $lines = reasonable_adjustments::get_by_assessment((int) $d->two->id, [(int) $d->pc->get('id')]);
         $line = array_values(array_filter($lines, fn($l) => $l->cmid === (int) $d->assign->id))[0];
         $this->assertSame('Not recorded', $line->lln);
-        $this->assertSame('N/A', $line->text);
+        $this->assertSame('Not recorded', $line->text);
+        $this->assertTrue($line->ranotrecorded);
+
+        // Recorded as not needed: says so, with who recorded it and when.
+        $this->record($d, $d->assign, [$d->two->id => [false, '', false, '']]);
+        $this->setAdminUser();
+        $lines = reasonable_adjustments::get_by_assessment((int) $d->two->id, [(int) $d->pc->get('id')]);
+        $line = array_values(array_filter($lines, fn($l) => $l->cmid === (int) $d->assign->id))[0];
+        $this->assertSame('No adjustment needed', $line->text);
+        $this->assertSame('No LLN support needed', $line->lln);
+        $this->assertFalse($line->ranotrecorded);
+        $this->assertStringStartsWith('Recorded ', $line->recordedtext);
+        $this->assertSame('No adjustment needed', reasonable_adjustments::for_judgement(
+            (int) $d->two->id,
+            (int) $d->course->id,
+            (int) $d->unit->get('id')
+        ));
+        // The site's own wording.
+        set_config('ranonetext', 'Discussed with learner: no adjustment needed', 'report_evidencereporter');
+        set_config('llnnonetext', 'Discussed with learner: no LLN support needed', 'report_evidencereporter');
+        $lines = reasonable_adjustments::get_by_assessment((int) $d->two->id, [(int) $d->pc->get('id')]);
+        $line = array_values(array_filter($lines, fn($l) => $l->cmid === (int) $d->assign->id))[0];
+        $this->assertSame('Discussed with learner: no adjustment needed', $line->text);
+        $this->assertSame('Discussed with learner: no LLN support needed', $line->lln);
         $judgement = declarations::for_judgement((int) $d->one->id, (int) $d->course->id, (int) $d->unit->get('id'));
         $this->assertSame('AT1 Project: Read aloud', $judgement->lln);
         $this->assertStringContainsString('Extra 20 minutes', reasonable_adjustments::for_judgement(

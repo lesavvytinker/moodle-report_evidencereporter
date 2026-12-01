@@ -128,14 +128,15 @@ class summary_page implements renderable, templatable {
             }
         }
 
-        // Reasonable adjustments by assessment ("N/A" when none), and where the viewer may record one for this learner.
+        // Reasonable adjustments by assessment ("No adjustment needed" or "Not recorded" when none), and where the viewer may record one for this learner.
         $assessments = [];
         $llnlines = [];
         foreach ($this->summary->assessments ?? [] as $assessment) {
             $llnlines[] = ['activity' => $assessment->activity, 'lln' => $assessment->lln ?? '',
                 'notrecorded' => empty($assessment->llnrecorded), 'recordedtext' => $assessment->recordedtext ?? ''];
             if (!$assessment->items) {
-                $assessments[] = ['activity' => $assessment->activity, 'none' => true];
+                $assessments[] = ['activity' => $assessment->activity, 'none' => true, 'text' => $assessment->text,
+                    'notrecorded' => !empty($assessment->ranotrecorded), 'recordedtext' => $assessment->recordedtext ?? ''];
                 continue;
             }
             foreach ($assessment->items as $i => $item) {

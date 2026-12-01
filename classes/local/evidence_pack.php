@@ -595,7 +595,7 @@ class evidence_pack {
     }
 
     /**
-     * Reasonable adjustments by assessment, for the summary PDF ("N/A" when none): reasons only when the site includes
+     * Reasonable adjustments by assessment, for the summary PDF ("No adjustment needed" or "Not recorded" when none): reasons only when the site includes
      * them in downloads.
      *
      * @param \stdClass[] $assessments From {@see reasonable_adjustments::get_by_assessment()}
@@ -616,8 +616,8 @@ class evidence_pack {
             . s(get_string('rarecorded', 'report_evidencereporter')) . '</td></tr>';
         foreach ($assessments as $assessment) {
             if (!$assessment->items) {
-                $html .= '<tr><td width="20%">' . s($assessment->activity) . '</td><td width="80%">'
-                    . s(get_string('radjna', 'report_evidencereporter')) . '</td></tr>';
+                $html .= '<tr><td width="20%">' . s($assessment->activity) . '</td><td width="60%">' . s($assessment->text)
+                    . '</td><td width="20%"><small>' . s($assessment->recordedtext ?? '') . '</small></td></tr>';
                 continue;
             }
             foreach ($assessment->items as $item) {

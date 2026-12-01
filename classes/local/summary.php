@@ -342,7 +342,7 @@ class summary {
         self::add_declaration_flags($competencies);
         return (object) [
             'competencies' => $competencies,
-            // Every assessment linked to these competencies, with its reasonable adjustments ("N/A" when none), and
+            // Every assessment linked to these competencies, with its reasonable adjustments ("No adjustment needed" or "Not recorded" when none), and
             // the adjustments on their own; only where the viewer may see adjustments.
             'assessments' => $assessments,
             'adjustments' => array_merge([], ...array_map(fn($a) => $a->items, $assessments)),

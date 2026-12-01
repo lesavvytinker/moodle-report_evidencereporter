@@ -398,9 +398,9 @@ class reasonable_adjustments {
     }
 
     /**
-     * Every assessment linked to the given competencies, for the learner, with its reasonable adjustments (none: "N/A").
+     * Every assessment linked to the given competencies, for the learner, with its reasonable adjustments (none: "No adjustment needed" or "Not recorded").
      * Assessments are the learner's courses' activities linked to the competencies, plus any activity with an adjustment
-     * for them; only those where the current user may see adjustments are listed, so "N/A" is never shown to someone
+     * for them; only those where the current user may see adjustments are listed, so nothing is shown to someone
      * who couldn't see one.
      *
      * @param int $userid
@@ -408,8 +408,8 @@ class reasonable_adjustments {
      * @param identity|null $identity Redaction for staff names
      * @param bool $fordownload See {@see format()}
      * @return stdClass[] cmid, activity, courseid, competencyids (int[]), items (see {@see get_for_user()}; with the
-     *                    assessor's recorded RA when there's no detailed adjustment), text (one line: "N/A" or the
-     *                    adjustments), lln (one line: "N/A", the details or "Not recorded"), llnrecorded, llnyes
+     *                    assessor's recorded RA when there's no detailed adjustment), text (one line: the "none" wording, "Not recorded" or the
+     *                    adjustments), lln (one line: the "none" wording, the details or "Not recorded"), llnrecorded, llnyes
      */
     public static function get_by_assessment(
         int $userid,
@@ -476,6 +476,7 @@ class reasonable_adjustments {
                 $items = [declarations::ra_item($declared, $cm, $identity)];
             }
             $lln = declarations::lln_line($declared);
+            $raline = declarations::ra_line($declared);
             $result[] = (object) [
                 'cmid' => (int) $cm->id,
                 'activity' => $cm->get_formatted_name(),
@@ -487,7 +488,9 @@ class reasonable_adjustments {
                 )),
                 'competencyids' => array_values(array_unique($compids)),
                 'items' => $items,
-                'text' => $items ? self::to_text($items, false, '; ') : get_string('radjna', 'report_evidencereporter'),
+                'text' => $items ? self::to_text($items, false, '; ') : $raline->text,
+                // No detailed adjustment and RA not recorded.
+                'ranotrecorded' => !$items && !$raline->recorded,
                 'lln' => $lln->text,
                 'llnrecorded' => $lln->recorded,
                 'llnyes' => $lln->yes,
@@ -580,7 +583,7 @@ class reasonable_adjustments {
      * @param int $courseid
      * @param int $unitid
      * @param identity|null $identity
-     * @return string One line per adjustment, or "N/A"
+     * @return string One line per adjustment, or "No adjustment needed" / "Not recorded"
      */
     public static function for_judgement(int $userid, int $courseid, int $unitid, ?identity $identity = null): string {
         global $DB;
@@ -601,13 +604,19 @@ class reasonable_adjustments {
         $items = self::format($records, $identity, true);
         // What assessors recorded, for activities with no detailed adjustment.
         $withitems = array_map(fn($item) => (int) $item->cmid, $items);
-        foreach (declarations::for_judgement($userid, $courseid, $unitid, $identity)->ra as $cmid => $item) {
+        $declared = declarations::for_judgement($userid, $courseid, $unitid, $identity);
+        foreach ($declared->ra as $cmid => $item) {
             if (!in_array($cmid, $withitems)) {
                 $items[] = $item;
             }
         }
         $text = self::to_text($items);
-        return $text !== '' ? $text : get_string('radjna', 'report_evidencereporter');
+        if ($text !== '') {
+            return $text;
+        }
+        // Nothing to list: no adjustment needed only if RA was recorded for every assessment.
+        return array_diff($declared->ranotrecorded, $withitems)
+            ? get_string('declnotrecorded', 'report_evidencereporter') : declarations::ra_none_text();
     }
 
     /**
