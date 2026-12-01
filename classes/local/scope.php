@@ -50,6 +50,9 @@ class scope {
     /** @var stdClass[]|null Ordered competencies, cached. */
     private ?array $competencies = null;
 
+    /** @var int Only what's in this course (0: every course). */
+    private int $courseid = 0;
+
     /**
      * Constructor: use the static factories.
      *
@@ -360,6 +363,15 @@ class scope {
      * @return array
      */
     public function get_params(): array {
+        return $this->get_base_params() + ($this->courseid ? ['courseid' => $this->courseid] : []);
+    }
+
+    /**
+     * Page parameters for what's covered, without the course.
+     *
+     * @return array
+     */
+    private function get_base_params(): array {
         return match ($this->type) {
             self::FRAMEWORK => ['scope' => self::FRAMEWORK, 'frameworkid' => $this->frameworkid],
             self::PLAN => ['scope' => self::PLAN, 'planid' => (int) $this->plans[0]->get('id')],
@@ -380,7 +392,98 @@ class scope {
             'frameworkid' => $this->frameworkid,
             'planid' => $this->type === self::PLAN ? (int) $this->plans[0]->get('id') : 0,
             'competencyid' => $this->competencyid,
+            'courseid' => $this->courseid,
         ];
+    }
+
+    /**
+     * The same, narrowed to what's in one course: its units (and the units above them), and only the evidence,
+     * attempts, records and ratings from that course.
+     *
+     * @param int $courseid 0 for every course
+     * @return self
+     */
+    public function with_course(int $courseid): self {
+        $copy = clone $this;
+        $copy->courseid = $courseid;
+        $copy->competencies = null;
+        return $copy;
+    }
+
+    /**
+     * The course this is narrowed to.
+     *
+     * @return int 0 for every course
+     */
+    public function get_courseid(): int {
+        return $this->courseid;
+    }
+
+    /**
+     * The course's name, if narrowed to one.
+     *
+     * @return string
+     */
+    public function get_course_name(): string {
+        if (!$this->courseid) {
+            return '';
+        }
+        $course = get_course($this->courseid);
+        return format_string($course->fullname, true, ['context' => \context_course::instance($course->id)]);
+    }
+
+    /**
+     * The learner's courses with evidence for what's covered (to narrow the summary to one), in name order. Only
+     * courses whose evidence the current user may see.
+     *
+     * @return array courseid => course full name
+     */
+    public function get_courses(): array {
+        global $DB, $USER;
+        $competencyids = array_map(fn($comp) => (int) $comp->id, $this->with_course(0)->get_competencies());
+        $enrolled = enrol_get_users_courses($this->userid, false, 'id, fullname', 'fullname ASC');
+        if (!$competencyids || !$enrolled) {
+            return [];
+        }
+        $modulelevel = CONTEXT_MODULE;
+        $courselevel = CONTEXT_COURSE;
+        [$compsql, $params] = $DB->get_in_or_equal($competencyids, SQL_PARAMS_NAMED, 'gcc');
+        $params['userid'] = $this->userid;
+        $evidenced = $DB->get_fieldset_sql(
+            "SELECT DISTINCT COALESCE(cm.course, CASE WHEN ctx.contextlevel = {$courselevel} THEN ctx.instanceid END)
+               FROM {competency_evidence} ev
+               JOIN {competency_usercomp} uc ON uc.id = ev.usercompetencyid
+               JOIN {context} ctx ON ctx.id = ev.contextid
+          LEFT JOIN {course_modules} cm ON ctx.contextlevel = {$modulelevel} AND cm.id = ctx.instanceid
+              WHERE uc.userid = :userid AND uc.competencyid {$compsql}",
+            $params
+        );
+        [$compsql, $params] = $DB->get_in_or_equal($competencyids, SQL_PARAMS_NAMED, 'gcr');
+        $params['userid'] = $this->userid;
+        $rated = $DB->get_fieldset_sql(
+            "SELECT DISTINCT courseid FROM {competency_usercompcourse}
+              WHERE userid = :userid AND grade IS NOT NULL AND competencyid {$compsql}",
+            $params
+        );
+        $withevidence = array_flip(array_map('intval', array_filter(array_merge($evidenced, $rated))));
+        foreach (summary::get_linked_activities($this->userid, null, $competencyids) as $link) {
+            $withevidence[(int) $link->course] = true;
+        }
+        // Only courses whose evidence the current user may see (as for the summary's rows, see {@see access}).
+        $seesall = (int) $USER->id === $this->userid || access::get_sql('0', 'NULL') === null
+            || has_capability(access::CAPABILITY, \context_user::instance($this->userid));
+        $result = [];
+        foreach ($enrolled as $course) {
+            if (!isset($withevidence[(int) $course->id])) {
+                continue;
+            }
+            $context = \context_course::instance($course->id);
+            if (!$seesall && !has_capability(access::CAPABILITY, $context)) {
+                continue;
+            }
+            $result[(int) $course->id] = format_string($course->fullname, true, ['context' => $context]);
+        }
+        return $result;
     }
 
     /**
@@ -409,6 +512,16 @@ class scope {
      * @return string
      */
     public function get_name(): string {
+        $name = $this->get_scope_name();
+        return $this->courseid ? $name . ' · ' . $this->get_course_name() : $name;
+    }
+
+    /**
+     * Name of what's covered, without the course.
+     *
+     * @return string
+     */
+    private function get_scope_name(): string {
         $context = \context_system::instance();
         if ($this->type === self::FRAMEWORK) {
             $framework = \core_competency\competency_framework::get_record(['id' => $this->frameworkid]);
@@ -432,6 +545,16 @@ class scope {
      * @return string
      */
     public function get_file_label(): string {
+        $label = $this->get_scope_file_label();
+        return $this->courseid ? $label . ' ' . get_course($this->courseid)->shortname : $label;
+    }
+
+    /**
+     * File label of what's covered, without the course.
+     *
+     * @return string
+     */
+    private function get_scope_file_label(): string {
         if ($this->type === self::FRAMEWORK) {
             $framework = \core_competency\competency_framework::get_record(['id' => $this->frameworkid]);
             return $framework ? ($framework->get('idnumber') ?: $framework->get('shortname')) : '';
@@ -440,7 +563,7 @@ class scope {
             return $unit->idnumber ?: $unit->shortname;
         }
         if ($this->type === self::WITH_EVIDENCE) {
-            return $this->get_name();
+            return $this->get_scope_name();
         }
         return $this->type === self::PLAN ? $this->plans[0]->get('name')
             : get_string('scopeactiveplans', 'report_evidencereporter');
@@ -452,6 +575,19 @@ class scope {
      * @return array
      */
     public function describe(): array {
+        $rows = $this->describe_scope();
+        if ($this->courseid) {
+            $rows[get_string('course')] = $this->get_course_name();
+        }
+        return $rows;
+    }
+
+    /**
+     * Rows describing what's covered, without the course.
+     *
+     * @return array
+     */
+    private function describe_scope(): array {
         $context = \context_system::instance();
         if ($this->type === self::FRAMEWORK) {
             $framework = \core_competency\competency_framework::get_record(['id' => $this->frameworkid]);
@@ -503,8 +639,70 @@ class scope {
         if ($this->competencies !== null) {
             return $this->competencies;
         }
+        $all = $this->get_all_competencies();
+        return $this->competencies = $this->courseid ? $this->in_course($all) : $all;
+    }
+
+    /**
+     * Of these competencies, those the course covers (linked to the course or its activities, or rated or evidenced
+     * in it) and those above them, keeping each group's label.
+     *
+     * @param stdClass[] $competencies
+     * @return stdClass[]
+     */
+    private function in_course(array $competencies): array {
+        global $DB;
+        $params = ['courseid' => $this->courseid, 'courseid2' => $this->courseid, 'courseid3' => $this->courseid,
+            'userid' => $this->userid, 'modlevel' => CONTEXT_MODULE, 'courselevel' => CONTEXT_COURSE];
+        $ids = array_flip(array_map('intval', $DB->get_fieldset_sql(
+            "SELECT competencyid FROM {competency_coursecomp} WHERE courseid = :courseid
+              UNION
+             SELECT mc.competencyid FROM {competency_modulecomp} mc
+               JOIN {course_modules} cm ON cm.id = mc.cmid
+              WHERE cm.course = :courseid2
+              UNION
+             SELECT uc.competencyid FROM {competency_evidence} ev
+               JOIN {competency_usercomp} uc ON uc.id = ev.usercompetencyid
+               JOIN {context} ctx ON ctx.id = ev.contextid
+          LEFT JOIN {course_modules} cm2 ON ctx.contextlevel = :modlevel AND cm2.id = ctx.instanceid
+              WHERE uc.userid = :userid
+                AND (cm2.course = :courseid3 OR (ctx.contextlevel = :courselevel AND ctx.instanceid = :courseid4))",
+            $params + ['courseid4' => $this->courseid]
+        )));
+        $keep = [];
+        foreach ($competencies as $comp) {
+            if (isset($ids[(int) $comp->id])) {
+                $keep[(int) $comp->id] = true;
+                foreach (array_filter(explode('/', (string) ($comp->path ?? ''))) as $ancestor) {
+                    $keep[(int) $ancestor] = true;
+                }
+            }
+        }
+        $result = [];
+        $group = '';
+        foreach ($competencies as $comp) {
+            if (($comp->group ?? '') !== '') {
+                $group = $comp->group;
+            }
+            if (!isset($keep[(int) $comp->id])) {
+                continue;
+            }
+            $copy = clone $comp;
+            $copy->group = $group;
+            $group = '';
+            $result[] = $copy;
+        }
+        return $result;
+    }
+
+    /**
+     * Every competency covered, in order, before narrowing to a course.
+     *
+     * @return stdClass[]
+     */
+    private function get_all_competencies(): array {
         if ($this->type === self::FRAMEWORK) {
-            return $this->competencies = self::framework_order($this->frameworkid);
+            return self::framework_order($this->frameworkid);
         }
         if ($this->type === self::UNIT) {
             $unit = \core_competency\competency::get_record(['id' => $this->competencyid], MUST_EXIST);
@@ -518,7 +716,7 @@ class scope {
                     $result[] = $comp;
                 }
             }
-            return $this->competencies = $result;
+            return $result;
         }
 
         if ($this->type === self::WITH_EVIDENCE) {
@@ -551,7 +749,7 @@ class scope {
                     $result[] = $copy;
                 }
             }
-            return $this->competencies = $result;
+            return $result;
         }
 
         $frameworkorders = [];
@@ -583,7 +781,7 @@ class scope {
                 }
             }
         }
-        return $this->competencies = $result;
+        return $result;
     }
 
     /**
@@ -689,7 +887,7 @@ class scope {
                 'params' => ['scope' => self::FRAMEWORK, 'frameworkid' => (int) $framework->id],
             ];
         }
-        $mine = $this->get_params();
+        $mine = $this->get_base_params();
         foreach ($options as &$option) {
             $option['selected'] = $option['params'] == $mine;
         }

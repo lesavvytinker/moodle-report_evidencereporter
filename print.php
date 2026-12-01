@@ -34,6 +34,8 @@ $frameworkid = optional_param('frameworkid', 0, PARAM_INT);
 $planid = optional_param('planid', 0, PARAM_INT);
 $competencyid = optional_param('competencyid', 0, PARAM_INT);
 $scopetype = optional_param('scope', '', PARAM_ALPHA);
+// Narrow to one of the learner's courses with evidence (0: every course).
+$courseid = optional_param('courseid', 0, PARAM_INT);
 // The "Covering" menu sends one value: plans, evidence, plan:<id>, unit:<id> or framework:<id>.
 $choice = optional_param('scopechoice', '', PARAM_RAW_TRIMMED);
 if (preg_match('/^(plans|evidence|plan|unit|framework)(?::(\d+))?$/', $choice)) {
@@ -97,6 +99,9 @@ if (!$scope) {
     exit;
 }
 
+if ($courseid && isset($scope->get_courses()[$courseid])) {
+    $scope = $scope->with_course($courseid);
+}
 $url->params($scope->get_params());
 $PAGE->set_url($url);
 $PAGE->set_pagelayout('print');

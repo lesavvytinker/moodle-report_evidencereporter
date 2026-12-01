@@ -193,6 +193,12 @@ class summary_page implements renderable, templatable {
                 'name' => $option['name'],
                 'selected' => $option['selected'],
             ], $this->scope->get_options((int) $this->learner->id, $this->frameworks)),
+            'courseoptions' => $this->get_course_options(),
+            'coursefilter' => $this->scope->get_courseid() ? get_string(
+                'coursefilternote',
+                'report_evidencereporter',
+                $this->scope->get_course_name()
+            ) : '',
             'scoperows' => array_map(
                 fn($label, $value) => ['label' => $label, 'value' => $value],
                 array_keys($this->scope->describe()),
@@ -246,5 +252,24 @@ class summary_page implements renderable, templatable {
         }
         return (new \moodle_url('/report/evidencereporter/print.php', ['userid' => $this->learner->id]
             + $this->scope->get_params()))->out_as_local_url(false);
+    }
+
+    /**
+     * The course menu: every course, then each of the learner's courses with evidence for what's covered. Empty when
+     * there's only one such course (nothing to choose).
+     *
+     * @return array value, name, selected
+     */
+    private function get_course_options(): array {
+        $courses = $this->scope->get_courses();
+        if (count($courses) < 2 && !$this->scope->get_courseid()) {
+            return [];
+        }
+        $options = [['value' => 0, 'name' => get_string('coursefilterall', 'report_evidencereporter'),
+            'selected' => !$this->scope->get_courseid()]];
+        foreach ($courses as $id => $name) {
+            $options[] = ['value' => $id, 'name' => $name, 'selected' => $id === $this->scope->get_courseid()];
+        }
+        return $options;
     }
 }

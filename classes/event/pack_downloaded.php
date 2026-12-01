@@ -55,7 +55,8 @@ class pack_downloaded extends \core\event\base {
      */
     public function get_description() {
         return "The user with id '{$this->userid}' downloaded the evidence pack of the user with id " .
-            "'{$this->relateduserid}' for " . $this->describe_scope() . ".";
+            "'{$this->relateduserid}' for " . $this->describe_scope()
+            . (!empty($this->other['courseid']) ? " in the course with id '{$this->other['courseid']}'" : '') . ".";
     }
 
     /**
@@ -114,6 +115,7 @@ class pack_downloaded extends \core\event\base {
             'planid' => \core\event\base::NOT_MAPPED,
             'frameworkid' => \core\event\base::NOT_MAPPED,
             'includefeedback' => \core\event\base::NOT_MAPPED,
+            'courseid' => ['db' => 'course', 'restore' => 'course'],
         ];
     }
 }

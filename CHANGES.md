@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.0 (2026-12-19)
+- **Filter the evidence summary by course.** A *Course* menu beside *Covering* lists the learner's courses with
+  evidence for what's covered (those you may see). Choosing one shows the units that course covers (and those above
+  them), only the evidence, attempts, records and reasonable adjustments from it, and the ratings given in that
+  course, with a note saying so. Printing and the evidence pack follow the same choice; the course is named in the
+  learner details and the pack's file name, and in the view and download log entries.
+
 ## 0.37.0 (2026-12-18)
 - **The evidence pack's PDFs match the new summary look:** a brand-coloured rule under the title and each section
   heading, light table lines, shaded header rows, and each unit opening with a shaded heading strip that stays on the

@@ -209,6 +209,8 @@ class summary {
                 'restricted' => (int) $USER->id !== $userid && access::get_sql('uc.userid', 'NULL') !== null];
         }
         [$compinsql, $compparams] = $DB->get_in_or_equal($competencyids, SQL_PARAMS_NAMED, 'sc');
+        // Narrowed to one course: only what came from it.
+        $courseid = $scope->get_courseid();
         // Fields the evidence sources need (e.g. the learner's latest quiz attempt or database entry).
         $sourcefields = implode(",\n", array_map(
             fn($name, $sql) => "{$sql} AS {$name}",
@@ -243,9 +245,11 @@ class summary {
              LEFT JOIN {assign_user_flags} auf ON auf.assignment = asg.id AND auf.userid = uc.userid
              LEFT JOIN {user} au ON au.id = ev.actionuserid
              LEFT JOIN {user} gu ON gu.id = gg.usermodified AND gg.usermodified <> uc.userid AND gg.finalgrade IS NOT NULL
-                 WHERE {$where} AND c.id {$compinsql}
+                 WHERE {$where} AND c.id {$compinsql}" . ($courseid ? "
+                   AND COALESCE(cm.course, CASE WHEN ctx.contextlevel = {$courselevel} THEN ctx.instanceid ELSE NULL END)
+                       = :incourseid" : "") . "
               ORDER BY ev.timecreated, ev.id";
-        $params += $compparams;
+        $params += $compparams + ($courseid ? ['incourseid' => $courseid] : []);
         $rows = $DB->get_records_sql($sql, $params);
 
         $viewfullnames = has_capability('moodle/site:viewfullnames', \context_system::instance());
@@ -257,13 +261,26 @@ class summary {
         }
 
         // Assessed attempts (failed ones included) at activities linked to each competency, in courses the viewer may see.
-        $attemptsbycomp = self::get_attempts($userid, $competencyids, $viewfullnames, $identity);
+        $attemptsbycomp = self::get_attempts($userid, $competencyids, $viewfullnames, $identity, $courseid);
 
         // Records from activities that keep them instead of attempts: forum posts, attendance, workshop submissions.
-        $recordsbycomp = self::get_records($userid, $competencyids, $viewfullnames, $identity);
+        $recordsbycomp = self::get_records($userid, $competencyids, $viewfullnames, $identity, $courseid);
 
         // Supporting evidence: results on quiz questions mapped to the competencies (Question competencies plugin).
         $questionsbycomp = question_evidence::get_for_user($userid, $competencyids, $viewfullnames);
+        if ($courseid) {
+            $incourse = get_fast_modinfo($courseid)->get_cms();
+            foreach ($questionsbycomp as $compid => $groups) {
+                $questionsbycomp[$compid] = array_values(array_filter($groups, fn($g) => isset($incourse[(int) $g->cmid])));
+            }
+        }
+        // In a course, the ratings given in that course.
+        $courseratings = $courseid ? $DB->get_records(
+            'competency_usercompcourse',
+            ['userid' => $userid, 'courseid' => $courseid],
+            '',
+            'competencyid, grade, proficiency'
+        ) : [];
 
         // Ratings frozen when a plan was completed take the place of current ones.
         $frozen = $scope->get_frozen_ratings();
@@ -279,7 +296,12 @@ class summary {
                 }
             }
             $latest = $current[$comp->id] ?? null;
-            if (isset($frozen[$comp->id])) {
+            if ($courseid) {
+                $courserating = $courseratings[$comp->id] ?? null;
+                $rated = $courserating && $courserating->grade !== null;
+                $currentrating = $rated ? rating::name((int) $comp->id, (int) $courserating->grade) : '';
+                $isproficient = $rated && (int) $courserating->proficiency === 1;
+            } else if (isset($frozen[$comp->id])) {
                 $currentrating = rating::name((int) $comp->id, $frozen[$comp->id]->grade);
                 $isproficient = $frozen[$comp->id]->proficiency === 1;
             } else {
@@ -308,6 +330,9 @@ class summary {
         }
 
         $assessments = reasonable_adjustments::get_by_assessment($userid, $competencyids, $identity);
+        if ($courseid) {
+            $assessments = array_values(array_filter($assessments, fn($a) => (int) $a->courseid === $courseid));
+        }
         foreach ($competencies as $comp) {
             $comp->assessments = array_values(array_filter(
                 $assessments,
@@ -324,7 +349,7 @@ class summary {
             // Assessments where RA and LLN aren't recorded for the learner yet.
             'declmissing' => array_values(array_filter($assessments, fn($a) => empty($a->recorded))),
             // After how many of the learner's assessments (linked to these competencies) feedback was offered.
-            'feedback' => feedback_surveys::offered_to($userid, self::get_assessment_cmids($userid, $competencyids)),
+            'feedback' => feedback_surveys::offered_to($userid, self::get_assessment_cmids($userid, $competencyids, $courseid)),
             'scope' => $scope,
             // Restricted: the viewer isn't the learner and doesn't have site-wide access.
             'restricted' => (int) $USER->id !== $userid && access::get_sql('uc.userid', 'NULL') !== null,
@@ -339,11 +364,21 @@ class summary {
      * @param int[] $competencyids
      * @param bool $viewfullnames
      * @param identity|null $identity
+     * @param int $courseid Only from this course (0: any)
      * @return array competencyid => stdClass[] (heading, activity, cmid, count, html)
      */
-    private static function get_records(int $userid, array $competencyids, bool $viewfullnames, ?identity $identity): array {
+    private static function get_records(
+        int $userid,
+        array $competencyids,
+        bool $viewfullnames,
+        ?identity $identity,
+        int $courseid = 0
+    ): array {
         $linksbymod = [];
         foreach (self::get_linked_activities($userid, null, $competencyids) as $link) {
+            if ($courseid && (int) $link->course !== $courseid) {
+                continue;
+            }
             $linksbymod[$link->modname][] = $link;
         }
         $result = [];
@@ -403,11 +438,15 @@ class summary {
      *
      * @param int $userid
      * @param int[] $competencyids
+     * @param int $courseid Only in this course (0: any)
      * @return int[] cmids
      */
-    private static function get_assessment_cmids(int $userid, array $competencyids): array {
+    private static function get_assessment_cmids(int $userid, array $competencyids, int $courseid = 0): array {
         global $DB;
         $courseids = array_keys(enrol_get_users_courses($userid, true, 'id'));
+        if ($courseid) {
+            $courseids = array_values(array_intersect(array_map('intval', $courseids), [$courseid]));
+        }
         if (!$courseids || !$competencyids) {
             return [];
         }
@@ -429,12 +468,22 @@ class summary {
      * @param int[] $competencyids
      * @param bool $viewfullnames
      * @param identity|null $identity
+     * @param int $courseid Only from this course (0: any)
      * @return array competencyid => stdClass[] (activity, attemptno, submitted, graded, grade, marker, feedback, url)
      */
-    private static function get_attempts(int $userid, array $competencyids, bool $viewfullnames, ?identity $identity): array {
-        $links = self::get_linked_activities($userid, null, $competencyids);
+    private static function get_attempts(
+        int $userid,
+        array $competencyids,
+        bool $viewfullnames,
+        ?identity $identity,
+        int $courseid = 0
+    ): array {
+        $links = array_filter(
+            self::get_linked_activities($userid, null, $competencyids),
+            fn($link) => !$courseid || (int) $link->course === $courseid
+        );
         if (!$links) {
-            return self::add_snapshot_trails([], $userid, $competencyids, $identity);
+            return self::add_snapshot_trails([], $userid, $competencyids, $identity, $courseid);
         }
         $byactivity = attempts::get_for_user($userid, array_column($links, 'cmid'));
 
@@ -466,7 +515,7 @@ class summary {
                 ];
             }
         }
-        return self::add_snapshot_trails($result, $userid, $competencyids, $identity);
+        return self::add_snapshot_trails($result, $userid, $competencyids, $identity, $courseid);
     }
 
     /**
@@ -477,9 +526,16 @@ class summary {
      * @param int $userid
      * @param int[] $competencyids
      * @param identity|null $identity
+     * @param int $courseid Only from this course (0: any)
      * @return array
      */
-    private static function add_snapshot_trails(array $result, int $userid, array $competencyids, ?identity $identity): array {
+    private static function add_snapshot_trails(
+        array $result,
+        int $userid,
+        array $competencyids,
+        ?identity $identity,
+        int $courseid = 0
+    ): array {
         global $DB;
         if (!$competencyids) {
             return $result;
@@ -494,6 +550,9 @@ class summary {
                                                        WHERE sn.cmid = mc.cmid AND sn.userid = :userid)", $params);
         $trails = [];
         foreach ($links as $link) {
+            if ($courseid && (int) $link->course !== $courseid) {
+                continue;
+            }
             if (!isset($trails[$link->cmid])) {
                 try {
                     $cm = get_fast_modinfo((int) $link->course)->get_cm((int) $link->cmid);

@@ -412,4 +412,61 @@ final class scope_test extends \advanced_testcase {
         $this->assertEquals('Included', $status['No Plan']);
         $this->assertEquals('Not included: no learning plan or evidence', $status['No Evidence']);
     }
+
+    /**
+     * Narrowed to one course: its units (with those above them), only the evidence from it, and its ratings; only
+     * courses with evidence are offered.
+     */
+    public function test_course_filter(): void {
+        $this->resetAfterTest();
+        [$framework, $student, $comps, $core, , $cmid] = $this->setup_data();
+        $gen = $this->getDataGenerator();
+        $cgen = $gen->get_plugin_generator('core_competency');
+        $egen = $gen->get_plugin_generator('report_evidencereporter');
+        $first = (int) get_coursemodule_from_id('assign', $cmid)->course;
+        // A second course with evidence for the elective, and a third with none.
+        $second = $gen->create_course(['fullname' => 'Second course', 'shortname' => 'SECOND']);
+        $gen->enrol_user($student->id, $second->id, 'student');
+        $assign = $gen->create_module('assign', ['course' => $second->id]);
+        $cgen->create_course_competency(['courseid' => $second->id, 'competencyid' => $comps['ELEC1']->get('id')]);
+        $cgen->create_course_module_competency(['competencyid' => $comps['ELEC1']->get('id'), 'cmid' => $assign->cmid]);
+        $egen->create_evidence(['userid' => $student->id, 'competencyid' => $comps['ELEC1']->get('id'),
+            'cmid' => $assign->cmid, 'action' => \core_competency\evidence::ACTION_LOG]);
+        $empty = $gen->create_course();
+        $gen->enrol_user($student->id, $empty->id, 'student');
+        $this->setAdminUser();
+
+        $frameworks = summary::get_frameworks((int) $student->id);
+        $scope = scope::for_framework((int) $student->id, (int) $framework->get('id'));
+        $courses = $scope->get_courses();
+        $this->assertEqualsCanonicalizing([$first, (int) $second->id], array_keys($courses));
+
+        // The first course: the criterion it's linked to and the units above it, and its evidence only.
+        $infirst = $scope->with_course($first);
+        $this->assertEquals(['CORE1', 'CORE1.E1', 'CORE1.E1.PC1.1'], array_column($infirst->get_competencies(), 'idnumber'));
+        $this->assertSame(
+            ['scope' => 'framework', 'frameworkid' => (int) $framework->get('id'), 'courseid' => $first],
+            $infirst->get_params()
+        );
+        $this->assertArrayHasKey(get_string('course'), $infirst->describe());
+        $selected = array_values(array_filter($infirst->get_options((int) $student->id, $frameworks), fn($o) => $o['selected']));
+        $this->assertCount(1, $selected, 'Covering still shows the framework');
+        $this->assertSame(['scope' => 'framework', 'frameworkid' => (int) $framework->get('id')], $selected[0]['params']);
+        $summary = summary::build((int) $student->id, $infirst);
+        $evidence = array_merge(...array_map(fn($comp) => $comp->evidence, $summary->competencies));
+        $this->assertCount(1, $evidence);
+
+        // The second: only the elective, and the rating given in that course.
+        \core_competency\api::grade_competency_in_course($second, (int) $student->id, $comps['ELEC1']->get('id'), 2);
+        $insecond = $scope->with_course((int) $second->id);
+        $summary = summary::build((int) $student->id, $insecond);
+        $this->assertEquals(['ELEC1'], array_column($summary->competencies, 'idnumber'));
+        $this->assertNotEmpty($summary->competencies[0]->evidence);
+        $this->assertNotSame('', $summary->competencies[0]->currentrating);
+        $this->assertStringContainsString('Second course', $insecond->get_name());
+        $this->assertStringEndsWith('SECOND', $insecond->get_file_label());
+
+        // Every course again.
+        $this->assertCount(6, $insecond->with_course(0)->get_competencies());
+    }
 }

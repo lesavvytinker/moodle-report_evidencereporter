@@ -109,9 +109,15 @@
         <input type="hidden" name="userid" value="{{userid}}">
         {{#redactflags}}<input type="hidden" name="{{name}}" value="1">{{/redactflags}}
         <label class="me-3 fw-bold" for="report_evidencereporter-scopechoice">{{#str}} scopechoice, report_evidencereporter {{/str}}</label>
-        <select class="form-select w-auto me-2" id="report_evidencereporter-scopechoice" name="scopechoice">
+        <select class="form-select w-auto me-4" id="report_evidencereporter-scopechoice" name="scopechoice">
             {{#scopeoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/scopeoptions}}
         </select>
+        {{#courseoptions.0}}
+        <label class="me-3 fw-bold" for="report_evidencereporter-courseid">{{#str}} coursefilter, report_evidencereporter {{/str}}</label>
+        <select class="form-select w-auto me-2" id="report_evidencereporter-courseid" name="courseid">
+            {{#courseoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/courseoptions}}
+        </select>
+        {{/courseoptions.0}}
         <button type="submit" class="btn btn-outline-secondary btn-sm">{{#str}} scopeshow, report_evidencereporter {{/str}}</button>
     </form>
     <form method="get" action="{{formurl}}" class="er-redactform mb-0 d-flex flex-wrap align-items-center" data-region="report_evidencereporter-redact">
@@ -149,6 +155,9 @@
         </tbody>
     </table>
     </header>
+    {{#coursefilter}}
+    <div class="alert alert-info er-coursefilter py-2">{{.}}</div>
+    {{/coursefilter}}
     {{#redactionnote}}<p class="er-redactionnote fst-italic">{{.}}</p>{{/redactionnote}}
     {{#frozennote}}<p class="er-frozennote fst-italic">{{#str}} frozenratings, report_evidencereporter {{/str}}</p>{{/frozennote}}
     <p class="er-feedbackexcluded fst-italic small text-muted">{{#str}} feedbackexcluded, report_evidencereporter {{/str}}</p>

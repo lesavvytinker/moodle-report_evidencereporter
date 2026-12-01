@@ -31,6 +31,8 @@ $frameworkid = optional_param('frameworkid', 0, PARAM_INT);
 $planid = optional_param('planid', 0, PARAM_INT);
 $competencyid = optional_param('competencyid', 0, PARAM_INT);
 $scopetype = optional_param('scope', '', PARAM_ALPHA);
+// Narrow to one of the learner's courses with evidence (0: every course).
+$courseid = optional_param('courseid', 0, PARAM_INT);
 $includefeedback = optional_param('includefeedback', 1, PARAM_BOOL);
 $redact = [
     'redactname' => optional_param('redactname', 0, PARAM_BOOL),
@@ -57,6 +59,9 @@ if (!$scope || (!$scope->is_plan() && !summary::has_visible_evidence($learner->i
     throw new moodle_exception('nopermissiontoviewevidence', 'report_evidencereporter');
 }
 
+if ($courseid && isset($scope->get_courses()[$courseid])) {
+    $scope = $scope->with_course($courseid);
+}
 $pack = new evidence_pack($learner->id, $scope, (bool) $includefeedback, $redact);
 $zippath = $pack->build();
 

@@ -360,6 +360,12 @@ Use **Covering** at the top of the page to choose:
 | **Unit: …** | One unit and everything beneath it. Handy for clustered delivery: when an auditor samples one unit, shared tasks show only against that unit. Units are those in the learner's plans, then the top level of each framework (or the children of a framework's only top-level competency, e.g. the qualification). |
 | **Competency framework: …** | Every competency in the framework, including ones the learner isn't enrolled in |
 
+**Course** (beside Covering, when the learner has evidence in more than one course) narrows the summary to one of
+the learner's courses: the units that course covers (and those above them), only the evidence, attempts, records and
+reasonable adjustments from it, and the ratings given in that course. Only courses with evidence for what's covered,
+and that you may see, are listed. Printing and the evidence pack follow the same choice, and the course is named in
+the learner details.
+
 A plan covers each competency in it **and everything beneath it**. If a plan holds units, the summary also shows their elements, performance criteria and evidence items, which is usually where the evidence sits.
 
 If the learner has no active plan, the default is their most recent plan. With no plans at all, it's the framework (or you choose, if there's more than one). Draft plans are left out until they're active.

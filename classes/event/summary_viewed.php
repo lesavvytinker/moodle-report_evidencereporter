@@ -55,7 +55,8 @@ class summary_viewed extends \core\event\base {
      */
     public function get_description() {
         return "The user with id '{$this->userid}' viewed the competency evidence summary of the user with id " .
-            "'{$this->relateduserid}' for " . $this->describe_scope() . ".";
+            "'{$this->relateduserid}' for " . $this->describe_scope()
+            . (!empty($this->other['courseid']) ? " in the course with id '{$this->other['courseid']}'" : '') . ".";
     }
 
     /**
@@ -71,6 +72,7 @@ class summary_viewed extends \core\event\base {
                 'planid' => $this->other['planid'] ?? 0,
                 'frameworkid' => $this->other['frameworkid'],
                 'competencyid' => $this->other['competencyid'] ?? 0,
+                'courseid' => $this->other['courseid'] ?? 0,
             ])
         );
     }
@@ -114,6 +116,7 @@ class summary_viewed extends \core\event\base {
      * @return array
      */
     public static function get_other_mapping() {
-        return ['planid' => \core\event\base::NOT_MAPPED, 'frameworkid' => \core\event\base::NOT_MAPPED];
+        return ['planid' => \core\event\base::NOT_MAPPED, 'frameworkid' => \core\event\base::NOT_MAPPED,
+            'courseid' => ['db' => 'course', 'restore' => 'course']];
     }
 }
