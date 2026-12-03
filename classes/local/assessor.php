@@ -34,6 +34,40 @@ use stdClass;
  */
 class assessor {
     /**
+     * Which of the row's people assessed it: 'a_' (recorded on the evidence), 'g_' (the grader) or '' (unknown).
+     *
+     * @param stdClass $row
+     * @return string
+     */
+    private static function prefix(stdClass $row): string {
+        if (!empty($row->assessorid)) {
+            return 'a_';
+        }
+        if (
+            !empty($row->graderid) && !empty($row->islatest)
+            && (feedback_visibility::is_released($row)
+                || feedback_visibility::can_view_unreleased((int) $row->cmid, (string) $row->modname))
+        ) {
+            return 'g_';
+        }
+        return '';
+    }
+
+    /**
+     * The assessor's user id, or 0.
+     *
+     * @param stdClass $row
+     * @return int
+     */
+    public static function userid(stdClass $row): int {
+        $prefix = self::prefix($row);
+        if ($prefix === 'a_') {
+            return (int) $row->assessorid;
+        }
+        return $prefix === 'g_' ? (int) $row->graderid : 0;
+    }
+
+    /**
      * Assessor's display name, or empty string.
      *
      * @param stdClass $row
@@ -41,15 +75,8 @@ class assessor {
      * @return string
      */
     public static function name(stdClass $row, bool $viewfullnames): string {
-        if (!empty($row->assessorid)) {
-            $prefix = 'a_';
-        } else if (
-            !empty($row->graderid) && !empty($row->islatest)
-            && (feedback_visibility::is_released($row)
-                || feedback_visibility::can_view_unreleased((int) $row->cmid, (string) $row->modname))
-        ) {
-            $prefix = 'g_';
-        } else {
+        $prefix = self::prefix($row);
+        if ($prefix === '') {
             return '';
         }
         $person = new stdClass();

@@ -89,7 +89,7 @@
                 {"date": "9/11/26, 21:54", "type": "Logged", "source": "AT1 Project (Assignment)",
                  "description": "The activity 'AT1 Project' was completed.",
                  "url": "https://example.com/mod/assign/view.php?id=1&action=grader&userid=2",
-                 "grade": "80.00 / 100.00 (Pass)", "ratinggiven": "", "assessor": "Priya Raman", "note": "",
+                 "grade": "80.00 / 100.00 (Pass)", "ratinggiven": "", "assessor": "Priya Raman", "credentials": "Training credential: TAE40122; Currency review due: 30 June 2027", "credentialstatus": "", "credentiallapsed": false, "note": "",
                  "feedback": "<p>Well done.</p>", "releasestatus": "Released"}
             ]}
         ]
@@ -322,7 +322,7 @@
                         {{#url}}<br><a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} viewevidence, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a><span class="er-printurl">{{.}}</span>{{/url}}
                     </td>
                     <td>{{ratinggiven}}</td>
-                    <td>{{assessor}}{{#note}}<br><span class="small">{{#str}} note, report_evidencereporter {{/str}}: {{{.}}}</span>{{/note}}</td>
+                    <td>{{assessor}}{{#credentials}}<br><span class="small text-muted er-credentials">{{.}}</span>{{/credentials}}{{#credentialstatus}}<br><span class="badge {{#credentiallapsed}}bg-danger{{/credentiallapsed}}{{^credentiallapsed}}bg-warning text-dark{{/credentiallapsed}} er-credentialstatus">{{.}}</span>{{/credentialstatus}}{{#note}}<br><span class="small">{{#str}} note, report_evidencereporter {{/str}}: {{{.}}}</span>{{/note}}</td>
                     <td class="er-feedback">{{{feedback}}}{{#releasestatus}}<br><span class="small text-muted">{{.}}</span>{{/releasestatus}}</td>
                 </tr>
                 {{/evidence}}
@@ -352,7 +352,7 @@
                     <td>{{label}}</td>
                     <td>{{graded}}{{#submitted}}<br><span class="small text-muted">{{#str}} timesubmitted, report_evidencereporter {{/str}}: {{.}}</span>{{/submitted}}</td>
                     <td>{{grade}}</td>
-                    <td>{{marker}}</td>
+                    <td>{{marker}}{{#credentials}}<br><span class="small text-muted er-credentials">{{.}}</span>{{/credentials}}{{#credentialstatus}}<br><span class="badge {{#credentiallapsed}}bg-danger{{/credentiallapsed}}{{^credentiallapsed}}bg-warning text-dark{{/credentiallapsed}} er-credentialstatus">{{.}}</span>{{/credentialstatus}}</td>
                     <td class="er-feedback">{{{feedback}}}</td>
                 </tr>
                 {{/attempts}}

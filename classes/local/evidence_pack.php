@@ -526,7 +526,8 @@ class evidence_pack {
                     $rows[] = '<tr><td width="16%">' . s($item->date) . '<br><small>' . s($item->type) . '</small></td>'
                         . '<td width="' . $fbwidth . '%">' . $source . '</td>'
                         . '<td width="14%">' . s($item->ratinggiven) . '</td>'
-                        . '<td width="16%">' . s($item->assessor) . ($item->note ? '<br><small>' . $item->note . '</small>' : '')
+                        . '<td width="16%">' . s($item->assessor) . self::credentials_html($item)
+                        . ($item->note ? '<br><small>' . $item->note . '</small>' : '')
                         . '</td>'
                         . ($this->includefeedback ? '<td width="20%">' . $item->feedback . '</td>' : '')
                         . '</tr>';
@@ -550,7 +551,7 @@ class evidence_pack {
                 foreach ($comp->attempts as $item) {
                     $html .= '<tr><td width="30%">' . s($item->activity) . '</td><td width="10%">' . s($item->label)
                         . '</td><td width="20%">' . s($item->graded) . '</td><td width="20%">' . s($item->grade)
-                        . '</td><td width="20%">' . s($item->marker) . '</td></tr>';
+                        . '</td><td width="20%">' . s($item->marker) . self::credentials_html($item) . '</td></tr>';
                     if (!empty($item->snapshot) && $item->feedbackplain !== '') {
                         // Activities without attempts of their own: the feedback each attempt got.
                         $html .= '<tr><td width="100%"><small>' . nl2br(s($item->feedbackplain)) . '</small></td></tr>';
@@ -868,5 +869,24 @@ class evidence_pack {
         $name = clean_filename(html_entity_decode(strip_tags($name), ENT_QUOTES, 'UTF-8'));
         $name = trim(preg_replace('/[\\\\\/:*?"<>|]+/', '-', $name), " .-");
         return \core_text::substr($name === '' ? 'item' : $name, 0, $max);
+    }
+
+    /**
+     * An assessor's credentials and any currency warning, for a PDF table cell ('' when there's nothing to show).
+     *
+     * @param stdClass $item Formatted evidence or attempt row from {@see summary}
+     * @return string
+     */
+    private static function credentials_html(stdClass $item): string {
+        $html = '';
+        if (!empty($item->credentials)) {
+            $html .= '<br><small>' . s($item->credentials) . '</small>';
+        }
+        if (!empty($item->credentialstatus)) {
+            $colour = !empty($item->credentiallapsed) ? '#b02a37' : '#997404';
+            $html .= '<br><small><span style="color:' . $colour . ';font-weight:bold;">' . s($item->credentialstatus)
+                . '</span></small>';
+        }
+        return $html;
     }
 }

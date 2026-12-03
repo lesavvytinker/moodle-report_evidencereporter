@@ -253,6 +253,27 @@ if ($hassiteconfig && $settings) {
         PARAM_INT
     ));
 
+    // Assessor credentials, read from custom user profile fields.
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/credentialsheading',
+        get_string('settings_credentials', 'report_evidencereporter'),
+        get_string('settings_credentials_desc', 'report_evidencereporter')
+    ));
+    $settings->add(new admin_setting_configmultiselect(
+        'report_evidencereporter/credentialfields',
+        get_string('settings_credentialfields', 'report_evidencereporter'),
+        get_string('settings_credentialfields_desc', 'report_evidencereporter'),
+        [],
+        \report_evidencereporter\local\credentials::field_choices()
+    ));
+    $settings->add(new admin_setting_configselect(
+        'report_evidencereporter/credentialduefield',
+        get_string('settings_credentialduefield', 'report_evidencereporter'),
+        get_string('settings_credentialduefield_desc', 'report_evidencereporter'),
+        '',
+        \report_evidencereporter\local\credentials::date_field_choices()
+    ));
+
     // Reasonable adjustments made for learners (not the gradebook adjustments above).
     $settings->add(new admin_setting_heading(
         'report_evidencereporter/radjheading',

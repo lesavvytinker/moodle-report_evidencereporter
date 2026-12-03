@@ -25,7 +25,7 @@ use core_reportbuilder\local\helpers\{database, format};
 use core_reportbuilder\local\report\{column, filter};
 use html_writer;
 use lang_string;
-use report_evidencereporter\local\{activity_grade, assessor, grade_adjustment, similarity, attempts, evidence_link,
+use report_evidencereporter\local\{activity_grade, assessor, credentials, grade_adjustment, similarity, attempts, evidence_link,
     feedback_visibility, rating,
     sources};
 use stdClass;
@@ -449,6 +449,28 @@ class evidence extends base {
             ->set_is_sortable(true, ['sortlastname', 'sortfirstname'])
             ->add_callback(static function ($assessorid, stdClass $row) use ($viewfullnames): string {
                 return assessor::name($row, $viewfullnames);
+            });
+
+        // The assessor's credentials from the profile fields chosen in the settings, with a warning when their
+        // currency review was overdue on the date of the evidence. Not sortable: the values come from profile fields.
+        $column = (new column(
+            'assessorcredentials',
+            new lang_string('assessorcredentials', 'report_evidencereporter'),
+            $this->get_entity_name()
+        ))
+            ->add_joins($this->get_joins())
+            ->add_joins($this->get_grade_joins())
+            ->add_join("LEFT JOIN {user} {$au} ON {$au}.id = {$ev}.actionuserid")
+            ->add_join("LEFT JOIN {user} {$gu} ON {$gu}.id = {$gg}.usermodified AND {$gg}.usermodified <> {$uc}.userid
+                                               AND {$gg}.finalgrade IS NOT NULL")
+            ->set_type(column::TYPE_TEXT)
+            ->add_field("{$au}.id", 'assessorid')
+            ->add_field("{$gu}.id", 'graderid')
+            ->add_field("{$ev}.timecreated", 'evidencetime');
+        $columns[] = $this->add_activity_fields($this->add_release_fields($column))
+            ->set_is_sortable(false)
+            ->add_callback(static function ($assessorid, stdClass $row): string {
+                return s(credentials::plain(assessor::userid($row), (int) $row->evidencetime));
             });
 
         // The learner's gradebook grade for the activity, respecting release rules.

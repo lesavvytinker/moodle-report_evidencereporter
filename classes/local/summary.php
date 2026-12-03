@@ -565,6 +565,7 @@ class summary {
                 foreach (attempt_snapshots::get_trail($cm, $userid) as $attempt) {
                     $assessor = $attempt->assessorid ? \core_user::get_user($attempt->assessorid) : null;
                     $name = $assessor ? fullname($assessor) : '';
+                    $credentials = credentials::for_assessor($assessor ? (int) $assessor->id : 0, (int) $attempt->time);
                     $feedback = implode('', array_map(
                         fn($p) => attempt_snapshots::piece_html($p, $context),
                         $attempt->feedback
@@ -586,6 +587,9 @@ class summary {
                         'graded' => dates::datetime((int) $attempt->time),
                         'grade' => activity_grade::format_value($attempt->gradeitemid, $attempt->grade),
                         'marker' => $identity ? $identity->staff($name) : $name,
+                        'credentials' => $credentials->text,
+                        'credentialstatus' => $credentials->statustext,
+                        'credentiallapsed' => $credentials->lapsed,
                         'feedback' => $identity ? $identity->text($feedback) : $feedback,
                         'feedbackplain' => $identity ? $identity->text($plain) : $plain,
                         'url' => $cm->url ? $cm->url->out(false) : '',
@@ -647,6 +651,7 @@ class summary {
         $url = evidence_link::get_url($row);
         $action = (int) $row->action;
         $assessor = assessor::name($row, $viewfullnames);
+        $credentials = credentials::for_assessor(assessor::userid($row), (int) $row->timecreated);
         if ($identity && $description !== '') {
             $description = $identity->text($description);
         }
@@ -664,6 +669,9 @@ class summary {
             'similaritytext' => similarity::pack_text($row),
             'ratinggiven' => rating::name((int) $row->competencyid, $row->grade === null ? null : (int) $row->grade),
             'assessor' => $identity ? $identity->staff($assessor) : $assessor,
+            'credentials' => $credentials->text,
+            'credentialstatus' => $credentials->statustext,
+            'credentiallapsed' => $credentials->lapsed,
             'note' => $row->note === null ? '' : s($identity ? $identity->text($row->note) : $row->note),
             'feedback' => evidence_link::new_tab_html((string) $feedback),
             'releasestatus' => $releasestatus,

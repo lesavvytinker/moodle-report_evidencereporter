@@ -91,6 +91,36 @@ Uses the same capability as bulk downloads.
 
 The page also lists the evidence sources found on the site.
 
+## Assessor credentials
+
+Auditors check that every judgement was made by someone with the right credentials. Evidence Reporter can show each
+assessor's credentials beside their name, on the evidence summary, in evidence packs and in custom reports (column
+*Assessor credentials*).
+
+1. Create custom user profile fields for the credentials (*Site administration → Users → User profile fields*), for
+   example in a category called *Assessor credentials*:
+
+   | Short name | Type | Holds |
+   |---|---|---|
+   | `cred_tae` | Drop-down menu | Training and assessment credential |
+   | `cred_vocational` | Text area | Units or qualifications they hold vocational competency in |
+   | `cred_currency_date` | Date/Time | When industry currency was last reviewed |
+   | `cred_currency_due` | Date/Time | When it's next due for review |
+   | `cred_validator` | Checkbox | Approved to validate assessment |
+
+   Set **Locked** so staff can't change their own, and choose who may see them (**Visible to everyone** lets
+   learners see their assessor's credentials; with **Not visible** only people who can see hidden profile details,
+   such as managers, see them).
+2. Keep the full record in your student management system and copy the current values in with *Upload users*
+   (columns `profile_field_cred_tae`, `profile_field_cred_currency_due` and so on).
+3. In the Evidence Reporter settings, under *Assessor credentials*, choose the **Credential fields** to show and the
+   **Currency review due** date field.
+
+Evidence recorded after the assessor's currency review date is flagged *Currency review overdue on this date*;
+assessors with no date are flagged *No currency review date recorded*. Profile fields hold only current values, so
+renewing an assessor's currency moves their date forward and clears earlier flags: the student management system
+remains the record of what was held when. Credentials still show when staff names are redacted.
+
 ## Evidence sources
 
 An evidence source is what Evidence Reporter knows about one activity type: where the learner's work is, what counts as feedback, and what goes in the evidence pack. Built in: **Assignment**, **Quiz**, **Database**, **Forum** (grades, posts and replies), **H5P** (attempts, scores, results by question), **SCORM** (attempts, status and score per SCO), **Workshop** (submission, reviews received with peers anonymised, grade for assessing), **Attendance** (sessions, status and remarks; when installed) and **Checklist** (when installed). Other activities still appear, linked to the activity page with their gradebook feedback.

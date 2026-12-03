@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.40.0 (2026-12-21)
+- **Assessor credentials beside the assessor's name**, from custom user profile fields chosen in the new
+  *Assessor credentials* settings (e.g. training and assessment credential, vocational competency, approved
+  validator). Shown on the evidence summary (evidence and attempt history), in the evidence pack, and as a new
+  *Assessor credentials* column in custom reports. Credentials still show when staff names are redacted, so a
+  redacted pack still shows each judgement was made by a credentialed assessor.
+- **Currency review warnings:** choose a date profile field holding when each assessor's industry currency is next
+  due for review. Evidence recorded after that date is flagged *Currency review overdue on this date*, and assessors
+  with no date recorded are flagged *No currency review date recorded*.
+- Each profile field's own visibility setting is respected. Nothing shows until fields are chosen.
+
 ## 0.39.0 (2026-12-20)
 - **"No adjustment needed" and "No LLN support needed" instead of "N/A"**, shown with who recorded it and when, on the
   evidence summary (by assessment and under each unit), in the evidence pack and in sampling. The marking page says
