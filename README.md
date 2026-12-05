@@ -41,11 +41,11 @@ The pack follows the **Include feedback** checkbox and the same access and relea
 
 *Site administration → Reports → Bulk evidence downloads* builds evidence for a whole group at once:
 
-1. Choose **Learners from**: a learning plan template (everyone with a plan from it), a cohort, a course (everyone actively enrolled who can be rated on competencies), or a course category (every course in it, with its subcategories unless you untick that), e.g. a whole qualification.
+1. Choose **Learners from**: a learning plan template (everyone with a plan from it), a cohort, a course (everyone actively enrolled who can be rated on competencies; optionally just one **group**, or every group in a **grouping**: choose the course, then **Show groups**), or a course category (every course in it, with its subcategories unless you untick that), e.g. a whole qualification.
 2. Choose what to cover: **Learning plans** (the default: each learner's active plans, or their latest plan; for learners without one, the units they have evidence in) a competency framework, or one unit (listed under its framework). Then choose **Evidence summaries** (one PDF per learner) or **Evidence packs** (one ZIP per learner, as above). Tick or untick **Include feedback**, and any **Redact** options.
 3. Press **Build download**. It's built in the background, and you get a notification with the link when it's ready.
 
-The download contains one file per learner, `index.csv` (every learner and whether they were included) and `README.txt`. It's built **as you**, so only learners whose evidence you can see are included; the rest are listed as skipped. Up to 200 learners per download. Finished downloads stay on the page (and in your own file area, which no one else can open) for 7 days, then a scheduled task deletes them.
+The download contains one file per learner, `index.csv` (every learner and whether they were included) and `README.txt`. It's built **as you**, so only learners whose evidence you can see are included; the rest are listed as skipped. Up to 200 learners per download: a bigger request (up to 5,000) is split into numbered parts, e.g. `... - part 2 of 4.zip`. The learner list is taken when you press the button and divided up then, sorted by name, so the parts never overlap or miss anyone even if enrolments change while they're built; each part's README says which learners it holds (e.g. learners 201 to 400 of 700). Finished downloads stay on the page (and in your own file area, which no one else can open) for 7 days, then a scheduled task deletes them.
 
 Needs the capability `report/evidencereporter:bulkdownload` (given to Manager by default). Moodle's background tasks (cron) must be running.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.41.0 (2026-12-22)
+- **Bulk downloads over 200 learners are split into parts** instead of being refused. The learner list is taken
+  when you ask and divided into downloads of up to 200 (e.g. 700 learners: parts 1 to 4 of 4), each with its own
+  index.csv and a README line saying which learners it holds, so no one is missed or included twice even if
+  enrolments change while the parts are built. Up to 5,000 learners per request.
+- **Group or grouping filter** for course sources: download just one group (e.g. an intake or class), or every group
+  in a grouping. Choose the course, then **Show groups**.
+
 ## 0.40.0 (2026-12-21)
 - **Assessor credentials beside the assessor's name**, from custom user profile fields chosen in the new
   *Assessor credentials* settings (e.g. training and assessment credential, vocational competency, approved

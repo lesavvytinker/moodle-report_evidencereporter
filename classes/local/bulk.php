@@ -30,8 +30,11 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class bulk {
-    /** @var int Most learners in one request. */
+    /** @var int Most learners in one download. Bigger requests are split into parts of this size. */
     public const MAX_LEARNERS = 200;
+
+    /** @var int Most learners in one request, across all its parts. */
+    public const MAX_TOTAL = 5000;
 
     /** @var int Days a finished download is kept. */
     public const KEEP_DAYS = 7;
@@ -59,9 +62,15 @@ class bulk {
      * @param string $sourcetype 'template', 'cohort', 'course' or 'category'
      * @param int $sourceid
      * @param bool $subcategories For a category, include courses in its subcategories
+     * @param string $groupfilter For a course: 'group-<id>' or 'grouping-<id>' to keep only their members ('' for all)
      * @return stdClass[] user records, keyed by id
      */
-    public static function get_learners(string $sourcetype, int $sourceid, bool $subcategories = true): array {
+    public static function get_learners(
+        string $sourcetype,
+        int $sourceid,
+        bool $subcategories = true,
+        string $groupfilter = ''
+    ): array {
         global $DB;
         $fields = 'u.id, u.username, u.idnumber, u.email, ' . implode(', ', array_map(
             fn($f) => "u.{$f}",
@@ -78,6 +87,10 @@ class bulk {
                 );
                 $users += $DB->get_records_sql("SELECT {$fields} FROM {user} u
                     JOIN ({$enrolsql}) je ON je.id = u.id WHERE u.deleted = 0", $params);
+            }
+            if ($sourcetype === 'course' && $groupfilter !== '') {
+                $members = self::get_group_member_ids($sourceid, $groupfilter);
+                $users = array_intersect_key($users, array_flip($members));
             }
             uasort($users, fn($a, $b) => strcmp(fullname($a), fullname($b)));
             return $users;
@@ -96,6 +109,106 @@ class bulk {
         $users = $DB->get_records_sql($sql, ['sourceid' => $sourceid]);
         uasort($users, fn($a, $b) => strcmp(fullname($a), fullname($b)));
         return $users;
+    }
+
+    /**
+     * Groups and groupings in a course, for the form: 'group-<id>' / 'grouping-<id>' => name.
+     *
+     * @param int $courseid
+     * @return array
+     */
+    public static function get_group_choices(int $courseid): array {
+        if (!$courseid || $courseid == SITEID) {
+            return [];
+        }
+        $context = \context_course::instance($courseid, IGNORE_MISSING);
+        if (!$context) {
+            return [];
+        }
+        $choices = [];
+        foreach (groups_get_all_groupings($courseid) as $grouping) {
+            $choices['grouping-' . $grouping->id] = get_string(
+                'bulkgroupingname',
+                'report_evidencereporter',
+                format_string($grouping->name, true, ['context' => $context])
+            );
+        }
+        foreach (groups_get_all_groups($courseid) as $group) {
+            $choices['group-' . $group->id] = get_string(
+                'bulkgroupname',
+                'report_evidencereporter',
+                format_string($group->name, true, ['context' => $context])
+            );
+        }
+        return $choices;
+    }
+
+    /**
+     * Members of a group or grouping in a course.
+     *
+     * @param int $courseid
+     * @param string $groupfilter 'group-<id>' or 'grouping-<id>'
+     * @return int[] user ids (none when the group or grouping isn't in the course)
+     */
+    public static function get_group_member_ids(int $courseid, string $groupfilter): array {
+        global $DB;
+        if (!preg_match('/^(group|grouping)-(\d+)$/', $groupfilter, $m)) {
+            return [];
+        }
+        $id = (int) $m[2];
+        if ($m[1] === 'group') {
+            if (!$DB->record_exists('groups', ['id' => $id, 'courseid' => $courseid])) {
+                return [];
+            }
+            return array_map('intval', $DB->get_fieldset_select('groups_members', 'userid', 'groupid = ?', [$id]));
+        }
+        if (!$DB->record_exists('groupings', ['id' => $id, 'courseid' => $courseid])) {
+            return [];
+        }
+        return array_map('intval', $DB->get_fieldset_sql(
+            "SELECT DISTINCT gm.userid
+               FROM {groupings_groups} gg
+               JOIN {groups_members} gm ON gm.groupid = gg.groupid
+              WHERE gg.groupingid = ?",
+            [$id]
+        ));
+    }
+
+    /**
+     * Queue a request: one background download per {@see self::MAX_LEARNERS} learners.
+     *
+     * The learner list is taken now, so the parts never overlap or miss anyone, even if enrolments change before
+     * they run. Each part has its own index and README saying which part it is.
+     *
+     * @param array $options As for {@see self::build()}, plus groupfilter
+     * @param int $userid The person asking
+     * @param int $size Learners per part
+     * @return array learners (total), parts
+     */
+    public static function queue(array $options, int $userid, int $size = self::MAX_LEARNERS): array {
+        $learners = self::get_learners(
+            (string) $options['sourcetype'],
+            (int) $options['sourceid'],
+            !empty($options['subcategories']),
+            (string) ($options['groupfilter'] ?? '')
+        );
+        $ids = array_map('intval', array_keys($learners));
+        $chunks = $ids ? array_chunk($ids, max(1, $size)) : [];
+        $requested = time();
+        foreach ($chunks as $i => $chunk) {
+            $task = new \report_evidencereporter\task\bulk_download();
+            $task->set_userid($userid);
+            $task->set_custom_data($options + [
+                'userids' => $chunk,
+                'part' => $i + 1,
+                'parts' => count($chunks),
+                'first' => $i * max(1, $size) + 1,
+                'total' => count($ids),
+                'requested' => $requested,
+            ]);
+            \core\task\manager::queue_adhoc_task($task);
+        }
+        return ['learners' => count($ids), 'parts' => count($chunks)];
     }
 
     /**
@@ -132,9 +245,15 @@ class bulk {
      * @param string $sourcetype
      * @param int $sourceid
      * @param bool $subcategories
+     * @param string $groupfilter For a course, the group or grouping chosen ('' for all)
      * @return string
      */
-    public static function get_source_name(string $sourcetype, int $sourceid, bool $subcategories = true): string {
+    public static function get_source_name(
+        string $sourcetype,
+        int $sourceid,
+        bool $subcategories = true,
+        string $groupfilter = ''
+    ): string {
         global $DB;
         $context = \context_system::instance();
         switch ($sourcetype) {
@@ -142,8 +261,13 @@ class bulk {
                 $name = $DB->get_field('competency_template', 'shortname', ['id' => $sourceid]);
                 break;
             case 'course':
-                $name = $DB->get_field('course', 'fullname', ['id' => $sourceid]);
-                break;
+                $name = format_string(
+                    (string) $DB->get_field('course', 'fullname', ['id' => $sourceid]),
+                    true,
+                    ['context' => $context]
+                );
+                $choices = $groupfilter !== '' ? self::get_group_choices($sourceid) : [];
+                return isset($choices[$groupfilter]) ? $name . ' - ' . $choices[$groupfilter] : $name;
             case 'category':
                 $name = $DB->get_field('course_categories', 'name', ['id' => $sourceid]);
                 return get_string(
@@ -162,7 +286,8 @@ class bulk {
      *
      * @param array $options sourcetype, sourceid, frameworkid (0: each learner's learning plans), competencyid (one unit,
      *     instead of a framework), mode, includefeedback,
-     *     redactname, redactusername, redactstaff
+     *     redactname, redactusername, redactstaff; groupfilter (course sources); and for one part of a bigger request
+     *     (see {@see self::queue()}) userids, part, parts, first, total, requested
      * @return \stored_file
      */
     public static function build(array $options): \stored_file {
@@ -185,12 +310,30 @@ class bulk {
 
         $sample = !empty($options['sampleid'])
             ? $DB->get_record(sampling::TABLE, ['id' => (int) $options['sampleid']], '*', MUST_EXIST) : null;
-        $learners = $sample ? [] : array_slice(
-            self::get_learners($sourcetype, $sourceid, $subcategories),
-            0,
-            self::MAX_LEARNERS,
-            true
-        );
+        $groupfilter = (string) ($options['groupfilter'] ?? '');
+        if ($sample) {
+            $learners = [];
+        } else if (!empty($options['userids'])) {
+            // One part of a bigger request: exactly the learners listed when it was queued, in that order.
+            $ids = array_map('intval', (array) $options['userids']);
+            $records = $DB->get_records_list('user', 'id', $ids);
+            $learners = [];
+            foreach ($ids as $id) {
+                if (isset($records[$id]) && !$records[$id]->deleted) {
+                    $learners[$id] = $records[$id];
+                }
+            }
+        } else {
+            $learners = array_slice(
+                self::get_learners($sourcetype, $sourceid, $subcategories, $groupfilter),
+                0,
+                self::MAX_LEARNERS,
+                true
+            );
+        }
+        $part = (int) ($options['part'] ?? 0);
+        $parts = (int) ($options['parts'] ?? 0);
+        $requested = (int) ($options['requested'] ?? 0) ?: time();
         $framework = $frameworkid ? \core_competency\competency_framework::get_record(['id' => $frameworkid], MUST_EXIST)
             : null;
         $unit = $competencyid ? \core_competency\competency::get_record(['id' => $competencyid], MUST_EXIST)->to_record()
@@ -198,7 +341,8 @@ class bulk {
         $coveringname = $sample ? get_string('samplecoveringunit', 'report_evidencereporter', terms::get('unit'))
             : ($unit ? terms::get('unit') . ': ' . scope::unit_label($unit)
             : ($framework ? format_string($framework->get('shortname')) : get_string('bulkplans', 'report_evidencereporter')));
-        $sourcename = $sample ? format_string($sample->name) : self::get_source_name($sourcetype, $sourceid, $subcategories);
+        $sourcename = $sample ? format_string($sample->name)
+            : self::get_source_name($sourcetype, $sourceid, $subcategories, $groupfilter);
 
         // What to build: one learner each, or one sampled judgement (a learner and a unit) each.
         $jobs = [];
@@ -306,6 +450,13 @@ class bulk {
                 . $redactidentity->staff(fullname($USER)),
             get_string('includefeedback', 'report_evidencereporter') . ': ' . get_string($includefeedback ? 'yes' : 'no'),
             get_string('bulkcounts', 'report_evidencereporter', ['included' => $included, 'total' => count($jobs)]),
+            $parts > 1 ? get_string('bulkpartreadme', 'report_evidencereporter', [
+                'part' => $part, 'parts' => $parts,
+                'from' => (int) ($options['first'] ?? 1),
+                'to' => (int) ($options['first'] ?? 1) + count((array) $options['userids']) - 1,
+                'total' => (int) ($options['total'] ?? 0),
+                'requested' => dates::datetime($requested, 'strftimedaydatetime'),
+            ]) : null,
             $sample ? get_string('samplereadme', 'report_evidencereporter') : null,
             $redactidentity->redaction_note() ?: null,
             $redactidentity->is_redacted() ? get_string('redactionfilesnote', 'report_evidencereporter') : null,
@@ -318,14 +469,15 @@ class bulk {
             throw new \moodle_exception('packfailed', 'report_evidencereporter');
         }
 
-        $filename = clean_filename(implode(' - ', [
+        $filename = clean_filename(implode(' - ', array_filter([
             get_string($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries', 'report_evidencereporter'),
             $sourcename,
             $sample ? get_string('sample', 'report_evidencereporter')
                 : ($framework ? ($framework->get('idnumber') ?: $framework->get('shortname'))
                 : get_string('bulkplans', 'report_evidencereporter')),
-            userdate(time(), '%Y-%m-%d %H%M'),
-        ])) . '.zip';
+            userdate($requested, '%Y-%m-%d %H%M'),
+            $parts > 1 ? get_string('bulkpart', 'report_evidencereporter', ['part' => $part, 'parts' => $parts]) : null,
+        ], fn($bit) => $bit !== null))) . '.zip';
         // Each download gets its own item ID, so two downloads with the same name never clash.
         $contextid = context_user::instance($USER->id)->id;
         $fs = get_file_storage();
@@ -349,7 +501,8 @@ class bulk {
             'context' => \context_system::instance(),
             'other' => ['sourcetype' => $sample ? 'sample' : $sourcetype, 'sourceid' => $sample ? (int) $sample->id : $sourceid,
                 'frameworkid' => $frameworkid,
-                'competencyid' => $competencyid, 'mode' => $mode, 'learners' => $included] + array_map('intval', $redact),
+                'competencyid' => $competencyid, 'mode' => $mode, 'learners' => $included, 'part' => $part,
+                'parts' => $parts, 'groupfilter' => $groupfilter] + array_map('intval', $redact),
         ])->trigger();
         return $file;
     }

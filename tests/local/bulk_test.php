@@ -305,4 +305,95 @@ final class bulk_test extends \advanced_testcase {
         $this->assertEquals('Cert III (category and subcategories)', bulk::get_source_name('category', (int) $qual->id));
         $this->assertEquals('Cert III (category)', bulk::get_source_name('category', (int) $qual->id, false));
     }
+
+    /**
+     * A course source can be narrowed to one group, or to every group in a grouping.
+     */
+    public function test_group_filter(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['fullname' => 'Core unit']);
+        $other = $gen->create_course();
+        $ava = $gen->create_and_enrol($course, 'student', ['firstname' => 'Ava', 'lastname' => 'Learner']);
+        $ben = $gen->create_and_enrol($course, 'student', ['firstname' => 'Ben', 'lastname' => 'Learner']);
+        $gen->create_and_enrol($course, 'student', ['firstname' => 'Cal', 'lastname' => 'Learner']);
+        $groupa = $gen->create_group(['courseid' => $course->id, 'name' => 'Intake A']);
+        $groupb = $gen->create_group(['courseid' => $course->id, 'name' => 'Intake B']);
+        $gen->create_group_member(['groupid' => $groupa->id, 'userid' => $ava->id]);
+        $gen->create_group_member(['groupid' => $groupb->id, 'userid' => $ben->id]);
+        $grouping = $gen->create_grouping(['courseid' => $course->id, 'name' => '2026 intakes']);
+        $gen->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $groupa->id]);
+        $gen->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $groupb->id]);
+        $othergroup = $gen->create_group(['courseid' => $other->id]);
+
+        $names = fn(array $users) => array_values(array_map('fullname', $users));
+        $id = (int) $course->id;
+        $this->assertCount(3, bulk::get_learners('course', $id));
+        $this->assertEquals(['Ava Learner'], $names(bulk::get_learners('course', $id, true, 'group-' . $groupa->id)));
+        $this->assertEquals(
+            ['Ava Learner', 'Ben Learner'],
+            $names(bulk::get_learners('course', $id, true, 'grouping-' . $grouping->id))
+        );
+        // A group from another course, or nonsense, matches no one.
+        $this->assertEquals([], bulk::get_learners('course', $id, true, 'group-' . $othergroup->id));
+        $this->assertEquals([], bulk::get_group_member_ids($id, 'nonsense'));
+
+        $choices = bulk::get_group_choices($id);
+        $this->assertEquals('Grouping: 2026 intakes', $choices['grouping-' . $grouping->id]);
+        $this->assertEquals('Group: Intake A', $choices['group-' . $groupa->id]);
+        $this->assertArrayNotHasKey('group-' . $othergroup->id, $choices);
+        $this->assertEquals([], bulk::get_group_choices((int) SITEID));
+        $this->assertEquals('Core unit - Group: Intake B', bulk::get_source_name('course', $id, true, 'group-' . $groupb->id));
+    }
+
+    /**
+     * A request bigger than one download is split into numbered parts from a list taken when it was queued.
+     */
+    public function test_queue_parts(): void {
+        $this->resetAfterTest();
+        [$framework, $template] = $this->setup_data();
+        $admin = get_admin();
+        $this->setAdminUser();
+        $options = ['sourcetype' => 'template', 'sourceid' => $template->get('id'), 'frameworkid' => $framework->get('id'),
+            'mode' => bulk::MODE_SUMMARIES, 'includefeedback' => 1];
+
+        $queued = bulk::queue($options, (int) $admin->id, 3);
+        $this->assertEquals(['learners' => 4, 'parts' => 2], $queued);
+        $this->assertCount(2, bulk::get_pending((int) $admin->id));
+
+        // Someone joins after the request: they're not in any part.
+        $late = $this->getDataGenerator()->create_user(['firstname' => 'Eve', 'lastname' => 'Learner', 'username' => 'eve']);
+        $this->getDataGenerator()->get_plugin_generator('core_competency')
+            ->create_plan(['userid' => $late->id, 'templateid' => $template->get('id')]);
+
+        $this->redirectMessages();
+        $this->expectOutputRegex('/Built Evidence summaries/');
+        $this->runAdhocTasks(\report_evidencereporter\task\bulk_download::class);
+
+        $files = bulk::get_files((int) $admin->id);
+        $this->assertCount(2, $files);
+        $byname = [];
+        foreach ($files as $file) {
+            $byname[$file->get_filename()] = $this->index($this->open_zip($file));
+        }
+        ksort($byname);
+        $names = array_keys($byname);
+        $this->assertStringEndsWith('part 1 of 2.zip', $names[0]);
+        $this->assertStringEndsWith('part 2 of 2.zip', $names[1]);
+        $this->assertEquals(['ava', 'ben', 'cal'], array_keys($byname[$names[0]]));
+        $this->assertEquals(['dee'], array_keys($byname[$names[1]]));
+
+        $readme = $this->open_zip($files[0])['README.txt'];
+        $this->assertMatchesRegularExpression('/Part [12] of 2: learners (1 to 3|4 to 4) of 4/', $readme);
+
+        // Small requests stay as one download with no part number.
+        $this->assertEquals(['learners' => 5, 'parts' => 1], bulk::queue($options, (int) $admin->id));
+        $this->runAdhocTasks(\report_evidencereporter\task\bulk_download::class);
+        $unnumbered = array_filter(
+            bulk::get_files((int) $admin->id),
+            fn($file) => !str_contains($file->get_filename(), ' of 2')
+        );
+        $this->assertCount(1, $unnumbered);
+        $this->assertStringNotContainsString(' part ', reset($unnumbered)->get_filename());
+    }
 }

@@ -72,6 +72,23 @@ class bulk_form extends \moodleform {
         );
         $mform->hideIf('courseid', 'sourcetype', 'neq', 'course');
 
+        // Group or grouping within the course. The choices depend on the course, so they're filled in from the
+        // course already submitted; "Show groups" reloads the form without queuing anything.
+        $courseid = (int) ($this->_customdata['courseid'] ?? 0);
+        $groups = bulk::get_group_choices($courseid);
+        $mform->addElement(
+            'select',
+            'groupfilter',
+            get_string('bulkgroupfilter', 'report_evidencereporter'),
+            ['' => get_string('bulkallgroups', 'report_evidencereporter')] + $groups
+        );
+        $mform->setType('groupfilter', PARAM_ALPHANUMEXT);
+        $mform->addHelpButton('groupfilter', 'bulkgroupfilter', 'report_evidencereporter');
+        $mform->hideIf('groupfilter', 'sourcetype', 'neq', 'course');
+        $mform->registerNoSubmitButton('loadgroups');
+        $mform->addElement('submit', 'loadgroups', get_string('bulkloadgroups', 'report_evidencereporter'));
+        $mform->hideIf('loadgroups', 'sourcetype', 'neq', 'course');
+
         $mform->addElement(
             'select',
             'categoryid',
@@ -122,7 +139,8 @@ class bulk_form extends \moodleform {
     }
 
     /**
-     * Validation: a source is chosen, and it has between 1 and the maximum number of learners.
+     * Validation: a source is chosen, and it has between 1 and the most learners allowed in one request (bigger
+     * requests than one download holds are split into parts).
      *
      * @param array $data
      * @param array $files
@@ -135,14 +153,20 @@ class bulk_form extends \moodleform {
             $errors[$field] = get_string('required');
             return $errors;
         }
-        $count = count(bulk::get_learners($data['sourcetype'], (int) $data[$field], !empty($data['subcategories'])));
+        $groupfilter = $data['sourcetype'] === 'course' ? (string) ($data['groupfilter'] ?? '') : '';
+        $count = count(bulk::get_learners(
+            $data['sourcetype'],
+            (int) $data[$field],
+            !empty($data['subcategories']),
+            $groupfilter
+        ));
         if ($count === 0) {
-            $errors[$field] = get_string('bulknolearners', 'report_evidencereporter');
-        } else if ($count > bulk::MAX_LEARNERS) {
+            $errors[$groupfilter !== '' ? 'groupfilter' : $field] = get_string('bulknolearners', 'report_evidencereporter');
+        } else if ($count > bulk::MAX_TOTAL) {
             $errors[$field] = get_string(
                 'bulktoomany',
                 'report_evidencereporter',
-                ['count' => $count, 'max' => bulk::MAX_LEARNERS]
+                ['count' => $count, 'max' => bulk::MAX_TOTAL]
             );
         }
         return $errors;

@@ -51,11 +51,11 @@ if ($action === 'delete' && $fileid && confirm_sesskey()) {
     redirect($url, get_string('bulkdeleted', 'report_evidencereporter'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
-$form = new \report_evidencereporter\form\bulk_form($url);
+// The course chosen so far, so the form can offer its groups and groupings.
+$courseid = optional_param('courseid', 0, PARAM_INT);
+$form = new \report_evidencereporter\form\bulk_form($url, ['courseid' => $courseid]);
 if ($data = $form->get_data()) {
-    $task = new \report_evidencereporter\task\bulk_download();
-    $task->set_userid($USER->id);
-    $task->set_custom_data([
+    $queued = bulk::queue([
         'sourcetype' => $data->sourcetype,
         'sourceid' => (int) $data->{bulk::SOURCE_FIELDS[$data->sourcetype] ?? 'templateid'},
         'subcategories' => (int) !empty($data->subcategories),
@@ -66,9 +66,12 @@ if ($data = $form->get_data()) {
         'redactname' => (int) $data->redactname,
         'redactusername' => (int) $data->redactusername,
         'redactstaff' => (int) $data->redactstaff,
-    ]);
-    \core\task\manager::queue_adhoc_task($task);
-    redirect($url, get_string('bulkqueued', 'report_evidencereporter'), null, \core\output\notification::NOTIFY_SUCCESS);
+        'groupfilter' => $data->sourcetype === 'course' ? (string) ($data->groupfilter ?? '') : '',
+    ], (int) $USER->id);
+    $message = $queued['parts'] > 1
+        ? get_string('bulkqueuedparts', 'report_evidencereporter', $queued + ['max' => bulk::MAX_LEARNERS])
+        : get_string('bulkqueued', 'report_evidencereporter');
+    redirect($url, $message, null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 echo $OUTPUT->header();
