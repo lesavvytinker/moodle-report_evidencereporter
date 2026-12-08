@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.42.3 (2026-12-23)
+- Fix: downloading the CSV template from a category's *RA and LLN defaults* page failed with "Call to undefined
+  function send_file()".
+
+## 0.42.2 (2026-12-23)
+- The RA and LLN defaults import now identifies learners by a **username** column, as Moodle's own upload tools do
+  (the template uses it). A file can use an **email** or **idnumber** column instead; the column name says which,
+  so the "Match the user column by" setting is gone. A file with the old **user** column is refused with a message
+  naming the columns to use.
+
+## 0.42.1 (2026-12-23)
+- **Download a CSV template** for importing learners' RA and LLN defaults: the column headings (username, ra, radetails,
+  lln, llndetails, basis) and one example row with dummy data. The page and the row itself say to delete the example
+  row before importing; if it's left in, the import skips it and says why.
+
 ## 0.42.0 (2026-12-23)
 - **RA and LLN defaults for a course or category.** Set RA and LLN once, for everyone or for individual learners
   (*RA and LLN defaults* in the course's reports and the category's menu). They answer RA and LLN in every assessment
@@ -14,7 +29,7 @@
 - **Frozen at marking.** When a learner is graded, the answers that came from a default are written to their record in
   that assessment, with where they came from, so a later change to the default doesn't rewrite what applied when the
   work was judged. Saving the RA and LLN page with a default left unchanged doesn't turn it into the assessor's answer.
-- **Import learners' defaults from CSV** (user, ra, radetails, lln, llndetails, basis), e.g. LLN results from the SMS.
+- **Import learners' defaults from CSV** (username, ra, radetails, lln, llndetails, basis), e.g. LLN results from the SMS.
 - New capability *report/evidencereporter:managedefaults* (editing teachers in their courses, managers anywhere).
   Learners' defaults can touch on disability or health, so only those who can set defaults see them on that page.
 - A course's default for everyone is included in course backups (a setting, not learner data); learners' defaults

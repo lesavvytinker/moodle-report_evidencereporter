@@ -65,6 +65,12 @@ $PAGE->set_title($title . ': ' . $placename);
 $iscourse = $context->contextlevel == CONTEXT_COURSE;
 $learners = declaration_defaults::get_learners($context);
 
+// The CSV template for importing learners' defaults.
+if ($action === 'template') {
+    \report_evidencereporter\local\declaration_defaults_import::download_template();
+    die;
+}
+
 // Remove a learner's default.
 if ($action === 'delete' && $userid) {
     $record = declaration_defaults::get((int) $context->id, $userid);
@@ -146,7 +152,6 @@ if ($action === 'import' && ($importdata = $importform->get_data())) {
         $importform->get_file_content('csvfile'),
         (string) $importdata->delimiter,
         (string) $importdata->encoding,
-        (string) $importdata->userfield,
         $learners
     );
 }
@@ -241,6 +246,12 @@ echo $OUTPUT->single_button(new moodle_url($baseurl, ['action' => 'edit']), get_
 // Import.
 echo $OUTPUT->heading(get_string('ddefimport', 'report_evidencereporter'), 4);
 echo html_writer::div(get_string('ddefimportintro', 'report_evidencereporter'), 'mb-2');
+echo html_writer::div(
+    html_writer::link(new moodle_url($baseurl, ['action' => 'template']),
+        $OUTPUT->pix_icon('f/spreadsheet', '') . get_string('ddeftemplate', 'report_evidencereporter')) .
+    html_writer::div(html_writer::tag('strong', get_string('ddeftemplatewarning', 'report_evidencereporter')), 'mt-1'),
+    'alert alert-warning mb-3'
+);
 if ($importresults) {
     echo $OUTPUT->notification(get_string('ddefimported', 'report_evidencereporter', (object) [
         'saved' => $importresults->saved, 'skipped' => count($importresults->errors),
