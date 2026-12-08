@@ -115,7 +115,11 @@ class observer {
         try {
             $itemid = (int) ($event->other['itemid'] ?? 0);
             $item = \grade_item::fetch(['id' => $itemid]);
-            if (!$item || $item->itemtype !== 'mod' || !local\attempt_snapshots::tracks((string) $item->itemmodule)) {
+            if (!$item || $item->itemtype !== 'mod') {
+                return;
+            }
+            self::freeze_declaration_defaults($item, (int) $event->relateduserid);
+            if (!local\attempt_snapshots::tracks((string) $item->itemmodule)) {
                 return;
             }
             $cm = get_coursemodule_from_instance($item->itemmodule, $item->iteminstance, $item->courseid);
@@ -140,6 +144,43 @@ class observer {
             // Never stop a grade being saved.
             debugging('Evidence Reporter attempt snapshot: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
+    }
+
+    /**
+     * A learner was given a grade: RA and LLN answers that came from a course or category default are written to their
+     * record in the assessment, so they stay as they were when the work was judged.
+     *
+     * @param \grade_item $item
+     * @param int $userid
+     */
+    private static function freeze_declaration_defaults(\grade_item $item, int $userid): void {
+        global $DB;
+        try {
+            $grade = $DB->get_record('grade_grades', ['itemid' => $item->id, 'userid' => $userid], 'id, finalgrade');
+            if (!$grade || $grade->finalgrade === null) {
+                return;
+            }
+            $cm = get_coursemodule_from_instance($item->itemmodule, $item->iteminstance, $item->courseid);
+            if (!$cm) {
+                return;
+            }
+            $cminfo = get_fast_modinfo($cm->course, -1)->get_cm($cm->id);
+            if (local\declarations::available($cminfo)) {
+                local\declarations::freeze_defaults($cminfo, $userid);
+            }
+        } catch (\Throwable $e) {
+            // Never stop a grade being saved.
+            debugging('Evidence Reporter RA/LLN defaults: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * A course or category was deleted: remove the RA and LLN defaults set for it.
+     *
+     * @param \core\event\base $event course_deleted or course_category_deleted
+     */
+    public static function context_deleted(\core\event\base $event): void {
+        local\declaration_defaults::delete_for_context((int) $event->contextid);
     }
 
     /**

@@ -162,7 +162,7 @@ function report_evidencereporter_extend_navigation_module($navigation, $cm) {
 }
 
 /**
- * Add "Marking" to the course's reports, for those who mark.
+ * Add "Marking" to the course's reports, for those who mark, and "RA and LLN defaults" for those who set them.
  *
  * @param navigation_node $navigation
  * @param stdClass $course
@@ -179,6 +179,16 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
             new pix_icon('i/grades', '')
         );
     }
+    if (\report_evidencereporter\local\declaration_defaults::can_manage($context)) {
+        $navigation->add(
+            get_string('ddefs', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/defaults.php', ['contextid' => $context->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterdefaults',
+            new pix_icon('i/settings', '')
+        );
+    }
     if (has_capability('report/evidencereporter:viewfeedback', $context)) {
         $navigation->add(
             get_string('feedbackreport', 'report_evidencereporter'),
@@ -192,12 +202,23 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
 }
 
 /**
- * Add "Assessment feedback" to a course category's menu, for feedback collated across its courses.
+ * Add "Assessment feedback" to a course category's menu, for feedback collated across its courses, and "RA and LLN
+ * defaults" for those who set them.
  *
  * @param navigation_node $navigation
  * @param context_coursecat $context
  */
 function report_evidencereporter_extend_navigation_category_settings($navigation, $context) {
+    if (\report_evidencereporter\local\declaration_defaults::can_manage($context)) {
+        $navigation->add(
+            get_string('ddefs', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/defaults.php', ['contextid' => $context->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterdefaults',
+            new pix_icon('i/settings', '')
+        );
+    }
     if (has_capability('report/evidencereporter:viewfeedback', $context)) {
         $navigation->add(
             get_string('feedbackreport', 'report_evidencereporter'),

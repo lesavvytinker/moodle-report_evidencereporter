@@ -37,6 +37,44 @@ class restore_report_evidencereporter_plugin extends restore_plugin {
     }
 
     /**
+     * The course's RA and LLN default for everyone.
+     *
+     * @return restore_path_element[]
+     */
+    protected function define_course_plugin_structure() {
+        return [new restore_path_element('evidencereporter_ddef', $this->get_pathfor('/ddef'))];
+    }
+
+    /**
+     * The course's default for everyone: onto the restored course (unless it already has one, when restoring into it),
+     * recorded as set by whoever restored it, with the original basis.
+     *
+     * @param array|stdClass $data
+     */
+    public function process_evidencereporter_ddef($data) {
+        global $DB, $USER;
+        $data = (object) $data;
+        $contextid = (int) \context_course::instance($this->task->get_courseid())->id;
+        if ($DB->record_exists('report_evidencereporter_ddef', ['contextid' => $contextid, 'userid' => 0])) {
+            return;
+        }
+        $now = time();
+        $DB->insert_record('report_evidencereporter_ddef', [
+            'contextid' => $contextid,
+            'userid' => 0,
+            'ra' => $data->ra === null || $data->ra === '' ? null : (int) $data->ra,
+            'radetails' => (string) $data->radetails,
+            'lln' => $data->lln === null || $data->lln === '' ? null : (int) $data->lln,
+            'llndetails' => (string) $data->llndetails,
+            'basis' => (string) $data->basis,
+            'usermodified' => (int) $USER->id,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        \report_evidencereporter\local\declaration_defaults::reset_cache();
+    }
+
+    /**
      * Assessment tool details: onto the restored activity (unless it already has some, when restoring into it).
      *
      * @param array|stdClass $data

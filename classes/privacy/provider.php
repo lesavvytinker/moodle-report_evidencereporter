@@ -25,6 +25,7 @@ use core_privacy\local\request\{approved_contextlist, approved_userlist, context
 use report_evidencereporter\local\bulk;
 use report_evidencereporter\local\reasonable_adjustments;
 use report_evidencereporter\local\attempt_snapshots;
+use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
 use report_evidencereporter\local\release_hold;
 use report_evidencereporter\local\sampling;
@@ -88,6 +89,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'radetails' => 'privacy:metadata:decl:radetails',
             'lln' => 'privacy:metadata:decl:lln',
             'llndetails' => 'privacy:metadata:decl:llndetails',
+            'rasource' => 'privacy:metadata:decl:rasource',
+            'llnsource' => 'privacy:metadata:decl:llnsource',
             'usermodified' => 'privacy:metadata:decl:usermodified',
             'timemodified' => 'privacy:metadata:decl:timemodified',
         ], 'privacy:metadata:decl');
@@ -99,6 +102,16 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             \report_evidencereporter\local\before_marking::PREFERENCE,
             'privacy:metadata:preference:checkbeforemarking'
         );
+        $collection->add_database_table(declaration_defaults::TABLE, [
+            'userid' => 'privacy:metadata:ddef:userid',
+            'ra' => 'privacy:metadata:ddef:ra',
+            'radetails' => 'privacy:metadata:ddef:radetails',
+            'lln' => 'privacy:metadata:ddef:lln',
+            'llndetails' => 'privacy:metadata:ddef:llndetails',
+            'basis' => 'privacy:metadata:ddef:basis',
+            'usermodified' => 'privacy:metadata:ddef:usermodified',
+            'timemodified' => 'privacy:metadata:ddef:timemodified',
+        ], 'privacy:metadata:ddef');
         $collection->add_database_table(release_hold::TABLE, [
             'userid' => 'privacy:metadata:hold:userid',
         ], 'privacy:metadata:hold');
@@ -143,6 +156,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                   JOIN {" . \report_evidencereporter\local\before_marking::TABLE . "} n ON n.cmid = ctx.instanceid
                  WHERE ctx.contextlevel = :modlevel AND n.userid = :u1";
         $contextlist->add_from_sql($sql, ['modlevel' => CONTEXT_MODULE, 'u1' => $userid]);
+        // RA and LLN defaults for the learner, or set by them, in courses and categories.
+        $sql = "SELECT contextid FROM {" . declaration_defaults::TABLE . "} WHERE userid = :u1 OR usermodified = :u2";
+        $contextlist->add_from_sql($sql, ['u1' => $userid, 'u2' => $userid]);
         return $contextlist;
     }
 
@@ -157,6 +173,16 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $userlist->add_from_sql('createdby', 'SELECT createdby FROM {' . sampling::TABLE . '}', []);
             foreach (['userid', 'assessorid', 'removedby'] as $field) {
                 $userlist->add_from_sql($field, "SELECT $field FROM {" . sampling::ITEMS . "} WHERE $field > 0", []);
+            }
+            return;
+        }
+        if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
+            foreach (['userid', 'usermodified'] as $field) {
+                $userlist->add_from_sql(
+                    $field,
+                    "SELECT $field FROM {" . declaration_defaults::TABLE . "} WHERE contextid = :contextid AND $field > 0",
+                    ['contextid' => $context->id]
+                );
             }
             return;
         }
@@ -212,6 +238,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 self::export_adjustments($context, (int) $contextlist->get_user()->id);
                 self::export_snapshots($context, (int) $contextlist->get_user()->id);
             }
+            if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
+                self::export_defaults($context, (int) $contextlist->get_user()->id);
+            }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 foreach (bulk::get_files((int) $context->instanceid) as $file) {
                     writer::with_context($context)->export_file([get_string('bulkdownloads', 'report_evidencereporter')], $file);
@@ -237,6 +266,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(declarations::TABLE, ['cmid' => $context->instanceid]);
             $DB->delete_records(\report_evidencereporter\local\before_marking::TABLE, ['cmid' => $context->instanceid]);
         }
+        if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
+            $DB->delete_records(declaration_defaults::TABLE, ['contextid' => $context->id]);
+        }
         if ($context->contextlevel == CONTEXT_USER) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
         }
@@ -254,6 +286,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             }
             if ($context->contextlevel == CONTEXT_MODULE) {
                 self::delete_adjustments((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
+            }
+            if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
+                self::delete_defaults((int) $context->id, [(int) $contextlist->get_user()->id]);
             }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -274,9 +309,67 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         if ($context->contextlevel == CONTEXT_MODULE) {
             self::delete_adjustments((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
         }
+        if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
+            self::delete_defaults((int) $context->id, array_map('intval', $userlist->get_userids()));
+        }
         if ($context->contextlevel == CONTEXT_USER && in_array($context->instanceid, $userlist->get_userids())) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
         }
+    }
+
+    /**
+     * Export RA and LLN defaults for the learner in a course or category, and those they set.
+     *
+     * @param \context $context
+     * @param int $userid
+     */
+    protected static function export_defaults(\context $context, int $userid): void {
+        global $DB;
+        $records = $DB->get_records_select(
+            declaration_defaults::TABLE,
+            'contextid = :contextid AND (userid = :u1 OR usermodified = :u2)',
+            ['contextid' => $context->id, 'u1' => $userid, 'u2' => $userid]
+        );
+        if (!$records) {
+            return;
+        }
+        $data = [];
+        foreach ($records as $record) {
+            $answer = fn($v) => $v === null ? null : \core_privacy\local\request\transform::yesno((int) $v);
+            $data[] = (object) [
+                'foryou' => \core_privacy\local\request\transform::yesno((int) $record->userid === $userid),
+                'foreveryone' => \core_privacy\local\request\transform::yesno((int) $record->userid === 0),
+                'setbyyou' => \core_privacy\local\request\transform::yesno((int) $record->usermodified === $userid),
+                // Details about another learner aren't exported to the person who set them.
+                'ra' => (int) $record->userid === $userid || (int) $record->userid === 0 ? $answer($record->ra) : null,
+                'radetails' => (int) $record->userid === $userid || (int) $record->userid === 0 ? $record->radetails : '',
+                'lln' => (int) $record->userid === $userid || (int) $record->userid === 0 ? $answer($record->lln) : null,
+                'llndetails' => (int) $record->userid === $userid || (int) $record->userid === 0 ? $record->llndetails : '',
+                'basis' => $record->basis,
+                'timemodified' => \core_privacy\local\request\transform::datetime($record->timemodified),
+            ];
+        }
+        writer::with_context($context)->export_data([get_string('privacy:path:ddef', 'report_evidencereporter')],
+            (object) ['defaults' => $data]);
+    }
+
+    /**
+     * Delete RA and LLN defaults for learners in a course or category, and anonymise those they set.
+     *
+     * @param int $contextid
+     * @param int[] $userids
+     */
+    protected static function delete_defaults(int $contextid, array $userids): void {
+        global $DB;
+        if (!$userids) {
+            return;
+        }
+        [$in, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        $params['contextid'] = $contextid;
+        $DB->delete_records_select(declaration_defaults::TABLE, "contextid = :contextid AND userid $in", $params);
+        $DB->set_field_select(declaration_defaults::TABLE, 'usermodified', 0, "contextid = :contextid AND usermodified $in",
+            $params);
+        declaration_defaults::reset_cache();
     }
 
     /**

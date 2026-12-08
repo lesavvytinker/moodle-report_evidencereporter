@@ -29,6 +29,15 @@ $observers = [
         'eventname' => '\core\event\course_module_deleted',
         'callback' => '\report_evidencereporter\observer::course_module_deleted',
     ],
+    // RA and LLN defaults set for a course or category go with it.
+    [
+        'eventname' => '\core\event\course_deleted',
+        'callback' => '\report_evidencereporter\observer::context_deleted',
+    ],
+    [
+        'eventname' => '\core\event\course_category_deleted',
+        'callback' => '\report_evidencereporter\observer::context_deleted',
+    ],
     // Attempt snapshots: a result saved, and feedback given outside the gradebook.
     [
         'eventname' => '\core\event\user_graded',

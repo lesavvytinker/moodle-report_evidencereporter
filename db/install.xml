@@ -126,6 +126,8 @@
         <FIELD NAME="radetails" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What was adjusted"/>
         <FIELD NAME="lln" TYPE="int" LENGTH="1" NOTNULL="false" SEQUENCE="false" COMMENT="1 if the learner had LLN needs or support, 0 if not, null if not answered yet"/>
         <FIELD NAME="llndetails" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The LLN needs or support"/>
+        <FIELD NAME="rasource" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Empty when the assessor recorded RA; otherwise the default it came from, in words, as it was when the learner was graded"/>
+        <FIELD NAME="llnsource" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="As rasource, for LLN"/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who recorded it"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -186,6 +188,29 @@
         <KEY NAME="cmid" TYPE="foreign-unique" FIELDS="cmid" REFTABLE="course_modules" REFFIELDS="id"/>
         <KEY NAME="assesscmid" TYPE="foreign" FIELDS="assesscmid" REFTABLE="course_modules" REFFIELDS="id"/>
       </KEYS>
+    </TABLE>
+    <TABLE NAME="report_evidencereporter_ddef" COMMENT="Default RA and LLN answers for a course or category, for everyone (userid 0) or one learner.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="contextid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The course or category context"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The learner, or 0 for everyone"/>
+        <FIELD NAME="ra" TYPE="int" LENGTH="1" NOTNULL="false" SEQUENCE="false" COMMENT="1 adjustment made, 0 none needed, null not set here"/>
+        <FIELD NAME="radetails" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What is adjusted"/>
+        <FIELD NAME="lln" TYPE="int" LENGTH="1" NOTNULL="false" SEQUENCE="false" COMMENT="1 LLN needs or support, 0 none needed, null not set here"/>
+        <FIELD NAME="llndetails" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The LLN needs or support"/>
+        <FIELD NAME="basis" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What the default is based on, e.g. the enrolment interview or pre-training review"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who set it"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="contextid" TYPE="foreign" FIELDS="contextid" REFTABLE="context" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="contextid_userid" UNIQUE="true" FIELDS="contextid, userid"/>
+      </INDEXES>
     </TABLE>
   </TABLES>
 </XMLDB>

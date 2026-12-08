@@ -212,6 +212,9 @@ if (!$learnermode) {
         'hasoutstanding' => (bool) $outstanding,
         'detailedurl' => $canmanage
             ? (new moodle_url('/report/evidencereporter/adjustments.php', ['cmid' => $cm->id]))->out(false) : null,
+        'defaultsurl' => \report_evidencereporter\local\declaration_defaults::can_manage(context_course::instance($course->id))
+            ? (new moodle_url('/report/evidencereporter/defaults.php',
+                ['contextid' => context_course::instance($course->id)->id]))->out(false) : null,
         'shared' => implode(', ', array_map(
             fn($id) => get_fast_modinfo($course)->get_cm($id)->get_formatted_name(),
             array_slice(declarations::get_group($cm), 1)

@@ -66,6 +66,16 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Set default RA and LLN answers for a course or category (for everyone, or one learner).
+    'report/evidencereporter:managedefaults' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSECAT,
+        'archetypes' => [
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
     // See the marking page for a course: what needs marking, per learner and assessment.
     'report/evidencereporter:marking' => [
         'riskbitmask' => RISK_PERSONAL,
