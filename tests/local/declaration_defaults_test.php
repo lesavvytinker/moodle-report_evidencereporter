@@ -215,6 +215,29 @@ final class declaration_defaults_test extends \advanced_testcase {
         $this->assertFalse(declaration_defaults_import::parse_answer('maybe'));
     }
 
+    public function test_template(): void {
+        $d = $this->setup_data();
+        $this->setAdminUser();
+        $rows = declaration_defaults_import::template_rows();
+        $this->assertSame(declaration_defaults_import::COLUMNS, $rows[0]);
+        $this->assertCount(2, $rows);
+        $this->assertStringContainsString('DELETE THIS ROW', $rows[1][5]);
+
+        // The template imported as downloaded: the example row is refused with a clear reason, nothing is saved.
+        $csv = implode("\n", array_map(fn($row) => implode(',', array_map(fn($c) => '"' . $c . '"', $row)), $rows)) . "\n";
+        $result = declaration_defaults_import::run($d->ctxc, $csv, 'comma', 'UTF-8', 'email',
+            declaration_defaults::get_learners($d->ctxc));
+        $this->assertSame(0, $result->saved);
+        $this->assertSame([2 => get_string('ddefimportexample', 'report_evidencereporter')], $result->errors);
+
+        // With the example row replaced by a real one, it imports.
+        $rows[1] = ['l2@example.com', 'no', '', 'yes', 'Glossary provided', 'Pre-training review'];
+        $csv = implode("\n", array_map(fn($row) => implode(',', $row), $rows)) . "\n";
+        $result = declaration_defaults_import::run($d->ctxc, $csv, 'comma', 'UTF-8', 'email',
+            declaration_defaults::get_learners($d->ctxc));
+        $this->assertSame(1, $result->saved);
+    }
+
     public function test_validate_and_remove(): void {
         $d = $this->setup_data();
         $this->setAdminUser();

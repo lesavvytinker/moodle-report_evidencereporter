@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.42.1 (2026-12-23)
+- **Download a CSV template** for importing learners' RA and LLN defaults: the column headings (user, ra, radetails,
+  lln, llndetails, basis) and one example row with dummy data. The page and the row itself say to delete the example
+  row before importing; if it's left in, the import skips it and says why.
+
 ## 0.42.0 (2026-12-23)
 - **RA and LLN defaults for a course or category.** Set RA and LLN once, for everyone or for individual learners
   (*RA and LLN defaults* in the course's reports and the category's menu). They answer RA and LLN in every assessment

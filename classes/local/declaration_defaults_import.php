@@ -25,6 +25,8 @@ use stdClass;
  * Columns (header row, any order, case-insensitive): user (matched by email, username or ID number), ra, radetails,
  * lln, llndetails, basis. ra and lln take yes/no (also y/n, 1/0, true/false); blank leaves it not set. Only learners
  * enrolled in the course (or the category's courses) are imported. A row replaces that learner's default here.
+ * A template with these columns and one example row can be downloaded ({@see template_rows()}); the example row is
+ * rejected if it's left in.
  *
  * @package    report_evidencereporter
  * @copyright  2026 Daniel Maloney
@@ -33,6 +35,53 @@ use stdClass;
 class declaration_defaults_import {
     /** @var string[] Columns read. */
     public const COLUMNS = ['user', 'ra', 'radetails', 'lln', 'llndetails', 'basis'];
+
+    /** @var string The template's example row is recognised by this in its user column (case-insensitive). */
+    public const EXAMPLE_MARKER = 'delete-this-example-row';
+
+    /**
+     * The downloadable template: the column headings and one example row with dummy data, which says in its own cells
+     * that it must be deleted before importing (and is rejected if it isn't).
+     *
+     * @return array[] Rows of cells, headings first
+     */
+    public static function template_rows(): array {
+        return [
+            self::COLUMNS,
+            [
+                'EXAMPLE-' . self::EXAMPLE_MARKER . '@example.com',
+                'yes',
+                'EXAMPLE ONLY - DELETE THIS ROW: Extra time (20 minutes) on written tasks',
+                'yes',
+                'EXAMPLE ONLY - DELETE THIS ROW: Questions read aloud; glossary provided',
+                'EXAMPLE ONLY - DELETE THIS ROW BEFORE IMPORTING: Pre-training review, 3 Feb 2027',
+            ],
+        ];
+    }
+
+    /**
+     * The template as CSV text.
+     *
+     * @return string
+     */
+    public static function template_csv(): string {
+        $handle = fopen('php://temp', 'w+');
+        foreach (self::template_rows() as $row) {
+            fputcsv($handle, $row, ',', '"', '');
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+        return $csv;
+    }
+
+    /**
+     * Send the template as a CSV file (ra-lln-defaults-template.csv) and stop.
+     */
+    public static function download_template(): void {
+        $filename = get_string('ddeftemplatefilename', 'report_evidencereporter') . '.csv';
+        send_file(self::template_csv(), $filename, 0, 0, true, true, 'text/csv');
+    }
 
     /**
      * Import a file.
@@ -80,6 +129,10 @@ class declaration_defaults_import {
             }
             if (($data['user'] ?? '') === '') {
                 $result->errors[$line] = get_string('ddefimportnouser', 'report_evidencereporter');
+                continue;
+            }
+            if (str_contains(\core_text::strtolower($data['user']), self::EXAMPLE_MARKER)) {
+                $result->errors[$line] = get_string('ddefimportexample', 'report_evidencereporter');
                 continue;
             }
             $users = $DB->get_records('user', [$userfield => $data['user'], 'deleted' => 0], '', 'id', 0, 2);
