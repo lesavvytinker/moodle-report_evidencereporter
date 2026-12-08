@@ -152,7 +152,6 @@ if ($action === 'import' && ($importdata = $importform->get_data())) {
         $importform->get_file_content('csvfile'),
         (string) $importdata->delimiter,
         (string) $importdata->encoding,
-        (string) $importdata->userfield,
         $learners
     );
 }

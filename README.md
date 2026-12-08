@@ -280,7 +280,7 @@ that count toward the final grade aren't released until every learner is recorde
   assessment was different (saving the page with it unchanged doesn't make it the assessor's answer). When the learner
   is graded, the answers from a default are written to their record there, with where they came from, so later
   changes to the default don't alter what applied when the work was judged. Learners' defaults can be imported from a
-  CSV file (columns user, ra, radetails, lln, llndetails, basis; user matched by email, username or ID number); a
+  CSV file (columns username, ra, radetails, lln, llndetails, basis; an email or idnumber column can stand in for username); a
   template with those headings and one example row (to delete before importing) can be downloaded from the page. Needs
   *report/evidencereporter:managedefaults* (editing teachers in their courses, managers). A course's default for
   everyone is backed up with the course; learners' defaults aren't.

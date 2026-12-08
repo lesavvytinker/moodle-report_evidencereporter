@@ -22,8 +22,8 @@ use stdClass;
 /**
  * Import learners' RA and LLN defaults from a CSV file.
  *
- * Columns (header row, any order, case-insensitive): user (matched by email, username or ID number), ra, radetails,
- * lln, llndetails, basis. ra and lln take yes/no (also y/n, 1/0, true/false); blank leaves it not set. Only learners
+ * Columns (header row, any order, case-insensitive): username (or email, or idnumber, as in Moodle's own upload
+ * tools; the first of these in the header identifies the learner), ra, radetails, lln, llndetails, basis. ra and lln take yes/no (also y/n, 1/0, true/false); blank leaves it not set. Only learners
  * enrolled in the course (or the category's courses) are imported. A row replaces that learner's default here.
  * A template with these columns and one example row can be downloaded ({@see template_rows()}); the example row is
  * rejected if it's left in.
@@ -33,10 +33,16 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class declaration_defaults_import {
-    /** @var string[] Columns read. */
-    public const COLUMNS = ['user', 'ra', 'radetails', 'lln', 'llndetails', 'basis'];
+    /** @var string[] Columns that identify the learner, in order of preference. */
+    public const USER_COLUMNS = ['username', 'email', 'idnumber'];
 
-    /** @var string The template's example row is recognised by this in its user column (case-insensitive). */
+    /** @var string[] Columns in the template. */
+    public const COLUMNS = ['username', 'ra', 'radetails', 'lln', 'llndetails', 'basis'];
+
+    /** @var string[] Columns read besides the learner's. */
+    public const VALUE_COLUMNS = ['ra', 'radetails', 'lln', 'llndetails', 'basis'];
+
+    /** @var string The template's example row is recognised by this in its learner column (case-insensitive). */
     public const EXAMPLE_MARKER = 'delete-this-example-row';
 
     /**
@@ -49,7 +55,7 @@ class declaration_defaults_import {
         return [
             self::COLUMNS,
             [
-                'EXAMPLE-' . self::EXAMPLE_MARKER . '@example.com',
+                'EXAMPLE-' . self::EXAMPLE_MARKER,
                 'yes',
                 'EXAMPLE ONLY - DELETE THIS ROW: Extra time (20 minutes) on written tasks',
                 'yes',
@@ -90,18 +96,14 @@ class declaration_defaults_import {
      * @param string $content The file
      * @param string $delimiter Delimiter name (see csv_import_reader)
      * @param string $encoding
-     * @param string $userfield email, username or idnumber
      * @param stdClass[] $learners userid => user: who may have a default here
      * @return stdClass saved (int), errors (line number => message)
      */
-    public static function run(context $context, string $content, string $delimiter, string $encoding, string $userfield,
+    public static function run(context $context, string $content, string $delimiter, string $encoding,
             array $learners): stdClass {
         global $CFG, $DB;
         require_once($CFG->libdir . '/csvlib.class.php');
         $result = (object) ['saved' => 0, 'errors' => []];
-        if (!in_array($userfield, ['email', 'username', 'idnumber'], true)) {
-            $userfield = 'email';
-        }
 
         $iid = \csv_import_reader::get_new_iid('report_evidencereporter_ddef');
         $reader = new \csv_import_reader($iid, 'report_evidencereporter_ddef');
@@ -111,7 +113,14 @@ class declaration_defaults_import {
             return $result;
         }
         $columns = array_map(fn($c) => \core_text::strtolower(trim((string) $c)), $reader->get_columns());
-        if (!in_array('user', $columns, true)) {
+        $userfield = null;
+        foreach (self::USER_COLUMNS as $candidate) {
+            if (in_array($candidate, $columns, true)) {
+                $userfield = $candidate;
+                break;
+            }
+        }
+        if ($userfield === null) {
             $result->errors[1] = get_string('ddefimportnousercolumn', 'report_evidencereporter');
             $reader->cleanup();
             return $result;
@@ -123,8 +132,8 @@ class declaration_defaults_import {
             $line++;
             $data = [];
             foreach ($columns as $index => $name) {
-                if (in_array($name, self::COLUMNS, true)) {
-                    $data[$name] = trim((string) ($row[$index] ?? ''));
+                if ($name === $userfield || in_array($name, self::VALUE_COLUMNS, true)) {
+                    $data[$name === $userfield ? 'user' : $name] = trim((string) ($row[$index] ?? ''));
                 }
             }
             if (($data['user'] ?? '') === '') {
