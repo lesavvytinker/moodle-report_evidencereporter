@@ -85,8 +85,10 @@ class declaration_defaults_import {
      * Send the template as a CSV file (ra-lln-defaults-template.csv) and stop.
      */
     public static function download_template(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
         $filename = get_string('ddeftemplatefilename', 'report_evidencereporter') . '.csv';
-        send_file(self::template_csv(), $filename, 0, 0, true, true, 'text/csv');
+        \send_file(self::template_csv(), $filename, 0, 0, true, true, 'text/csv');
     }
 
     /**

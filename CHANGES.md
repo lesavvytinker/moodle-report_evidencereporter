@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.3 (2026-12-23)
+- Fix: downloading the CSV template from a category's *RA and LLN defaults* page failed with "Call to undefined
+  function send_file()".
+
 ## 0.42.2 (2026-12-23)
 - The RA and LLN defaults import now identifies learners by a **username** column, as Moodle's own upload tools do
   (the template uses it). A file can use an **email** or **idnumber** column instead; the column name says which,
