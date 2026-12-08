@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.42.0 (2026-12-23)
+- **RA and LLN defaults for a course or category.** Set RA and LLN once, for everyone or for individual learners
+  (*RA and LLN defaults* in the course's reports and the category's menu). They answer RA and LLN in every assessment
+  below until an assessor records something different for an item, so the "not recorded" warnings and grade holds
+  clear without ticking every learner in every assessment.
+- **Which default applies:** a learner's own default first (course, then each category up to the top), then the
+  default for everyone (course, then each category). RA and LLN are worked out separately, so LLN can come from the
+  category and RA from the course. A detailed reasonable adjustment for an assessment still beats a default
+  "No adjustment needed".
+- **Every default needs a basis** (for example "No adjustments identified at enrolment interview"), shown with who set
+  it and when, wherever the answer appears: the RA and LLN page, the evidence summary, the pack and sampling.
+- **Frozen at marking.** When a learner is graded, the answers that came from a default are written to their record in
+  that assessment, with where they came from, so a later change to the default doesn't rewrite what applied when the
+  work was judged. Saving the RA and LLN page with a default left unchanged doesn't turn it into the assessor's answer.
+- **Import learners' defaults from CSV** (user, ra, radetails, lln, llndetails, basis), e.g. LLN results from the SMS.
+- New capability *report/evidencereporter:managedefaults* (editing teachers in their courses, managers anywhere).
+  Learners' defaults can touch on disability or health, so only those who can set defaults see them on that page.
+- A course's default for everyone is included in course backups (a setting, not learner data); learners' defaults
+  aren't. Defaults go when their course or category is deleted. Privacy API covers the new data.
+
 ## 0.39.0 (2026-12-20)
 - **"No adjustment needed" and "No LLN support needed" instead of "N/A"**, shown with who recorded it and when, on the
   evidence summary (by assessment and under each unit), in the evidence pack and in sampling. The marking page says

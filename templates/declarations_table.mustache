@@ -25,7 +25,7 @@
         "action": "https://example.com/report/evidencereporter/declarations.php?cmid=1", "sesskey": "abc",
         "canmanage": true, "rowlabel": "Learner", "backurl": null,
         "rows": [{"key": 3, "name": "Paige Palette", "canedit": true, "recorded": false, "partly": false, "recordedtext": "",
-            "carried": "", "rayes": true, "rano": false, "radetails": "Extra time (20 minutes)", "raerror": "",
+            "carried": "", "defaulttext": "", "rayes": true, "rano": false, "radetails": "Extra time (20 minutes)", "raerror": "",
             "llnyes": false, "llnno": false, "llndetails": "", "llnerror": "", "adjustments": "Extra time (20 minutes)",
             "adjustmentsurl": "https://example.com/report/evidencereporter/adjustments.php?cmid=1", "held": false, "url": null,
             "rafromadjustment": false, "ralocked": false, "suggestion": "Extension to 3 Dec 2026"}]
@@ -77,6 +77,7 @@
                         <div class="small">
                             {{#recorded}}<span class="text-muted">{{recordedtext}}</span>{{/recorded}}
                             {{#carried}}<div class="er-declcarried">{{#str}} declcarried, report_evidencereporter, {{.}} {{/str}}</div>{{/carried}}
+                            {{#defaulttext}}<div class="er-declcarried er-decldefault">{{.}} {{#str}} ddefchangeonly, report_evidencereporter {{/str}}</div>{{/defaulttext}}
                             {{^recorded}}{{#partly}}<span class="badge er-declpartly">{{#str}} declpartly, report_evidencereporter {{/str}}</span>{{/partly}}{{^partly}}<span class="badge er-declnotrecorded">{{#str}} declnotrecorded, report_evidencereporter {{/str}}</span>{{/partly}}{{/recorded}}
                         </div>
                     </th>

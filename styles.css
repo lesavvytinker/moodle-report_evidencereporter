@@ -258,6 +258,10 @@
 .report-evidencereporter-declarations .er-declcarried {
     color: #1d4ed8;
 }
+.report-evidencereporter-declarations .er-decldefault {
+    font-weight: normal;
+    font-size: 0.8125rem;
+}
 .report-evidencereporter-declarations textarea[disabled] {
     background-color: #f1f3f5;
 }

@@ -239,6 +239,20 @@ that count toward the final grade aren't released until every learner is recorde
 - **Already graded:** assessments with grades when holds begin (on upgrade, or when the setting is turned on) aren't
   held as a whole, so grades learners can see stay visible. Learners without a grade in them are still held one by
   one.
+- **Defaults for a course or category:** *RA and LLN defaults* (in the course's reports, the category's menu, and a
+  link at the foot of each RA and LLN page) sets RA and LLN once, for everyone or for individual learners, with what
+  it's based on (for example the enrolment interview or pre-training review). A default answers RA and LLN in every
+  assessment below until the assessor records something different for an item, so learners covered by it are recorded
+  and their grades aren't held. Which applies, for RA and LLN separately: the learner's own default (course, then each
+  category up to the top), then the default for everyone (course, then each category); a detailed adjustment still
+  beats a default "No adjustment needed". The RA and LLN page shows where each default came from ("LLN from Course
+  default for everyone, set … by …: Pre-training review"), ticked in place; the assessor changes it only if that
+  assessment was different (saving the page with it unchanged doesn't make it the assessor's answer). When the learner
+  is graded, the answers from a default are written to their record there, with where they came from, so later
+  changes to the default don't alter what applied when the work was judged. Learners' defaults can be imported from a
+  CSV file (columns user, ra, radetails, lln, llndetails, basis; user matched by email, username or ID number). Needs
+  *report/evidencereporter:managedefaults* (editing teachers in their courses, managers). A course's default for
+  everyone is backed up with the course; learners' defaults aren't.
 - **One learner at a time:** the marking page's **RA/LLN** column opens a learner's own RA and LLN page: every
   assessment in the course in one table, with the same tick boxes, tick-all boxes and details, and a *Grades held*
   badge on the assessments whose grades are waiting.

@@ -30,6 +30,10 @@ use stdClass;
  * Detailed adjustments (type, reason, approver) are still recorded on the Reasonable adjustments page; a learner with
  * one counts as RA "yes" until the assessor answers.
  *
+ * Defaults set for the course or its categories (for everyone, or for one learner) answer RA and LLN wherever the
+ * assessor hasn't (see {@see declaration_defaults}); when the learner is graded, they're written to the learner's record
+ * with where they came from ({@see freeze_defaults()}).
+ *
  * Attempts of one assessment share a record: activities in the same gradebook category, when it has no subcategories,
  * holds two or more activities, and either takes the highest grade or has every activity linked to the same
  * competencies. A learner recorded in one is recorded in all of them (the record carries over); a record is kept for a
@@ -45,6 +49,9 @@ class declarations {
 
     /** @var array Per request: cmid => int[] the activities sharing its record. */
     private static array $groups = [];
+
+    /** @var array Per request: cmid => int[] the activity's learners (for defaults). */
+    private static array $learnerids = [];
 
     /**
      * Can RA and LLN be recorded in this activity? Wherever reasonable adjustments can.
@@ -199,10 +206,15 @@ class declarations {
      * Each learner's answers that apply in an activity: its own record, or else one carried over from another attempt
      * sharing its record (the most recently saved).
      *
+     * Then defaults for the course and its categories answer whatever is still unanswered (see
+     * {@see declaration_defaults}), for the activity's learners and any learners asked for.
+     *
      * @param cm_info $cm
-     * @return stdClass[] userid => record, with carriedfrom (cmid, 0 for its own) and carriedname
+     * @param int[] $alsousers Learners to include even if they aren't among the activity's current learners
+     * @return stdClass[] userid => record, with carriedfrom (cmid, 0 for its own) and carriedname; answers from a
+     *                    default have defaultra / defaultlln (where it came from, in words)
      */
-    public static function get_effective(cm_info $cm): array {
+    public static function get_effective(cm_info $cm, array $alsousers = []): array {
         global $DB;
         $group = self::get_group($cm);
         $result = [];
@@ -226,12 +238,17 @@ class declarations {
                 $result[$userid] = $record;
             }
         }
+        $result = self::apply_defaults($cm, $result, $alsousers);
         // A detailed reasonable adjustment recorded for the learner here answers RA: Yes, described by that record, so
-        // the assessor isn't asked again.
+        // the assessor isn't asked again. It also beats a default "no adjustment", which wasn't about this assessment.
         foreach (reasonable_adjustments::get_for_activity((int) $cm->id) as $userid => $adjustments) {
             $record = $result[$userid] ?? null;
-            if ($record && (int) $record->ra === 0 && $record->ra !== null) {
+            if ($record && (int) $record->ra === 0 && $record->ra !== null && empty($record->defaultra)) {
                 continue;
+            }
+            if ($record && !empty($record->defaultra)) {
+                unset($record->defaultra);
+                $record->radetails = '';
             }
             if ($record && $record->ra !== null && trim((string) $record->radetails) !== '') {
                 continue;
@@ -249,6 +266,100 @@ class declarations {
             $result[(int) $userid] = $record;
         }
         return $result;
+    }
+
+    /**
+     * Fill in RA and LLN from defaults wherever a learner's answers here (own or carried over) don't answer them.
+     *
+     * @param cm_info $cm
+     * @param stdClass[] $result userid => record (own or carried)
+     * @param int[] $alsousers Learners to include beyond the activity's current learners
+     * @return stdClass[] userid => record
+     */
+    private static function apply_defaults(cm_info $cm, array $result, array $alsousers = []): array {
+        $defaults = declaration_defaults::for_course((int) $cm->course);
+        if (!$defaults->any) {
+            return $result;
+        }
+        if (PHPUNIT_TEST || !isset(self::$learnerids[(int) $cm->id])) {
+            self::$learnerids[(int) $cm->id] = array_map('intval', array_keys(self::get_learners($cm)));
+        }
+        $userids = array_unique(array_merge(
+            self::$learnerids[(int) $cm->id],
+            array_map('intval', array_keys($result)),
+            array_map('intval', $alsousers)
+        ));
+        foreach ($userids as $userid) {
+            $record = $result[$userid] ?? null;
+            if (self::is_complete($record)) {
+                continue;
+            }
+            $resolved = declaration_defaults::resolve($defaults, $userid);
+            foreach (['ra', 'lln'] as $field) {
+                if (($record && $record->$field !== null) || !isset($resolved[$field])) {
+                    continue;
+                }
+                $default = $resolved[$field];
+                if (!$record) {
+                    $record = (object) ['id' => 0, 'cmid' => (int) $cm->id, 'userid' => $userid, 'ra' => null,
+                        'radetails' => '', 'lln' => null, 'llndetails' => '', 'rasource' => '', 'llnsource' => '',
+                        'usermodified' => (int) $default->record->usermodified,
+                        'timemodified' => (int) $default->record->timemodified, 'carriedfrom' => 0, 'carriedname' => ''];
+                }
+                $record->$field = $default->value;
+                $record->{$field . 'details'} = $default->details;
+                $record->{'default' . $field} = $default->text;
+            }
+            if ($record) {
+                $result[$userid] = $record;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * The learner was graded here: write the answers that came from a default to their record, with where they came
+     * from, so a later change to the default doesn't change what applied when the work was judged.
+     *
+     * @param cm_info $cm
+     * @param int $userid
+     * @return bool Whether anything was written
+     */
+    public static function freeze_defaults(cm_info $cm, int $userid): bool {
+        global $DB;
+        $effective = self::get_effective($cm, [$userid])[$userid] ?? null;
+        if (!$effective || (empty($effective->defaultra) && empty($effective->defaultlln))) {
+            return false;
+        }
+        $old = self::get((int) $cm->id, $userid);
+        $now = time();
+        $record = $old ?: (object) ['cmid' => (int) $cm->id, 'userid' => $userid, 'ra' => null, 'radetails' => '',
+            'lln' => null, 'llndetails' => '', 'rasource' => '', 'llnsource' => '', 'timecreated' => $now];
+        $usermodified = 0;
+        foreach (['ra', 'lln'] as $field) {
+            if (empty($effective->{'default' . $field})) {
+                continue;
+            }
+            $record->$field = (int) $effective->$field;
+            $record->{$field . 'details'} = (string) $effective->{$field . 'details'};
+            $record->{$field . 'source'} = (string) $effective->{'default' . $field};
+            $usermodified = $usermodified ?: (int) $effective->usermodified;
+        }
+        // Recorded by whoever set the default; when, is when it was written here.
+        $record->usermodified = $old ? ((int) $old->usermodified ?: $usermodified) : $usermodified;
+        $record->timemodified = $now;
+        if ($old) {
+            $DB->update_record(self::TABLE, $record);
+        } else {
+            $record->id = $DB->insert_record(self::TABLE, $record);
+        }
+        \report_evidencereporter\event\declaration_saved::create([
+            'objectid' => $record->id,
+            'context' => context_module::instance($cm->id),
+            'relateduserid' => $userid,
+            'other' => ['ra' => $record->ra, 'lln' => $record->lln, 'fromdefault' => true],
+        ])->trigger();
+        return true;
     }
 
     /**
@@ -353,8 +464,13 @@ class declarations {
             'recorded' => $complete,
             'partly' => $record && !$complete,
             // The carried-over note is shown on its own line.
-            'recordedtext' => $complete ? self::recorded_text((object) (['carriedname' => ''] + (array) $record)) : '',
+            'recordedtext' => $complete && empty($record->defaultra) && empty($record->defaultlln)
+                ? self::recorded_text((object) (['carriedname' => ''] + (array) $record)) : '',
             'carried' => $record && !empty($record->carriedfrom) ? $record->carriedname : '',
+            // Answers from a default: shown with where they came from; the assessor changes them only if this item
+            // was different.
+            'defaulttext' => $record && (!empty($record->defaultra) || !empty($record->defaultlln))
+                ? implode(' ', self::source_texts($record)) : '',
             // RA answered by a detailed adjustment: shown, not asked again.
             'rafromadjustment' => !empty($record->fromadjustment),
             'ralocked' => !$canedit || !empty($record->fromadjustment),
@@ -418,9 +534,17 @@ class declarations {
                     // Not answered here: keep what was recorded before, if anything.
                     $record->$field = $old ? $old->$field : null;
                     $record->{$field . 'details'} = $old ? (string) $old->{$field . 'details'} : '';
+                    $record->{$field . 'source'} = $old ? (string) $old->{$field . 'source'} : '';
+                } else if (self::unchanged_default($old, $effective[$userid] ?? null, $field, $value, $answer)) {
+                    // Saved unchanged from a default: leave it to the default (it's written here when graded).
+                    $record->$field = $old ? $old->$field : null;
+                    $record->{$field . 'details'} = $old ? (string) $old->{$field . 'details'} : '';
+                    $record->{$field . 'source'} = $old ? (string) $old->{$field . 'source'} : '';
                 } else {
                     $record->$field = $value ? 1 : 0;
                     $record->{$field . 'details'} = $value ? trim((string) ($answer[$field . 'details'] ?? '')) : '';
+                    // The assessor's own answer.
+                    $record->{$field . 'source'} = '';
                     if ($field === 'ra' && $value && $record->radetails === '' && !empty($effective[$userid]->fromadjustment)) {
                         $record->radetails = (string) $effective[$userid]->radetails;
                     }
@@ -461,6 +585,25 @@ class declarations {
     }
 
     /**
+     * Is this answer just the default, saved unchanged (and nothing of the assessor's own recorded for it here)?
+     *
+     * @param stdClass|null $old The learner's own record here
+     * @param stdClass|null $effective The learner's effective answers here
+     * @param string $field ra or lln
+     * @param bool $value The answer given
+     * @param array $answer The answer, with details
+     * @return bool
+     */
+    private static function unchanged_default(?stdClass $old, ?stdClass $effective, string $field, bool $value,
+            array $answer): bool {
+        if (($old && $old->$field !== null) || !$effective || empty($effective->{'default' . $field})) {
+            return false;
+        }
+        return (int) $value === (int) $effective->$field
+            && trim((string) ($answer[$field . 'details'] ?? '')) === trim((string) $effective->{$field . 'details'});
+    }
+
+    /**
      * Do two records give the same answers?
      *
      * @param stdClass $a
@@ -470,7 +613,9 @@ class declarations {
     private static function same(stdClass $a, stdClass $b): bool {
         $value = fn($v) => $v === null ? null : (int) $v;
         return $value($a->ra) === $value($b->ra) && trim((string) $a->radetails) === trim((string) $b->radetails)
-            && $value($a->lln) === $value($b->lln) && trim((string) $a->llndetails) === trim((string) $b->llndetails);
+            && $value($a->lln) === $value($b->lln) && trim((string) $a->llndetails) === trim((string) $b->llndetails)
+            && (string) ($a->rasource ?? '') === (string) ($b->rasource ?? '')
+            && (string) ($a->llnsource ?? '') === (string) ($b->llnsource ?? '');
     }
 
     /**
@@ -570,7 +715,7 @@ class declarations {
                 continue;
             }
             $result->cmids[] = (int) $cm->id;
-            $record = self::get_effective($cm)[$userid] ?? null;
+            $record = self::get_effective($cm, [$userid])[$userid] ?? null;
             if ($record && $record->ra && trim((string) $record->radetails) !== '') {
                 $result->ra[(int) $cm->id] = self::ra_item($record, $cm, $identity);
             }
@@ -600,7 +745,42 @@ class declarations {
         if (!empty($record->carriedname)) {
             $text .= ' ' . get_string('declcarriedshort', 'report_evidencereporter', $record->carriedname);
         }
+        $sources = self::source_texts($record);
+        if ($sources) {
+            // Answers that came from a default say so, instead of "Recorded ... by" for those.
+            $fromdefaultonly = (int) ($record->id ?? 0) === 0 && (isset($sources['both']) || count($sources) === 2);
+            $text = $fromdefaultonly ? implode(' ', $sources) : $text . ' ' . implode(' ', $sources);
+        }
         return $text;
+    }
+
+    /**
+     * Where RA and LLN came from, when from a default (live or written at grading), e.g. "RA: Course default for
+     * everyone, set ... by ...: No adjustments identified at enrolment".
+     *
+     * @param stdClass $record
+     * @return string[] 'ra' / 'lln' => text
+     */
+    public static function source_texts(stdClass $record): array {
+        $texts = [];
+        foreach (['ra' => 'RA', 'lln' => 'LLN'] as $field => $label) {
+            $source = (string) ($record->{'default' . $field} ?? '');
+            if ($source === '') {
+                $source = (string) ($record->{$field . 'source'} ?? '');
+            }
+            if ($source !== '') {
+                $texts[$field] = get_string('ddeffrom', 'report_evidencereporter',
+                    (object) ['field' => $label, 'source' => $source]);
+            }
+        }
+        // The same default for both: say it once.
+        $rasource = (string) ($record->defaultra ?? '') ?: (string) ($record->rasource ?? '');
+        $llnsource = (string) ($record->defaultlln ?? '') ?: (string) ($record->llnsource ?? '');
+        if (count($texts) === 2 && $rasource === $llnsource) {
+            return ['both' => get_string('ddeffrom', 'report_evidencereporter',
+                (object) ['field' => get_string('ddefraandlln', 'report_evidencereporter'), 'source' => $rasource])];
+        }
+        return $texts;
     }
 
     /**

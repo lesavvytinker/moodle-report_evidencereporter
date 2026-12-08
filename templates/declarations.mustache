@@ -27,8 +27,9 @@
         "learnersheld": 0, "haslearnersheld": false, "outstanding": 1, "hasoutstanding": true, "hasrows": true,
         "shared": "AT1 Attempt 2", "backurl": null,
         "detailedurl": "https://example.com/report/evidencereporter/adjustments.php?cmid=1",
+        "defaultsurl": "https://example.com/report/evidencereporter/defaults.php?contextid=5",
         "rows": [{"key": 3, "name": "Paige Palette", "canedit": true, "recorded": false, "partly": false, "recordedtext": "",
-            "carried": "", "rayes": true, "rano": false, "radetails": "Extra time (20 minutes)", "raerror": "",
+            "carried": "", "defaulttext": "", "rayes": true, "rano": false, "radetails": "Extra time (20 minutes)", "raerror": "",
             "llnyes": false, "llnno": false, "llndetails": "", "llnerror": "",
             "adjustments": "Extra time (20 minutes)",
             "adjustmentsurl": "https://example.com/report/evidencereporter/adjustments.php?cmid=1", "held": false, "url": null}]
@@ -90,4 +91,7 @@
     {{#detailedurl}}
     <p class="small mt-3"><a href="{{.}}">{{#str}} decldetailedlink, report_evidencereporter {{/str}}</a> &middot; {{#str}} decldetailednote, report_evidencereporter {{/str}}</p>
     {{/detailedurl}}
+    {{#defaultsurl}}
+    <p class="small"><a href="{{.}}">{{#str}} ddefs, report_evidencereporter {{/str}}</a> &middot; {{#str}} ddeflinknote, report_evidencereporter {{/str}}</p>
+    {{/defaultsurl}}
 </div>

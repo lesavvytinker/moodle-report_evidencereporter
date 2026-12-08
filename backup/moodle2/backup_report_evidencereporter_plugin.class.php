@@ -16,8 +16,8 @@
 
 /**
  * Backs up Evidence Reporter's settings for an activity, with the activity: its assessment tool details, and (for a
- * Feedback activity) the assessment it asks about. No learner data: RA and LLN, adjustments and attempt history stay
- * with the course they were recorded in.
+ * Feedback activity) the assessment it asks about; and for a course, its RA and LLN default for everyone. No learner
+ * data: RA and LLN, learners' own defaults, adjustments and attempt history stay with the course they were recorded in.
  *
  * @package    report_evidencereporter
  * @copyright  2026 Daniel Maloney
@@ -42,6 +42,27 @@ class backup_report_evidencereporter_plugin extends backup_plugin {
         $feedbackfor = new backup_nested_element('feedbackfor', ['id'], ['assesscmid']);
         $wrapper->add_child($feedbackfor);
         $feedbackfor->set_source_table('report_evidencereporter_fbk', ['cmid' => backup::VAR_MODID]);
+
+        return $plugin;
+    }
+
+    /**
+     * The course's RA and LLN default for everyone (a setting, not learner data).
+     *
+     * @return backup_plugin_element
+     */
+    protected function define_course_plugin_structure() {
+        $plugin = $this->get_plugin_element();
+        $wrapper = new backup_nested_element($this->get_recommended_name());
+        $plugin->add_child($wrapper);
+
+        $default = new backup_nested_element('ddef', ['id'], ['ra', 'radetails', 'lln', 'llndetails', 'basis',
+            'timemodified']);
+        $wrapper->add_child($default);
+        $default->set_source_sql(
+            'SELECT * FROM {report_evidencereporter_ddef} WHERE contextid = ? AND userid = 0',
+            [backup::VAR_CONTEXTID]
+        );
 
         return $plugin;
     }
