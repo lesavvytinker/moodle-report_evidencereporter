@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.4 (2026-12-23)
+- Attempt record PDFs keep the layout of other submission plugins under *Other submission content*, instead of
+  running it together as one paragraph. Tables stay tables (RPL evidence's mapping is one row per criterion, grouped by
+  element), lists stay lists, and headings stay headings. Icons, buttons and links to files in this Moodle are left
+  out (the files are already in the pack); links elsewhere, such as Cloud Poodll recordings, are still listed.
+
 ## 0.42.3 (2026-12-23)
 - Fix: downloading the CSV template from a category's *RA and LLN defaults* page failed with "Call to undefined
   function send_file()".

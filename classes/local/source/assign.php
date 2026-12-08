@@ -262,8 +262,9 @@ class assign extends base {
     }
 
     /**
-     * What submission plugins other than files, online text and comments show for this submission, as text with its
-     * links (e.g. Cloud Poodll, whose recordings live in the cloud rather than in Moodle).
+     * What submission plugins other than files, online text and comments show for this submission, keeping their
+     * layout (lists, tables: e.g. one row per criterion for RPL evidence), plus links to anything outside Moodle
+     * (e.g. Cloud Poodll, whose recordings live in the cloud).
      *
      * @param \assign|null $assign
      * @param stdClass $submission
@@ -271,6 +272,7 @@ class assign extends base {
      * @return string HTML for the attempt record
      */
     private static function other_submission_content(?\assign $assign, stdClass $submission, evidence_pack $pack): string {
+        global $CFG;
         if (!$assign) {
             return '';
         }
@@ -287,18 +289,26 @@ class assign extends base {
             } catch (\Throwable $e) {
                 continue;
             }
+            // Links to files in this Moodle are left out: the files themselves are in the pack. Links
+            // elsewhere (e.g. Cloud Poodll recordings) are listed, as the PDF can't follow them.
             $links = [];
             if (preg_match_all('/href="(https?:[^"]+)"|src="(https?:[^"]+)"/i', $view, $m)) {
-                $links = array_unique(array_filter(array_merge($m[1], $m[2])));
+                foreach (array_unique(array_filter(array_merge($m[1], $m[2]))) as $link) {
+                    $link = html_entity_decode($link);
+                    if (strpos($link, $CFG->wwwroot . '/') !== 0) {
+                        $links[] = $link;
+                    }
+                }
             }
-            $text = trim(preg_replace('/\s+/', ' ', html_to_text($view, 0, false)));
-            if ($text === '' && !$links) {
+            $identity = $pack->get_identity();
+            $content = \report_evidencereporter\local\pdf_html::clean($view,
+                fn(string $t): string => $identity->text($t));
+            if (trim(strip_tags($content)) === '' && !$links) {
                 continue;
             }
-            $html .= '<p><strong>' . s($plugin->get_name()) . '</strong></p>'
-                . ($text !== '' ? '<p>' . s($pack->get_identity()->text($text)) . '</p>' : '');
+            $html .= '<p><strong>' . s($plugin->get_name()) . '</strong></p>' . $content;
             foreach ($links as $link) {
-                $html .= '<p>' . s(html_entity_decode($link)) . '</p>';
+                $html .= '<p>' . s($link) . '</p>';
             }
         }
         return $html !== '' ? '<h3>' . s(get_string('packothersubmission', 'report_evidencereporter')) . '</h3>' . $html : '';
