@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.46.0 (2026-12-27)
+- **Status change log** (Australian VET): each change in a learner's status for a unit in a course is logged when it
+  happens, as the VET Information Standard reports it. Registered on enrolment; Commenced on first going into the
+  course; Concluded (successful or unsuccessful) on each rating of the unit in the course; Concluded (formal withdrawal)
+  or Cancelled when the enrolment is suspended. A background task fills in the log from the history already in Moodle,
+  on upgrade and install.
+- New report source **Unit status changes**: one row per change, with the student status, status reason, subject
+  assessment type, student activity date and when it was recorded.
+- **Quarter filter**: Last quarter, This quarter or a chosen quarter (calendar quarters). On Unit status changes, filter
+  on **Recorded in quarter** to send each change exactly once, late entries included; on Unit results for SMS, filter on
+  **Result date in quarter**. Set as a condition to Last quarter, a scheduled report sends the right quarter every time.
+- The privacy provider exports and deletes learners' status changes; a deleted course's changes go with it.
+
 ## 0.45.0 (2026-12-26)
 - **Reporting standard switch** for Unit results for SMS: *AVETMISS 8 outcome codes*, *VET Information Standard* or
   *My own codes*. Switching changes what the columns contain in every report, download and scheduled report.

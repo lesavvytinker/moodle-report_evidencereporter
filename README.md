@@ -76,6 +76,39 @@ course and VET Information Standard columns. The other columns are available on 
   names are used in downloads (CSV, Excel and the rest) and in scheduled reports, so one report can be set up per SMS.
 - Row access is the same as the Competency evidence source.
 
+## Quarterly reporting: Unit status changes
+
+The VET Information Standard reports each change in a learner's status, with the date they entered it, at least
+quarterly. With the Australian VET profile, Evidence Reporter keeps a **status change log** for each learner, unit and
+course:
+
+| Change | Logged when | Student activity date |
+|---|---|---|
+| Registered | The learner is enrolled in the course | When they were enrolled |
+| Commenced | They first go into the course | The enrolment's start date |
+| Concluded, Successful or Unsuccessful completion | The unit is rated in the course (each rating) | The rating |
+| Concluded, Formal withdrawal | The enrolment is suspended after they commenced (unit not concluded) | The suspension |
+| Cancelled | The enrolment is suspended before they commenced | The suspension |
+
+Subject assessment type is Recognition of prior learning in RPL courses, otherwise Standard. A background task fills in
+the log from what's already in Moodle (enrolments, course visits, ratings, suspended enrolments) when the plugin is
+installed or upgraded; it's safe to run again. Suspend enrolments rather than deleting them, so withdrawals are logged.
+
+The **Unit status changes** report source lists the log: learner, qualification code, unit, course, student status,
+status reason, subject assessment type, student activity date and when the change was recorded.
+
+**A quarterly report that runs itself:**
+
+1. Create a report on *Unit status changes* and rename the columns to match your SMS's import template.
+2. Set the condition **Recorded in quarter** to **Last quarter**. Filtering on when a change was *recorded* sends each
+   change exactly once: a result entered on 2 April for an assessment in March goes in the next quarter's report rather
+   than being missed.
+3. Add four schedules (*Schedules → New schedule*), each recurring **annually**, starting 1 January, 1 April, 1 July and
+   1 October, sending Excel or CSV to your compliance team. (Moodle's schedules have no quarterly option; four yearly
+   ones do the same.)
+
+*Unit results for SMS* has a **Result date in quarter** filter too, for a quarterly list of results rather than changes.
+
 ## Evidence pack
 
 **Download evidence pack (ZIP)** on the evidence summary builds one ZIP per learner and framework, ready to hand to an auditor or keep for the retention period:

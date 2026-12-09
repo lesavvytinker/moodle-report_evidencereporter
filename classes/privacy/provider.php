@@ -29,6 +29,7 @@ use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
 use report_evidencereporter\local\release_hold;
 use report_evidencereporter\local\sampling;
+use report_evidencereporter\local\status_log;
 use report_evidencereporter\local\validation;
 
 /**
@@ -68,6 +69,11 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'removedreason' => 'privacy:metadata:sitem:removedreason',
             'removedby' => 'privacy:metadata:sitem:removedby',
         ], 'privacy:metadata:sitem');
+        $collection->add_database_table(status_log::TABLE, [
+            'userid' => 'privacy:metadata:ustat:userid',
+            'status' => 'privacy:metadata:ustat:status',
+            'activitydate' => 'privacy:metadata:ustat:activitydate',
+        ], 'privacy:metadata:ustat');
         $collection->add_database_table(validation::TABLE, [
             'createdby' => 'privacy:metadata:val:createdby',
             'finalisedby' => 'privacy:metadata:val:finalisedby',
@@ -178,6 +184,12 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         // RA and LLN defaults for the learner, or set by them, in courses and categories.
         $sql = "SELECT contextid FROM {" . declaration_defaults::TABLE . "} WHERE userid = :u1 OR usermodified = :u2";
         $contextlist->add_from_sql($sql, ['u1' => $userid, 'u2' => $userid]);
+        // Status change log: the courses the learner's changes are in.
+        $sql = "SELECT ctx.id
+                  FROM {context} ctx
+                  JOIN {" . status_log::TABLE . "} s ON s.courseid = ctx.instanceid
+                 WHERE ctx.contextlevel = :courselevel AND s.userid = :u1";
+        $contextlist->add_from_sql($sql, ['courselevel' => CONTEXT_COURSE, 'u1' => $userid]);
         return $contextlist;
     }
 
@@ -206,6 +218,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                     $field,
                     "SELECT $field FROM {" . declaration_defaults::TABLE . "} WHERE contextid = :contextid AND $field > 0",
                     ['contextid' => $context->id]
+                );
+            }
+            if ($context->contextlevel == CONTEXT_COURSE) {
+                $userlist->add_from_sql(
+                    'userid',
+                    "SELECT userid FROM {" . status_log::TABLE . "} WHERE courseid = :courseid",
+                    ['courseid' => $context->instanceid]
                 );
             }
             return;
@@ -266,6 +285,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
                 self::export_defaults($context, (int) $contextlist->get_user()->id);
             }
+            if ($context->contextlevel == CONTEXT_COURSE) {
+                self::export_status_changes($context, (int) $contextlist->get_user()->id);
+            }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 foreach (bulk::get_files((int) $context->instanceid) as $file) {
                     writer::with_context($context)->export_file([get_string('bulkdownloads', 'report_evidencereporter')], $file);
@@ -298,6 +320,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
             $DB->delete_records(declaration_defaults::TABLE, ['contextid' => $context->id]);
         }
+        if ($context->contextlevel == CONTEXT_COURSE) {
+            $DB->delete_records(status_log::TABLE, ['courseid' => $context->instanceid]);
+        }
         if ($context->contextlevel == CONTEXT_USER) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
         }
@@ -318,6 +343,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             }
             if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
                 self::delete_defaults((int) $context->id, [(int) $contextlist->get_user()->id]);
+            }
+            if ($context->contextlevel == CONTEXT_COURSE) {
+                self::delete_status_changes((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
             }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -340,6 +368,9 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         }
         if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
             self::delete_defaults((int) $context->id, array_map('intval', $userlist->get_userids()));
+        }
+        if ($context->contextlevel == CONTEXT_COURSE) {
+            self::delete_status_changes((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
         }
         if ($context->contextlevel == CONTEXT_USER && in_array($context->instanceid, $userlist->get_userids())) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -382,6 +413,53 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             [get_string('privacy:path:ddef', 'report_evidencereporter')],
             (object) ['defaults' => $data]
         );
+    }
+
+    /**
+     * Export a learner's status changes in a course.
+     *
+     * @param \context $context
+     * @param int $userid
+     */
+    protected static function export_status_changes(\context $context, int $userid): void {
+        global $DB;
+        $records = $DB->get_records(
+            status_log::TABLE,
+            ['courseid' => $context->instanceid, 'userid' => $userid],
+            'activitydate, id'
+        );
+        if (!$records) {
+            return;
+        }
+        $data = [];
+        foreach ($records as $record) {
+            $data[] = (object) [
+                'unit' => format_string((string) $DB->get_field('competency', 'idnumber', ['id' => $record->competencyid])),
+                'status' => get_string('vetisstatus_' . $record->status, 'report_evidencereporter'),
+                'reason' => get_string('vetisreason_' . $record->reason, 'report_evidencereporter'),
+                'activitydate' => \core_privacy\local\request\transform::datetime($record->activitydate),
+                'recorded' => \core_privacy\local\request\transform::datetime($record->timecreated),
+            ];
+        }
+        writer::with_context($context)->export_data(
+            [get_string('datasourcestatuschanges', 'report_evidencereporter')],
+            (object) ['changes' => $data]
+        );
+    }
+
+    /**
+     * Delete learners' status changes in a course.
+     *
+     * @param int $courseid
+     * @param int[] $userids
+     */
+    protected static function delete_status_changes(int $courseid, array $userids): void {
+        global $DB;
+        if (!$userids) {
+            return;
+        }
+        [$in, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        $DB->delete_records_select(status_log::TABLE, "courseid = :courseid AND userid $in", ['courseid' => $courseid] + $params);
     }
 
     /**

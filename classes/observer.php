@@ -180,7 +180,11 @@ class observer {
      * @param \core\event\base $event course_deleted or course_category_deleted
      */
     public static function context_deleted(\core\event\base $event): void {
+        global $DB;
         local\declaration_defaults::delete_for_context((int) $event->contextid);
+        if ($event instanceof \core\event\course_deleted) {
+            $DB->delete_records(local\status_log::TABLE, ['courseid' => (int) $event->objectid]);
+        }
     }
 
     /**
@@ -234,6 +238,88 @@ class observer {
             }
         } catch (\Throwable $e) {
             debugging('Evidence Reporter attempt snapshot: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Status change log: a learner was enrolled (Registered).
+     *
+     * @param \core\event\user_enrolment_created $event
+     */
+    public static function status_enrolled(\core\event\user_enrolment_created $event): void {
+        try {
+            if ($event->courseid && $event->courseid != SITEID && local\status_log::enabled()) {
+                local\status_log::enrolled((int) $event->relateduserid, (int) $event->courseid, (int) $event->timecreated);
+            }
+        } catch (\Throwable $e) {
+            debugging('Evidence Reporter status log: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Status change log: an enrolment was changed; suspended means withdrawn (or cancelled, before commencing).
+     *
+     * @param \core\event\user_enrolment_updated $event
+     */
+    public static function status_enrolment_updated(\core\event\user_enrolment_updated $event): void {
+        global $DB;
+        try {
+            if (!$event->courseid || $event->courseid == SITEID || !local\status_log::enabled()) {
+                return;
+            }
+            $status = $DB->get_field('user_enrolments', 'status', ['id' => $event->objectid]);
+            if ($status !== false && (int) $status === ENROL_USER_SUSPENDED) {
+                local\status_log::withdrawn((int) $event->relateduserid, (int) $event->courseid, (int) $event->timecreated);
+            }
+        } catch (\Throwable $e) {
+            debugging('Evidence Reporter status log: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Status change log: a learner went into a course (Commenced). Checked once per course per session.
+     *
+     * @param \core\event\course_viewed $event
+     */
+    public static function status_course_viewed(\core\event\course_viewed $event): void {
+        global $SESSION;
+        try {
+            $courseid = (int) $event->courseid;
+            if (!$courseid || $courseid == SITEID || !empty($SESSION->report_evidencereporter_visited[$courseid])) {
+                return;
+            }
+            $SESSION->report_evidencereporter_visited[$courseid] = true;
+            if (local\status_log::enabled()) {
+                local\status_log::visited((int) $event->userid, $courseid);
+            }
+        } catch (\Throwable $e) {
+            debugging('Evidence Reporter status log: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Status change log: a unit was rated in a course (Concluded).
+     *
+     * @param \core\event\competency_user_competency_rated_in_course $event
+     */
+    public static function status_rated(\core\event\competency_user_competency_rated_in_course $event): void {
+        global $DB;
+        try {
+            if (!local\status_log::enabled()) {
+                return;
+            }
+            $ucc = $DB->get_record('competency_usercompcourse', ['id' => $event->objectid]);
+            if ($ucc && $ucc->grade !== null) {
+                local\status_log::rated(
+                    (int) $ucc->userid,
+                    (int) $ucc->courseid,
+                    (int) $ucc->competencyid,
+                    (bool) $ucc->proficiency,
+                    (int) $event->timecreated
+                );
+            }
+        } catch (\Throwable $e) {
+            debugging('Evidence Reporter status log: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
     }
 }

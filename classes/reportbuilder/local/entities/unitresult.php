@@ -23,6 +23,7 @@ use core_reportbuilder\local\filters\{boolean_select, date, select};
 use core_reportbuilder\local\report\{column, filter};
 use lang_string;
 use report_evidencereporter\local\sms_export;
+use report_evidencereporter\reportbuilder\local\filters\quarter;
 use stdClass;
 
 /**
@@ -224,6 +225,15 @@ class unitresult extends base {
             date::class,
             'resultdate',
             new lang_string('unitresult_resultdate', 'report_evidencereporter'),
+            $this->get_entity_name(),
+            sms_export::rated_time_sql($ucc)
+        ))
+            ->add_joins($this->get_joins());
+
+        $filters[] = (new filter(
+            quarter::class,
+            'resultquarter',
+            new lang_string('unitresult_resultquarter', 'report_evidencereporter'),
             $this->get_entity_name(),
             sms_export::rated_time_sql($ucc)
         ))

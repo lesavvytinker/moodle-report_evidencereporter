@@ -95,4 +95,21 @@ $observers = [
         'eventname' => '\core\event\course_module_updated',
         'callback' => '\report_evidencereporter\observer::course_module_updated',
     ],
+    // Status change log (VET Information Standard).
+    [
+        'eventname' => '\core\event\user_enrolment_created',
+        'callback' => '\report_evidencereporter\observer::status_enrolled',
+    ],
+    [
+        'eventname' => '\core\event\user_enrolment_updated',
+        'callback' => '\report_evidencereporter\observer::status_enrolment_updated',
+    ],
+    [
+        'eventname' => '\core\event\course_viewed',
+        'callback' => '\report_evidencereporter\observer::status_course_viewed',
+    ],
+    [
+        'eventname' => '\core\event\competency_user_competency_rated_in_course',
+        'callback' => '\report_evidencereporter\observer::status_rated',
+    ],
 ];

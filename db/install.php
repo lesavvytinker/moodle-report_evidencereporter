@@ -23,11 +23,13 @@
  */
 
 /**
- * After install: grades learners can see now stay visible (assessments already graded aren't held).
+ * After install: grades learners can see now stay visible (assessments already graded aren't held), and the status
+ * change log is filled in from the history already in Moodle.
  *
  * @return bool
  */
 function xmldb_report_evidencereporter_install() {
     \report_evidencereporter\local\release_hold::exempt_graded();
+    \core\task\manager::queue_adhoc_task(new \report_evidencereporter\task\backfill_status_log(), true);
     return true;
 }
