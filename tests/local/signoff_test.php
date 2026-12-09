@@ -193,7 +193,9 @@ final class signoff_test extends \advanced_testcase {
         $rplcourse = $this->getDataGenerator()->create_course(['shortname' => 'RPL CERT T1 2027']);
         sms_export::reset_cache();
         $this->getDataGenerator()->enrol_user($d->ben->id, $rplcourse->id, 'student');
-        signoff::link_units((int) $rplcourse->id, [$d->units['U2']]);
+        $this->getDataGenerator()->get_plugin_generator('core_competency')->create_course_competency(
+            ['courseid' => $rplcourse->id, 'competencyid' => $d->units['U2']]
+        );
         \core_competency\api::grade_competency_in_course($rplcourse, $d->ben->id, $d->units['U2'], 2);
 
         $grid = signoff::grid($courseid);
