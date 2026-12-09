@@ -54,8 +54,10 @@ class pdf_html {
         }
         $doc = new \DOMDocument();
         $previous = libxml_use_internal_errors(true);
-        $doc->loadHTML('<?xml encoding="UTF-8"?><div id="pdfhtmlroot">' . $html . '</div>',
-            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+        $doc->loadHTML(
+            '<?xml encoding="UTF-8"?><div id="pdfhtmlroot">' . $html . '</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET
+        );
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $root = $doc->getElementById('pdfhtmlroot');
@@ -105,9 +107,11 @@ class pdf_html {
         $tag = strtolower($node->tagName);
         $class = ' ' . $node->getAttribute('class') . ' ';
         // Screen-only bits: hidden text for screen readers, icons, accessibility-only labels.
-        if (in_array($tag, self::DROP, true) || strpos($class, ' sr-only ') !== false
+        if (
+            in_array($tag, self::DROP, true) || strpos($class, ' sr-only ') !== false
                 || strpos($class, ' visually-hidden ') !== false || strpos($class, ' icon ') !== false
-                || $node->getAttribute('aria-hidden') === 'true') {
+                || $node->getAttribute('aria-hidden') === 'true'
+        ) {
             return '';
         }
         $inner = self::children($node, $text);

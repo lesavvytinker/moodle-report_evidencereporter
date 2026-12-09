@@ -175,8 +175,11 @@ class declaration_defaults {
     public static function level_name(?context $context): string {
         if ($context && $context->contextlevel == CONTEXT_COURSECAT) {
             $category = \core_course_category::get($context->instanceid, IGNORE_MISSING, true);
-            return get_string('ddeflevelcategory', 'report_evidencereporter',
-                $category ? $category->get_formatted_name() : '');
+            return get_string(
+                'ddeflevelcategory',
+                'report_evidencereporter',
+                $category ? $category->get_formatted_name() : ''
+            );
         }
         return get_string('ddeflevelcourse', 'report_evidencereporter');
     }
@@ -352,15 +355,25 @@ class declaration_defaults {
         $fields = 'u.id, u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename,
                    u.email';
         if ($context->contextlevel == CONTEXT_COURSE) {
-            return get_enrolled_users($context, 'moodle/competency:coursecompetencygradable', 0, $fields,
-                'u.lastname, u.firstname');
+            return get_enrolled_users(
+                $context,
+                'moodle/competency:coursecompetencygradable',
+                0,
+                $fields,
+                'u.lastname, u.firstname'
+            );
         }
         $result = [];
         $category = \core_course_category::get($context->instanceid, MUST_EXIST, true);
         $courses = $category->get_courses(['recursive' => true, 'idonly' => true]);
         foreach ($courses as $courseid) {
-            $result += get_enrolled_users(context_course::instance($courseid),
-                'moodle/competency:coursecompetencygradable', 0, $fields, 'u.lastname, u.firstname');
+            $result += get_enrolled_users(
+                context_course::instance($courseid),
+                'moodle/competency:coursecompetencygradable',
+                0,
+                $fields,
+                'u.lastname, u.firstname'
+            );
         }
         uasort($result, fn($a, $b) => strcasecmp($a->lastname . ' ' . $a->firstname, $b->lastname . ' ' . $b->firstname));
         return $result;

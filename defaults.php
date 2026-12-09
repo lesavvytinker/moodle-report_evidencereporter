@@ -76,8 +76,12 @@ if ($action === 'delete' && $userid) {
     $record = declaration_defaults::get((int) $context->id, $userid);
     if ($record && optional_param('confirm', 0, PARAM_BOOL) && confirm_sesskey()) {
         declaration_defaults::delete((int) $record->id);
-        redirect($baseurl, get_string('ddefremoved', 'report_evidencereporter'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            $baseurl,
+            get_string('ddefremoved', 'report_evidencereporter'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     }
     if ($record) {
         $learner = core_user::get_user($userid);
@@ -139,8 +143,12 @@ $form = new default_form($baseurl, ['contextid' => $context->id, 'userid' => 0, 
 $form->set_data(default_form::from_record($everyone));
 if ($data = $form->get_data()) {
     $changed = declaration_defaults::save($context, 0, default_form::to_values($data));
-    redirect($baseurl, get_string($changed ? 'ddefsaved' : 'declnochanges', 'report_evidencereporter'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        $baseurl,
+        get_string($changed ? 'ddefsaved' : 'declnochanges', 'report_evidencereporter'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // Import learners' defaults from a CSV file.
@@ -183,8 +191,10 @@ foreach (declaration_defaults::get_parents($context) as $parentid => $parent) {
     }
     $line .= implode('; ', $parts);
     if (declaration_defaults::can_manage($parent)) {
-        $line .= ' ' . html_writer::link(new moodle_url('/report/evidencereporter/defaults.php', ['contextid' => $parentid]),
-            get_string('ddefview', 'report_evidencereporter'));
+        $line .= ' ' . html_writer::link(
+            new moodle_url('/report/evidencereporter/defaults.php', ['contextid' => $parentid]),
+            get_string('ddefview', 'report_evidencereporter')
+        );
     }
     $inherited[] = $line;
 }
@@ -240,15 +250,20 @@ if ($records) {
 } else {
     echo html_writer::div(get_string('ddefnolearners', 'report_evidencereporter'), 'text-muted mb-2');
 }
-echo $OUTPUT->single_button(new moodle_url($baseurl, ['action' => 'edit']), get_string('ddefaddlearner', 'report_evidencereporter'),
-    'get');
+echo $OUTPUT->single_button(
+    new moodle_url($baseurl, ['action' => 'edit']),
+    get_string('ddefaddlearner', 'report_evidencereporter'),
+    'get'
+);
 
 // Import.
 echo $OUTPUT->heading(get_string('ddefimport', 'report_evidencereporter'), 4);
 echo html_writer::div(get_string('ddefimportintro', 'report_evidencereporter'), 'mb-2');
 echo html_writer::div(
-    html_writer::link(new moodle_url($baseurl, ['action' => 'template']),
-        $OUTPUT->pix_icon('f/spreadsheet', '') . get_string('ddeftemplate', 'report_evidencereporter')) .
+    html_writer::link(
+        new moodle_url($baseurl, ['action' => 'template']),
+        $OUTPUT->pix_icon('f/spreadsheet', '') . get_string('ddeftemplate', 'report_evidencereporter')
+    ) .
     html_writer::div(html_writer::tag('strong', get_string('ddeftemplatewarning', 'report_evidencereporter')), 'mt-1'),
     'alert alert-warning mb-3'
 );

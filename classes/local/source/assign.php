@@ -301,8 +301,10 @@ class assign extends base {
                 }
             }
             $identity = $pack->get_identity();
-            $content = \report_evidencereporter\local\pdf_html::clean($view,
-                fn(string $t): string => $identity->text($t));
+            $content = \report_evidencereporter\local\pdf_html::clean(
+                $view,
+                fn(string $t): string => $identity->text($t)
+            );
             if (trim(strip_tags($content)) === '' && !$links) {
                 continue;
             }

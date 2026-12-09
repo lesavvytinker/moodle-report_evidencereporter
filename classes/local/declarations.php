@@ -594,8 +594,13 @@ class declarations {
      * @param array $answer The answer, with details
      * @return bool
      */
-    private static function unchanged_default(?stdClass $old, ?stdClass $effective, string $field, bool $value,
-            array $answer): bool {
+    private static function unchanged_default(
+        ?stdClass $old,
+        ?stdClass $effective,
+        string $field,
+        bool $value,
+        array $answer
+    ): bool {
         if (($old && $old->$field !== null) || !$effective || empty($effective->{'default' . $field})) {
             return false;
         }
@@ -769,16 +774,22 @@ class declarations {
                 $source = (string) ($record->{$field . 'source'} ?? '');
             }
             if ($source !== '') {
-                $texts[$field] = get_string('ddeffrom', 'report_evidencereporter',
-                    (object) ['field' => $label, 'source' => $source]);
+                $texts[$field] = get_string(
+                    'ddeffrom',
+                    'report_evidencereporter',
+                    (object) ['field' => $label, 'source' => $source]
+                );
             }
         }
         // The same default for both: say it once.
         $rasource = (string) ($record->defaultra ?? '') ?: (string) ($record->rasource ?? '');
         $llnsource = (string) ($record->defaultlln ?? '') ?: (string) ($record->llnsource ?? '');
         if (count($texts) === 2 && $rasource === $llnsource) {
-            return ['both' => get_string('ddeffrom', 'report_evidencereporter',
-                (object) ['field' => get_string('ddefraandlln', 'report_evidencereporter'), 'source' => $rasource])];
+            return ['both' => get_string(
+                'ddeffrom',
+                'report_evidencereporter',
+                (object) ['field' => get_string('ddefraandlln', 'report_evidencereporter'), 'source' => $rasource]
+            )];
         }
         return $texts;
     }

@@ -23,8 +23,9 @@ use stdClass;
  * Import learners' RA and LLN defaults from a CSV file.
  *
  * Columns (header row, any order, case-insensitive): username (or email, or idnumber, as in Moodle's own upload
- * tools; the first of these in the header identifies the learner), ra, radetails, lln, llndetails, basis. ra and lln take yes/no (also y/n, 1/0, true/false); blank leaves it not set. Only learners
- * enrolled in the course (or the category's courses) are imported. A row replaces that learner's default here.
+ * tools; the first of these in the header identifies the learner), ra, radetails, lln, llndetails, basis. ra and lln
+ * take yes/no (also y/n, 1/0, true/false); blank leaves it not set. Only learners enrolled in the course (or the
+ * category's courses) are imported. A row replaces that learner's default here.
  * A template with these columns and one example row can be downloaded ({@see template_rows()}); the example row is
  * rejected if it's left in.
  *
@@ -101,8 +102,13 @@ class declaration_defaults_import {
      * @param stdClass[] $learners userid => user: who may have a default here
      * @return stdClass saved (int), errors (line number => message)
      */
-    public static function run(context $context, string $content, string $delimiter, string $encoding,
-            array $learners): stdClass {
+    public static function run(
+        context $context,
+        string $content,
+        string $delimiter,
+        string $encoding,
+        array $learners
+    ): stdClass {
         global $CFG, $DB;
         require_once($CFG->libdir . '/csvlib.class.php');
         $result = (object) ['saved' => 0, 'errors' => []];
@@ -148,8 +154,11 @@ class declaration_defaults_import {
             }
             $users = $DB->get_records('user', [$userfield => $data['user'], 'deleted' => 0], '', 'id', 0, 2);
             if (count($users) !== 1) {
-                $result->errors[$line] = get_string(count($users) ? 'ddefimportambiguous' : 'ddefimportunknown',
-                    'report_evidencereporter', $data['user']);
+                $result->errors[$line] = get_string(
+                    count($users) ? 'ddefimportambiguous' : 'ddefimportunknown',
+                    'report_evidencereporter',
+                    $data['user']
+                );
                 continue;
             }
             $userid = (int) reset($users)->id;
@@ -163,8 +172,11 @@ class declaration_defaults_import {
             foreach (['ra', 'lln'] as $field) {
                 $parsed = self::parse_answer((string) ($data[$field] ?? ''));
                 if ($parsed === false) {
-                    $result->errors[$line] = get_string('ddefimportbadanswer', 'report_evidencereporter',
-                        (object) ['field' => strtoupper($field), 'value' => $data[$field]]);
+                    $result->errors[$line] = get_string(
+                        'ddefimportbadanswer',
+                        'report_evidencereporter',
+                        (object) ['field' => strtoupper($field), 'value' => $data[$field]]
+                    );
                     $bad = true;
                     break;
                 }

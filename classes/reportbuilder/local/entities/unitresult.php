@@ -113,8 +113,11 @@ class unitresult extends base {
             ->add_callback(static fn($value): string => $value === null ? '' : get_string($value ? 'yes' : 'no'));
 
         // Start date: the course's start date (the SMS usually holds the enrolment's own dates).
-        $columns[] = $this->column('startdate', "(SELECT sc.startdate FROM {course} sc WHERE sc.id = {$ucc}.courseid)",
-                column::TYPE_TIMESTAMP)
+        $columns[] = $this->column(
+            'startdate',
+            "(SELECT sc.startdate FROM {course} sc WHERE sc.id = {$ucc}.courseid)",
+            column::TYPE_TIMESTAMP
+        )
             ->set_is_sortable(true)
             ->add_callback([sms_export::class, 'date']);
 

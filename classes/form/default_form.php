@@ -47,8 +47,13 @@ class default_form extends \moodleform {
         $mform->setType('action', PARAM_ALPHA);
 
         if ($learners) {
-            $mform->addElement('autocomplete', 'userid', get_string('ddeflearner', 'report_evidencereporter'),
-                $learners, ['noselectionstring' => get_string('ddefpicklearner', 'report_evidencereporter')]);
+            $mform->addElement(
+                'autocomplete',
+                'userid',
+                get_string('ddeflearner', 'report_evidencereporter'),
+                $learners,
+                ['noselectionstring' => get_string('ddefpicklearner', 'report_evidencereporter')]
+            );
             $mform->addRule('userid', null, 'required');
         } else {
             $mform->addElement('hidden', 'userid', $this->_customdata['userid']);
@@ -60,8 +65,12 @@ class default_form extends \moodleform {
             '0' => \report_evidencereporter\local\declarations::ra_none_text(),
             '1' => get_string('ddefrayes', 'report_evidencereporter'),
         ]);
-        $mform->addElement('textarea', 'radetails', get_string('declradetails', 'report_evidencereporter'),
-            ['rows' => 2, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'radetails',
+            get_string('declradetails', 'report_evidencereporter'),
+            ['rows' => 2, 'cols' => 60]
+        );
         $mform->setType('radetails', PARAM_TEXT);
         $mform->hideIf('radetails', 'ra', 'neq', '1');
 
@@ -70,8 +79,12 @@ class default_form extends \moodleform {
             '0' => \report_evidencereporter\local\declarations::lln_none_text(),
             '1' => get_string('ddefllnyes', 'report_evidencereporter'),
         ]);
-        $mform->addElement('textarea', 'llndetails', get_string('declllndetails', 'report_evidencereporter'),
-            ['rows' => 2, 'cols' => 60]);
+        $mform->addElement(
+            'textarea',
+            'llndetails',
+            get_string('declllndetails', 'report_evidencereporter'),
+            ['rows' => 2, 'cols' => 60]
+        );
         $mform->setType('llndetails', PARAM_TEXT);
         $mform->hideIf('llndetails', 'lln', 'neq', '1');
 

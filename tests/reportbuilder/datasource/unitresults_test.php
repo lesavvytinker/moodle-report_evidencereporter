@@ -172,6 +172,8 @@ final class unitresults_test extends core_reportbuilder_testcase {
      */
     public function test_outcome_condition(): void {
         $this->setup_data();
+        set_config('smsrplcourses', 'RPL', 'report_evidencereporter');
+        sms_export::reset_cache();
         /** @var core_reportbuilder_generator $rbgen */
         $rbgen = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder');
         $reportid = $this->create_report(['user:idnumber']);

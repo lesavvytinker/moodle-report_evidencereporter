@@ -41,8 +41,12 @@ class default_import_form extends \moodleform {
 
         $mform->addElement('filepicker', 'csvfile', get_string('file'), null, ['accepted_types' => ['.csv', '.txt']]);
         $mform->addRule('csvfile', null, 'required');
-        $mform->addElement('select', 'delimiter', get_string('csvdelimiter', 'tool_uploaduser'),
-            \csv_import_reader::get_delimiter_list());
+        $mform->addElement(
+            'select',
+            'delimiter',
+            get_string('csvdelimiter', 'tool_uploaduser'),
+            \csv_import_reader::get_delimiter_list()
+        );
         $mform->setDefault('delimiter', 'comma');
         $mform->addElement('select', 'encoding', get_string('encoding', 'tool_uploaduser'), \core_text::get_encodings());
         $mform->setDefault('encoding', 'UTF-8');

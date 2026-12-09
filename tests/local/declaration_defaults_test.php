@@ -203,8 +203,13 @@ final class declaration_defaults_test extends \advanced_testcase {
             . "nobody@example.com,no,,,,x\n"
             . "l3@example.com,maybe,,,,x\n"
             . "l3@example.com,yes,,,,x\n";
-        $result = declaration_defaults_import::run($d->ctxa, $csv, 'comma', 'UTF-8',
-            declaration_defaults::get_learners($d->ctxa));
+        $result = declaration_defaults_import::run(
+            $d->ctxa,
+            $csv,
+            'comma',
+            'UTF-8',
+            declaration_defaults::get_learners($d->ctxa)
+        );
         $this->assertSame(1, $result->saved);
         $this->assertCount(4, $result->errors);
         $this->assertNotNull(declaration_defaults::get((int) $d->ctxa->id, (int) $d->l1->id));
@@ -215,8 +220,13 @@ final class declaration_defaults_test extends \advanced_testcase {
         $this->assertFalse(declaration_defaults_import::parse_answer('maybe'));
 
         // A file without a username, email or idnumber column is refused.
-        $result = declaration_defaults_import::run($d->ctxa, "user,ra\nl1@example.com,yes\n", 'comma', 'UTF-8',
-            declaration_defaults::get_learners($d->ctxa));
+        $result = declaration_defaults_import::run(
+            $d->ctxa,
+            "user,ra\nl1@example.com,yes\n",
+            'comma',
+            'UTF-8',
+            declaration_defaults::get_learners($d->ctxa)
+        );
         $this->assertSame(0, $result->saved);
         $this->assertSame([1 => get_string('ddefimportnousercolumn', 'report_evidencereporter')], $result->errors);
     }
@@ -231,16 +241,26 @@ final class declaration_defaults_test extends \advanced_testcase {
 
         // The template imported as downloaded: the example row is refused with a clear reason, nothing is saved.
         $csv = implode("\n", array_map(fn($row) => implode(',', array_map(fn($c) => '"' . $c . '"', $row)), $rows)) . "\n";
-        $result = declaration_defaults_import::run($d->ctxc, $csv, 'comma', 'UTF-8',
-            declaration_defaults::get_learners($d->ctxc));
+        $result = declaration_defaults_import::run(
+            $d->ctxc,
+            $csv,
+            'comma',
+            'UTF-8',
+            declaration_defaults::get_learners($d->ctxc)
+        );
         $this->assertSame(0, $result->saved);
         $this->assertSame([2 => get_string('ddefimportexample', 'report_evidencereporter')], $result->errors);
 
         // With the example row replaced by a real one, it imports.
         $rows[1] = [$d->l2->username, 'no', '', 'yes', 'Glossary provided', 'Pre-training review'];
         $csv = implode("\n", array_map(fn($row) => implode(',', $row), $rows)) . "\n";
-        $result = declaration_defaults_import::run($d->ctxc, $csv, 'comma', 'UTF-8',
-            declaration_defaults::get_learners($d->ctxc));
+        $result = declaration_defaults_import::run(
+            $d->ctxc,
+            $csv,
+            'comma',
+            'UTF-8',
+            declaration_defaults::get_learners($d->ctxc)
+        );
         $this->assertSame(1, $result->saved);
     }
 

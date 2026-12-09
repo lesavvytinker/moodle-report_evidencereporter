@@ -349,8 +349,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 'timemodified' => \core_privacy\local\request\transform::datetime($record->timemodified),
             ];
         }
-        writer::with_context($context)->export_data([get_string('privacy:path:ddef', 'report_evidencereporter')],
-            (object) ['defaults' => $data]);
+        writer::with_context($context)->export_data(
+            [get_string('privacy:path:ddef', 'report_evidencereporter')],
+            (object) ['defaults' => $data]
+        );
     }
 
     /**
@@ -367,8 +369,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         [$in, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
         $params['contextid'] = $contextid;
         $DB->delete_records_select(declaration_defaults::TABLE, "contextid = :contextid AND userid $in", $params);
-        $DB->set_field_select(declaration_defaults::TABLE, 'usermodified', 0, "contextid = :contextid AND usermodified $in",
-            $params);
+        $DB->set_field_select(
+            declaration_defaults::TABLE,
+            'usermodified',
+            0,
+            "contextid = :contextid AND usermodified $in",
+            $params
+        );
         declaration_defaults::reset_cache();
     }
 
