@@ -27,7 +27,8 @@
         "units": [{"id": 0, "name": "All units", "selected": true}, {"id": 5, "name": "BSBWRT411 Write complex documents", "selected": false}],
         "hassurveys": true,
         "surveys": [{"course": "CUA50725", "assessment": "AT1 Report", "survey": "AT1 feedback",
-            "surveyurl": "https://example.com/mod/feedback/analysis.php?id=9", "offered": 12, "responses": 9, "rate": 75, "shown": true}],
+            "surveyurl": "https://example.com/mod/feedback/analysis.php?id=9", "offered": 12, "responses": 9, "rate": 75, "shown": true,
+            "raiseurl": "https://example.com/report/evidencereporter/improvements.php?cmid=8"}],
         "hasquestions": true,
         "questions": [{"question": "The instructions were clear", "surveys": "AT1 Report", "responses": 9, "shown": true,
             "rated": true, "text": false, "average": "4.2", "hasaverage": true, "outof": "5",
@@ -77,7 +78,7 @@
             {{#surveys}}
             <tr>
                 {{#categorymode}}<td>{{course}}</td>{{/categorymode}}
-                <td>{{assessment}}</td>
+                <td>{{assessment}}{{#raiseurl}}<div class="small"><a href="{{raiseurl}}">{{#str}} ciraise, report_evidencereporter {{/str}}</a></div>{{/raiseurl}}</td>
                 <td><a href="{{surveyurl}}" target="_blank" rel="noopener">{{survey}}</a></td>
                 <td class="text-end">{{offered}}</td>
                 <td class="text-end">{{responses}}</td>

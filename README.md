@@ -235,6 +235,23 @@ packs*, on by default). Validations after assessment aren't put in learners' pac
 
 Needs `report/evidencereporter:validate` (managers by default) at site level.
 
+## Continuous improvement register
+
+*Site administration → Reports → Continuous improvement register* (Outcome Standard 4.4) brings every improvement
+together:
+
+- **Raised in the register:** from learner feedback (use *Raise an improvement* beside an assessment on the Assessment
+  feedback report), complaints and appeals, industry and employers, trainers and staff, internal audits or anything
+  else. Each has what was found, the action, who's responsible, the due date, and the assessment or course it's about.
+- **From the validation log:** improvements agreed in validations and pre-use reviews appear automatically (linked to
+  the validation), so they're only recorded once. Closing one here closes it in the validation log.
+
+Close each improvement with what was done, then come back and record **whether it worked** (Yes, No or Too early to
+tell) and how you know, for example later feedback results or the next validation. The filters show what's open,
+overdue, closed but not yet reviewed, and closed. Download the register in any format for management review.
+
+Needs `report/evidencereporter:improvements` (managers by default) at site level.
+
 ## Settings
 
 *Site administration → Plugins → Reports → Evidence Reporter*

@@ -130,6 +130,7 @@ foreach ($units as $id => $name) {
 $totaloffered = array_sum(array_map(fn($r) => $r->offered, $collated->surveys));
 $totalresponses = array_sum(array_map(fn($r) => $r->responses, $collated->surveys));
 
+$canraise = has_capability(\report_evidencereporter\local\improvements::CAPABILITY, context_system::instance());
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
 echo $OUTPUT->render_from_template('report_evidencereporter/feedback_report', [
@@ -139,7 +140,10 @@ echo $OUTPUT->render_from_template('report_evidencereporter/feedback_report', [
     'categorymode' => !$courseid,
     'units' => $unitchoices,
     'hasunits' => (bool) $units,
-    'surveys' => array_map(fn($r) => (array) $r, $collated->surveys),
+    'surveys' => array_map(fn($r) => (array) $r + ['raiseurl' => $canraise ? (new moodle_url(
+        '/report/evidencereporter/improvements.php',
+        ['cmid' => $r->assessmentcmid, 'from' => 'feedback']
+    ))->out(false) . '#add' : null], $collated->surveys),
     'hassurveys' => (bool) $collated->surveys,
     'questions' => array_map(function ($q) {
         return [

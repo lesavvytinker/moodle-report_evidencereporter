@@ -43,6 +43,12 @@ $ADMIN->add('reports', new admin_externalpage(
     'report/evidencereporter:validate'
 ));
 $ADMIN->add('reports', new admin_externalpage(
+    'report_evidencereporter_improvements',
+    get_string('ciregister', 'report_evidencereporter'),
+    new moodle_url('/report/evidencereporter/improvements.php'),
+    'report/evidencereporter:improvements'
+));
+$ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_validationschedule',
     get_string('schedule', 'report_evidencereporter'),
     new moodle_url('/report/evidencereporter/schedule.php'),

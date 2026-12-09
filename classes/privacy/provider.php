@@ -92,6 +92,12 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'userid' => 'privacy:metadata:vrisk:userid',
             'notes' => 'privacy:metadata:vrisk:notes',
         ], 'privacy:metadata:vrisk');
+        $collection->add_database_table(\report_evidencereporter\local\improvements::TABLE, [
+            'ownerid' => 'privacy:metadata:ci:ownerid',
+            'createdby' => 'privacy:metadata:ci:createdby',
+            'closedby' => 'privacy:metadata:ci:closedby',
+            'reviewedby' => 'privacy:metadata:ci:reviewedby',
+        ], 'privacy:metadata:ci');
         $collection->add_database_table(validation::CHECKS, [
             'userid' => 'privacy:metadata:valc:userid',
             'notes' => 'privacy:metadata:valc:notes',
@@ -316,6 +322,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(sampling::TABLE);
             $DB->delete_records(validation::JUDGEMENTS);
             $DB->delete_records(validation::CHECKS);
+            $DB->delete_records(\report_evidencereporter\local\improvements::TABLE);
             $DB->delete_records(\report_evidencereporter\local\validation_schedule::TABLE);
             $DB->delete_records(validation::VALIDATORS);
             $DB->delete_records(validation::FINDINGS);
@@ -580,6 +587,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         );
         $DB->set_field_select(validation::JUDGEMENTS, 'userid', 0, "userid $in", $params);
         $DB->set_field_select(validation::CHECKS, 'userid', 0, "userid $in", $params);
+        $DB->set_field_select(validation::FINDINGS, 'reviewedby', 0, "reviewedby $in", $params);
+        foreach (['ownerid', 'createdby', 'closedby', 'reviewedby'] as $field) {
+            $DB->set_field_select(\report_evidencereporter\local\improvements::TABLE, $field, 0, "$field $in", $params);
+        }
         $DB->set_field_select(\report_evidencereporter\local\validation_schedule::TABLE, 'userid', 0, "userid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'ownerid', 0, "ownerid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'closedby', 0, "closedby $in", $params);
@@ -597,7 +608,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             validation::JUDGEMENTS => ['userid'],
             validation::CHECKS => ['userid'],
             \report_evidencereporter\local\validation_schedule::TABLE => ['userid'],
-            validation::FINDINGS => ['ownerid', 'closedby'],
+            validation::FINDINGS => ['ownerid', 'closedby', 'reviewedby'],
+            \report_evidencereporter\local\improvements::TABLE => ['ownerid', 'createdby', 'closedby', 'reviewedby'],
         ];
     }
 
@@ -635,6 +647,20 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 'notes' => $c->notes,
                 'time' => $time((int) $c->timemodified),
             ], $DB->get_records(validation::CHECKS, ['userid' => $userid], 'id'))),
+            'improvements' => array_values(array_map(fn($c) => [
+                'source' => $c->source,
+                'finding' => $c->finding,
+                'action' => $c->action,
+                'status' => $c->status,
+                'closednote' => $c->closednote,
+                'effective' => $c->effective,
+                'raised' => $time((int) $c->timecreated),
+            ], $DB->get_records_select(
+                \report_evidencereporter\local\improvements::TABLE,
+                'ownerid = :u1 OR createdby = :u2 OR closedby = :u3 OR reviewedby = :u4',
+                ['u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid],
+                'id'
+            ))),
             'riskratings' => array_values(array_map(fn($r) => [
                 'unit' => (string) $DB->get_field('competency', 'shortname', ['id' => $r->competencyid]),
                 'risk' => $r->risk,

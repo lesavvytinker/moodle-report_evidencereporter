@@ -134,7 +134,10 @@ if (!$id) {
     echo html_writer::tag('p', $str('validationintro') . ' ' . html_writer::link(
         new moodle_url('/report/evidencereporter/schedule.php'),
         $str('schedulelink')
-    ));
+    ) . (has_capability(\report_evidencereporter\local\improvements::CAPABILITY, $context) ? ' ' . html_writer::link(
+        new moodle_url('/report/evidencereporter/improvements.php'),
+        $str('cilink')
+    ) : ''));
     $validations = validation::get_all();
     if ($validations) {
         $table = new html_table();

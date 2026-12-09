@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.52.0 (2027-01-02)
+- **Continuous improvement register** (*Site administration → Reports → Continuous improvement register*, Outcome
+  Standard 4.4): every improvement in one place. Improvements raised from learner feedback, complaints and appeals,
+  industry and employers, trainers and staff, and internal audits are kept in the register; actions agreed in
+  validations and pre-use reviews are read live from the validation log, so they're recorded once.
+- Each improvement has what was found, the action, who's responsible and when it's due, and what it's about (an
+  assessment or a course). Close it with what was done, then record **whether it worked** (Yes, No, Too early to
+  tell) and how you know. Filters: Open, Overdue, Closed still to review, Closed, All; by source. Download in any
+  format.
+- **Raise an improvement** from the Assessment feedback report, beside each assessment: the register opens with the
+  assessment and source filled in.
+- New capability *Keep the continuous improvement register* (managers by default, site level).
+
 ## 0.51.0 (2027-01-01)
 - **Validation report (PDF)**: *Download report (PDF)* on any validation or pre-use review in the validation log. One
   document with what was validated (sample and draw code, or the tool and version reviewed), the validators with their

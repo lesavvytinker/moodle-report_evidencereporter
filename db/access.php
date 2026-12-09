@@ -43,6 +43,15 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Keep the continuous improvement register: raise improvements, close them and review whether they worked.
+    'report/evidencereporter:improvements' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
     // Download the blank assessor guide (the assessment tool, with model answers) for an activity.
     'report/evidencereporter:assessorguide' => [
         'captype' => 'read',
