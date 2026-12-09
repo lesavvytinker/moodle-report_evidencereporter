@@ -138,7 +138,8 @@
                     {{#rated}}<span>{{.}}</span>{{/rated}}
                     {{#ready}}<a href="{{#signoffurl}}{{signoffurl}}{{/signoffurl}}{{^signoffurl}}{{url}}{{/signoffurl}}" class="badge er-ready">{{#str}} markingready, report_evidencereporter {{/str}}</a>{{/ready}}
                     {{#readypending}}<a href="{{declurl}}" class="badge er-readypending" target="_blank" rel="noopener">{{#str}} markingreadypending, report_evidencereporter {{/str}}</a>{{/readypending}}
-                    {{^rated}}{{^ready}}{{^readypending}}<a href="{{url}}" class="small text-muted" target="_blank" rel="noopener">{{#str}} markingnotrated, report_evidencereporter {{/str}}</a>{{/readypending}}{{/ready}}{{/rated}}
+                    {{#rpl}}<a href="{{url}}" class="badge bg-success" target="_blank" rel="noopener" title="{{rplcourse}}">{{#str}} rplgranted, report_evidencereporter {{/str}}</a>{{/rpl}}
+                    {{^rpl}}{{^rated}}{{^ready}}{{^readypending}}<a href="{{url}}" class="small text-muted" target="_blank" rel="noopener">{{#str}} markingnotrated, report_evidencereporter {{/str}}</a>{{/readypending}}{{/ready}}{{/rated}}{{/rpl}}
                     {{/unit}}
                     {{^unit}}
                     {{#hasready}}{{#signoffurl}}<a href="{{signoffurl}}" class="badge er-ready">{{/signoffurl}}{{^signoffurl}}<span class="badge er-ready">{{/signoffurl}}{{#str}} markingreadycount, report_evidencereporter, {{readycount}} {{/str}}{{#signoffurl}}</a>{{/signoffurl}}{{^signoffurl}}</span>{{/signoffurl}}{{/hasready}}

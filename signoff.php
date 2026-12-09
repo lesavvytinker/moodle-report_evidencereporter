@@ -194,6 +194,11 @@ foreach ($grid->rows as $row) {
                 'class' => 'badge ' . ($state->proficient ? 'bg-success' : 'bg-danger')]);
             continue;
         }
+        if (!empty($state->rpl)) {
+            $cells[] = html_writer::link($state->rpl->url, $str('rplgranted'), ['target' => '_blank',
+                'class' => 'badge bg-success', 'title' => $str('rplgrantedin', $state->rpl->coursename)]);
+            continue;
+        }
         $parts = [];
         $id = "er-so-{$row->userid}-{$unitid}";
         if ($state->ready || $any) {

@@ -43,6 +43,7 @@ final class signoff_test extends \advanced_testcase {
         $this->resetAfterTest();
         set_config('enabled', 1, 'core_competency');
         set_config('releasehold', 0, 'report_evidencereporter');
+        sms_export::reset_cache();
         $gen = $this->getDataGenerator();
         $cgen = $gen->get_plugin_generator('core_competency');
         $scale = $gen->create_scale(['scale' => 'Not yet competent,Competent']);
@@ -177,6 +178,38 @@ final class signoff_test extends \advanced_testcase {
         $this->setAdminUser();
         $result = signoff::sign_off($courseid, [[$d->ben->id, $d->units['U1']]], 'Assessor judgement');
         $this->assertSame(1, $result->done);
+    }
+
+    /**
+     * A unit granted through RPL in the RPL course shows as RPL granted in the unit's own course: not ready, not
+     * waiting, and not signed off again there. In the RPL course itself, nothing changes.
+     */
+    public function test_rpl_elsewhere(): void {
+        $d = $this->setup_data();
+        $courseid = (int) $d->course->id;
+        $this->setAdminUser();
+        signoff::link_units($courseid, array_values($d->units));
+        set_config('smsrplcourses', 'RPL', 'report_evidencereporter');
+        $rplcourse = $this->getDataGenerator()->create_course(['shortname' => 'RPL CERT T1 2027']);
+        sms_export::reset_cache();
+        $this->getDataGenerator()->enrol_user($d->ben->id, $rplcourse->id, 'student');
+        signoff::link_units((int) $rplcourse->id, [$d->units['U2']]);
+        \core_competency\api::grade_competency_in_course($rplcourse, $d->ben->id, $d->units['U2'], 2);
+
+        $grid = signoff::grid($courseid);
+        $ben = $grid->rows[1]->units;
+        $this->assertSame((int) $rplcourse->id, $ben[$d->units['U2']]->rpl->courseid);
+        $this->assertFalse($ben[$d->units['U2']]->ready);
+        $this->assertSame(0, $ben[$d->units['U2']]->waiting);
+        $this->assertNull($ben[$d->units['U1']]->rpl);
+        $this->assertNotContains($d->units['U2'], $grid->rows[1]->ready);
+        $result = signoff::sign_off($courseid, [[$d->ben->id, $d->units['U2']]], '');
+        $this->assertSame('rpl', $result->skipped[0][2]);
+
+        // The RPL course shows its own rating, not "RPL granted".
+        $rplgrid = signoff::grid((int) $rplcourse->id);
+        $this->assertNull($rplgrid->rows[0]->units[$d->units['U2']]->rpl ?? null);
+        $this->assertTrue($rplgrid->rows[0]->units[$d->units['U2']]->rated);
     }
 
     /**

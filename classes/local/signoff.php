@@ -155,6 +155,8 @@ class signoff {
             $reason = null;
             if (!$state || isset($grid->unlinked[$unitid])) {
                 $reason = 'notavailable';
+            } else if (!empty($state->rpl)) {
+                $reason = 'rpl';
             } else if ($state->rated) {
                 $reason = 'alreadyrated';
             } else if (!$state->ready && !$any) {

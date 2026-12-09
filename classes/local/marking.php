@@ -541,7 +541,8 @@ class marking {
      * @return stdClass units, unitid, assessments (cmid => stdClass cm, unitids), rows (stdClass userid, user, cells
      *                  cmid => cell, priority, maxdays, unit (for one unit: rated text, ready bool, url), ready (units
      *                  ready to sign off), units (unitid => rated, proficient, ratingtext, ready, readypending,
-     *                  assessments, waiting), planurl, summaryurl), counts (see {@see count_cells()})
+     *                  assessments, waiting, rpl: null or courseid, coursename, url when Competent through RPL in
+     *                  another course), planurl, summaryurl), counts (see {@see count_cells()})
      */
     public static function build(int $courseid, ?int $unitid = null, int $groupid = 0): stdClass {
         global $DB;
@@ -571,6 +572,7 @@ class marking {
                 $ratings[(int) $rating->userid][(int) $rating->competencyid] = $rating;
             }
         }
+        $rplratings = self::get_rpl_ratings($courseid, array_keys($learners), $unitids);
         $priority = [self::STATUS_FEEDBACK => 50, self::STATUS_NOTRELEASED => 20];
         $agepriority = [self::AGE_RED => 40, self::AGE_AMBER => 30, self::AGE_NEW => 10];
         $rows = [];
@@ -593,6 +595,18 @@ class marking {
                 );
                 $rating = $ratings[$userid][$uid] ?? null;
                 $rated = $rating && $rating->grade !== null;
+                // Competent through RPL in another course: nothing to sign off or wait for here.
+                $rpl = !$rated ? ($rplratings[$userid][$uid] ?? null) : null;
+                if ($rpl) {
+                    $row->units[$uid] = (object) ['rated' => false, 'proficient' => false, 'ratingtext' => '',
+                        'ready' => false, 'readypending' => false, 'assessments' => count($unitcells), 'waiting' => 0,
+                        'rpl' => $rpl];
+                    if ($unitid !== null) {
+                        $row->unit = (object) ['rated' => '', 'ready' => false, 'readypending' => false,
+                            'rpl' => true, 'rplcourse' => $rpl->coursename, 'url' => $rpl->url];
+                    }
+                    continue;
+                }
                 $allsat = $unitcells && !array_filter($unitcells, fn($c) => $c->status !== self::STATUS_SATISFACTORY);
                 $declgap = (bool) array_filter($unitcells, fn($c) => !empty($c->declmissing));
                 $row->units[$uid] = (object) [
@@ -603,6 +617,7 @@ class marking {
                     'readypending' => $allsat && !$rated && $declgap,
                     'assessments' => count($unitcells),
                     'waiting' => count(array_filter($unitcells, fn($c) => $c->status !== self::STATUS_SATISFACTORY)),
+                    'rpl' => null,
                 ];
                 if ($allsat && !$rated && $declgap) {
                     // Everything's satisfactory, but RA and LLN aren't all recorded: not ready yet.
@@ -617,6 +632,7 @@ class marking {
                         'rated' => $rated ? self::rating_text($rating, (int) $uid) : '',
                         'ready' => $allsat && !$rated && !$declgap,
                         'readypending' => $allsat && !$rated && $declgap,
+                        'rpl' => false,
                         'url' => (new moodle_url('/admin/tool/lp/user_competency_in_course.php', ['courseid' => $courseid,
                             'competencyid' => $uid, 'userid' => $userid]))->out(false),
                     ];
@@ -628,6 +644,46 @@ class marking {
             <=> [$a->priority, $a->maxdays, $b->user->lastname, $b->user->firstname]);
         return (object) ['units' => $units, 'unitid' => $unitid, 'assessments' => $assessments, 'rows' => $rows,
             'counts' => self::count_cells($rows)];
+    }
+
+    /**
+     * Units learners were rated Competent in through RPL, in an RPL course other than this one (see
+     * {@see sms_export::get_rpl_course_ids()}). None when this course is itself an RPL course.
+     *
+     * @param int $courseid
+     * @param int[] $userids
+     * @param int[] $unitids
+     * @return array userid => unitid => stdClass courseid, coursename, url (the rating)
+     */
+    public static function get_rpl_ratings(int $courseid, array $userids, array $unitids): array {
+        global $DB;
+        $rplcourses = array_diff(sms_export::get_rpl_course_ids(), [$courseid]);
+        if (!$userids || !$unitids || !$rplcourses || in_array($courseid, sms_export::get_rpl_course_ids(), true)) {
+            return [];
+        }
+        [$usql, $uparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'rplu');
+        [$csql, $cparams] = $DB->get_in_or_equal($unitids, SQL_PARAMS_NAMED, 'rplc');
+        [$rsql, $rparams] = $DB->get_in_or_equal($rplcourses, SQL_PARAMS_NAMED, 'rplr');
+        $result = [];
+        $records = $DB->get_recordset_sql(
+            "SELECT ucc.id, ucc.userid, ucc.competencyid, ucc.courseid, c.shortname
+               FROM {competency_usercompcourse} ucc
+               JOIN {course} c ON c.id = ucc.courseid
+              WHERE ucc.userid {$usql} AND ucc.competencyid {$csql} AND ucc.courseid {$rsql}
+                    AND ucc.proficiency = 1
+           ORDER BY ucc.timemodified",
+            $uparams + $cparams + $rparams
+        );
+        foreach ($records as $r) {
+            $result[(int) $r->userid][(int) $r->competencyid] = (object) [
+                'courseid' => (int) $r->courseid,
+                'coursename' => format_string($r->shortname, true, ['context' => \context_course::instance($r->courseid)]),
+                'url' => (new moodle_url('/admin/tool/lp/user_competency_in_course.php', ['courseid' => $r->courseid,
+                    'competencyid' => $r->competencyid, 'userid' => $r->userid]))->out(false),
+            ];
+        }
+        $records->close();
+        return $result;
     }
 
     /**

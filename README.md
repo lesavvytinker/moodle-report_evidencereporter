@@ -334,6 +334,9 @@ page) shows just the course's units for each learner, group by group:
 - **Ready**: every assessment for the unit is satisfactory and RA and LLN are recorded. Tick it.
 - **Waiting on n assessment(s)** or **RA/LLN to record**: not ready yet.
 - **Competent** / **Not yet competent**: already rated; opens the rating.
+- **RPL granted**: rated Competent through RPL in an RPL course (one with an RPL evidence assignment, or matching the
+  SMS RPL course pattern). Nothing to do here; it links to the RPL rating and isn't counted as waiting or ready. The
+  RPL decision itself is signed off in the RPL course, where this page works the same way.
 
 Tick units (or use **Sign off all ready**), add a note if you like, review the list, and confirm. Each is rated
 Competent with Moodle's own rating, the same as the Rate button, so the evidence trail, learning plans, the status

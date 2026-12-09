@@ -8,6 +8,10 @@
   change log and SMS reports follow as if rated one at a time.
 - Only ready units can be ticked, unless the user has the new capability *Sign off units that aren't ready yet*
   (managers by default). Each one is checked again when confirmed. Not yet competent stays one at a time, through Rate.
+- **RPL granted elsewhere**: a unit the learner was rated Competent in through an RPL course (an RPL evidence
+  assignment, or the SMS RPL course pattern) shows as *RPL granted* in the unit's own course, on Sign off units and
+  the Marking page, linking to the RPL rating. It isn't ready, waiting, counted or signed off again there, so the SMS
+  export doesn't report the unit twice.
 - Units delivered only through their criteria (the unit itself isn't a course competency) are listed with a button to
   add them to the course, set to Do nothing and not linked to activities.
 
