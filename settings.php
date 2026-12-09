@@ -274,6 +274,41 @@ if ($hassiteconfig && $settings) {
         \report_evidencereporter\local\credentials::date_field_choices()
     ));
 
+    // Unit results for a student management system.
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/smsheading',
+        get_string('settings_sms', 'report_evidencereporter'),
+        get_string('settings_sms_desc', 'report_evidencereporter')
+    ));
+    foreach (\report_evidencereporter\local\sms_export::DEFAULT_CODES as $outcome => $code) {
+        $settings->add(new admin_setting_configtext(
+            'report_evidencereporter/smscode_' . $outcome,
+            get_string(
+                'settings_smscode',
+                'report_evidencereporter',
+                get_string('smsoutcome_' . $outcome, 'report_evidencereporter')
+            ),
+            get_string('settings_smscode_desc', 'report_evidencereporter'),
+            $code,
+            PARAM_TEXT,
+            8
+        ));
+    }
+    $settings->add(new admin_setting_configselect(
+        'report_evidencereporter/smsdateformat',
+        get_string('settings_smsdateformat', 'report_evidencereporter'),
+        get_string('settings_smsdateformat_desc', 'report_evidencereporter'),
+        'dmy',
+        \report_evidencereporter\local\sms_export::get_date_choices()
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/smsrplcourses',
+        get_string('settings_smsrplcourses', 'report_evidencereporter'),
+        get_string('settings_smsrplcourses_desc', 'report_evidencereporter'),
+        '',
+        PARAM_TEXT
+    ));
+
     // Reasonable adjustments made for learners (not the gradebook adjustments above).
     $settings->add(new admin_setting_heading(
         'report_evidencereporter/radjheading',

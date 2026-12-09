@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.43.0 (2026-12-24)
+- New report source **Unit results for SMS**: one row per learner, unit and course, ready to import into a student
+  management system. Columns include the learner's ID number, the qualification code, the unit code, start and end
+  dates, the result date, who rated it, and an **outcome code**: RPL granted (51), Competency achieved (20),
+  Competency not achieved (30), Withdrawn (40) or Continuing (70), the AVETMISS outcome identifiers.
+- New settings under *Student management system (SMS) export*: the code for each outcome (for an SMS with its own
+  codes), the date format for SMS exports (05/03/2027, 2027-03-05, 05032027 or 05-03-2027) and which courses count as
+  RPL courses (any course with an RPL evidence assignment, plus courses whose short name contains the text you enter).
+- Rename columns in the report to match the SMS's import template; the names carry through to downloads and scheduled
+  reports.
+
 ## 0.42.4 (2026-12-23)
 - Attempt record PDFs keep the layout of other submission plugins under *Other submission content*, instead of
   running it together as one paragraph. Tables stay tables (RPL evidence's mapping is one row per criterion, grouped by

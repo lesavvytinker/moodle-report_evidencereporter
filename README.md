@@ -24,6 +24,40 @@ Also available: evidence description, assessor note, activity type, plain-text e
 
 Default filters: learner, competency, framework, course, activity type, date logged.
 
+## Unit results for a student management system
+
+The **Unit results for SMS** report source gives one row per learner, unit and course: the result to import into a
+student management system (SMS). Create a custom report on it (*Report builder → New report → Unit results for SMS*).
+
+Default columns: learner ID number, last name, first name, qualification code, unit code, unit name, course short
+name, start date, end date, outcome code, outcome and rated by. Also available: result date, RPL course, and all
+standard user, course and competency columns.
+
+| Outcome | Default code | When |
+|---|---|---|
+| RPL granted | 51 | Rated proficient in an RPL course |
+| Competency achieved | 20 | Rated proficient |
+| Competency not achieved | 30 | Rated not proficient |
+| Withdrawn | 40 | Not rated, and the learner's enrolment in the course (or their account) is suspended |
+| Continuing | 70 | Not rated yet |
+
+- **Units only:** the rows are each framework's units (as the marking page sees them). Ratings of elements and
+  criteria aren't results in an SMS.
+- **Ratings come from the course:** the unit's rating in that course (*Course competencies → rate*), with the date
+  and person of the latest rating. A learner can have a row in more than one course for the same unit (for example a
+  delivery course and an RPL course).
+- **Qualification code:** the ID number of the competency above the unit (the qualification, when the framework has
+  it at the top), or else the framework's ID number.
+- **Dates:** start date is the course start date; end date is the result date once rated, or the course end date
+  until then. The SMS usually holds each enrolment's own dates, so use these as a check.
+- **RPL courses:** any course with an assignment using RPL evidence submissions, plus any course whose short name
+  contains the text in *RPL courses* (for example "RPL").
+- **Settings** (*Student management system (SMS) export*): the code for each outcome (for an SMS with its own codes,
+  such as C and NYC), the date format (05/03/2027, 2027-03-05, 05032027 or 05-03-2027), and RPL courses.
+- **Match the SMS's import template** by renaming each column in the report (the pencil beside its heading). The new
+  names are used in downloads (CSV, Excel and the rest) and in scheduled reports, so one report can be set up per SMS.
+- Row access is the same as the Competency evidence source.
+
 ## Evidence pack
 
 **Download evidence pack (ZIP)** on the evidence summary builds one ZIP per learner and framework, ready to hand to an auditor or keep for the retention period:
