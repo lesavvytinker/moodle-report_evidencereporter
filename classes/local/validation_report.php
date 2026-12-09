@@ -177,12 +177,12 @@ class validation_report {
         $findings = validation::get_findings($id);
         if ($findings) {
             $html .= '<table border="1" cellpadding="5" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
-                . '<td width="13%">' . s($str('validationfindingtype')) . '</td>'
-                . '<td width="27%">' . s($str('validationfinding')) . '</td>'
-                . '<td width="25%">' . s($str('validationaction')) . '</td>'
-                . '<td width="13%">' . s($str('validationactionowner')) . '</td>'
-                . '<td width="10%">' . s($str('validationactiondue')) . '</td>'
-                . '<td width="12%">' . s($str('validationactionstatus')) . '</td></tr>';
+                . '<td width="14%">' . s($str('validationfindingtype')) . '</td>'
+                . '<td width="24%">' . s($str('validationfinding')) . '</td>'
+                . '<td width="22%">' . s($str('validationaction')) . '</td>'
+                . '<td width="14%">' . s($str('validationactionowner')) . '</td>'
+                . '<td width="12%">' . s($str('validationactiondue')) . '</td>'
+                . '<td width="14%">' . s($str('validationactionstatus')) . '</td></tr>';
             foreach ($findings as $f) {
                 $status = '';
                 if ($f->type === 'improvement') {
@@ -191,12 +191,12 @@ class validation_report {
                             . s($this->person((int) $f->closedby)) . ', ' . s(dates::date((int) $f->timeclosed)) . '</small>'
                         : s($str('validationactionstatus_open'));
                 }
-                $html .= '<tr><td width="13%">' . s($str('validationfinding_' . $f->type)) . '</td>'
-                    . '<td width="27%">' . nl2br(s((string) $f->finding)) . '</td>'
-                    . '<td width="25%">' . nl2br(s((string) $f->action)) . '</td>'
-                    . '<td width="13%">' . s($f->ownerid ? $this->person((int) $f->ownerid) : '') . '</td>'
-                    . '<td width="10%">' . s($f->duedate ? dates::date((int) $f->duedate) : '') . '</td>'
-                    . '<td width="12%">' . $status . '</td></tr>';
+                $html .= '<tr><td width="14%">' . s($str('validationfinding_' . $f->type)) . '</td>'
+                    . '<td width="24%">' . nl2br(s((string) $f->finding)) . '</td>'
+                    . '<td width="22%">' . nl2br(s((string) $f->action)) . '</td>'
+                    . '<td width="14%">' . s($f->ownerid ? $this->person((int) $f->ownerid) : '') . '</td>'
+                    . '<td width="12%">' . s($f->duedate ? dates::date((int) $f->duedate) : '') . '</td>'
+                    . '<td width="14%">' . $status . '</td></tr>';
             }
             $html .= '</table>';
         } else {
