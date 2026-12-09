@@ -382,5 +382,38 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         \core\task\manager::queue_adhoc_task(new \report_evidencereporter\task\backfill_status_log(), true);
         upgrade_plugin_savepoint(true, 2026122700, 'report', 'evidencereporter');
     }
+    if ($oldversion < 2026122900) {
+        // Pre-use reviews of assessment tools in the validation log.
+        $table = new xmldb_table('report_evidencereporter_val');
+        foreach (
+            [
+                new xmldb_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'contenthash'),
+                new xmldb_field('toolversion', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'cmid'),
+                new xmldb_field('snapshot', XMLDB_TYPE_TEXT, null, null, null, null, null, 'toolversion'),
+            ] as $field
+        ) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        $key = new xmldb_key('cmid', XMLDB_KEY_FOREIGN, ['cmid'], 'course_modules', ['id']);
+        $dbman->add_key($table, $key);
+
+        $table = new xmldb_table('report_evidencereporter_valc');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('validationid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('checkname', XMLDB_TYPE_CHAR, '30', null, XMLDB_NOTNULL);
+        $table->add_field('response', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL);
+        $table->add_field('notes', XMLDB_TYPE_TEXT);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('validationid', XMLDB_KEY_FOREIGN, ['validationid'], 'report_evidencereporter_val', ['id']);
+        $table->add_index('validationid_checkname', XMLDB_INDEX_UNIQUE, ['validationid', 'checkname']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026122900, 'report', 'evidencereporter');
+    }
     return true;
 }

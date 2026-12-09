@@ -175,9 +175,34 @@ sample (so may have designed its assessment), or declared they designed or deliv
 validator was involved. The Standards don't allow the person who designed or delivered training or assessment to
 decide the outcome alone.
 
-Needs `report/evidencereporter:validate` (managers by default). Still to come: the validation report PDF, the master
-validation schedule, pre-use (before assessment) validations, and the "Assessment tool validated" line in evidence
-summaries.
+### Pre-use reviews
+
+The same page records the **review of an assessment tool before learners use it** (Outcome Standard 1.3). Under
+*Start a pre-use review of a tool*, choose the course, then the tool (any activity Evidence Reporter reads evidence
+from). Add reviewers as for a validation; a reviewer who can edit the tool's course, or declared they designed it, is
+flagged.
+
+Then answer eight checks, each Yes, No or Not applicable with notes: validity, sufficiency, authenticity, currency,
+reliability, fairness, flexibility and the unit's assessment conditions. Beside each check are **this tool's facts**,
+so the review is about the tool rather than a generic checklist:
+
+| Check | Facts shown |
+|---|---|
+| Validity | Competencies the tool is linked to; for each unit, how many criteria the tool and the course cover; unit criteria nothing in the course covers |
+| Sufficiency | Criteria only this tool covers in the course; pass mark |
+| Authenticity | Submission statement required; submission types |
+| Currency | Tool version; last review (tool details); when the activity last changed |
+| Reliability | Assessor instructions; the assessor guide's list of what's missing (quizzes); marking workflow |
+| Fairness | Reasonable adjustment guidance; whether RA and LLN are recorded for each learner |
+| Flexibility | Attempts allowed; resources |
+| Assessment conditions | Conditions and resources (tool details) |
+
+Every No needs a reason; record the fix as an improvement with an owner. Finalising keeps the facts as they were and
+the version reviewed, inside the fingerprint. If the tool's version (tool details) later changes, the review shows
+*Tool changed since review*, in the list and on the review.
+
+Needs `report/evidencereporter:validate` (managers by default) at site level. Still to come: the validation report PDF,
+the master validation schedule, and the "Assessment tool validated" line in evidence summaries.
 
 ## Settings
 

@@ -19,9 +19,11 @@ namespace report_evidencereporter\local;
 use stdClass;
 
 /**
- * Validation log: a record of one validation, made from a validation sample. Who validated (with credentials and an
- * independence declaration), their judgement of each sampled judgement, findings and the actions agreed, then sign-off.
- * Once finalised the record is locked and fingerprinted (SHA-256 of its content), so later changes would show.
+ * Validation log: a record of one validation. Either after assessment, made from a validation sample (the validators'
+ * judgement of each sampled judgement), or a pre-use review of one assessment tool (their answer to each check, beside
+ * the tool's facts; see {@see tool_review}). Both record who validated (with credentials and an independence
+ * declaration), findings and the actions agreed, then sign-off. Once finalised the record is locked and fingerprinted
+ * (SHA-256 of its content), so later changes would show.
  *
  * @package    report_evidencereporter
  * @copyright  2026 Daniel Maloney
@@ -36,6 +38,13 @@ class validation {
     public const JUDGEMENTS = 'report_evidencereporter_valj';
     /** @var string Findings, with the action agreed for each. */
     public const FINDINGS = 'report_evidencereporter_valf';
+    /** @var string A pre-use review's answer to each check. */
+    public const CHECKS = 'report_evidencereporter_valc';
+
+    /** @var string Validation of judgements after assessment, from a sample. */
+    public const TYPE_POST = 'post';
+    /** @var string Pre-use review of an assessment tool. */
+    public const TYPE_PRE = 'pre';
 
     /** @var string Capability to see and run validations. */
     public const CAPABILITY = 'report/evidencereporter:validate';
@@ -74,7 +83,168 @@ class validation {
             'finalisedby' => 0,
             'timefinalised' => 0,
             'contenthash' => '',
+            'cmid' => 0,
+            'toolversion' => null,
+            'snapshot' => null,
         ]);
+    }
+
+    /**
+     * Start a pre-use review of an assessment tool, at its current version.
+     *
+     * @param string $name
+     * @param int $cmid
+     * @return int The validation's ID
+     */
+    public static function create_preuse(string $name, int $cmid): int {
+        global $DB, $USER;
+        $DB->get_record('course_modules', ['id' => $cmid], 'id', MUST_EXIST);
+        $now = time();
+        return (int) $DB->insert_record(self::TABLE, (object) [
+            'name' => $name,
+            'type' => self::TYPE_PRE,
+            'sampleid' => 0,
+            'status' => self::DRAFT,
+            'summary' => '',
+            'createdby' => (int) $USER->id,
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'finalisedby' => 0,
+            'timefinalised' => 0,
+            'contenthash' => '',
+            'cmid' => $cmid,
+            'toolversion' => tool_details::get($cmid)->toolversion,
+            'snapshot' => null,
+        ]);
+    }
+
+    /**
+     * Whether a validation is a pre-use review of a tool.
+     *
+     * @param stdClass $validation
+     * @return bool
+     */
+    public static function is_preuse(stdClass $validation): bool {
+        return $validation->type === self::TYPE_PRE;
+    }
+
+    /**
+     * The tool a pre-use review is of, if it still exists.
+     *
+     * @param stdClass $validation
+     * @return \cm_info|null
+     */
+    public static function get_tool(stdClass $validation): ?\cm_info {
+        global $DB;
+        if (!self::is_preuse($validation) || !$validation->cmid) {
+            return null;
+        }
+        $courseid = $DB->get_field('course_modules', 'course', ['id' => $validation->cmid]);
+        if (!$courseid) {
+            return null;
+        }
+        $cms = get_fast_modinfo((int) $courseid)->get_cms();
+        return $cms[(int) $validation->cmid] ?? null;
+    }
+
+    /**
+     * Whether the tool has a different version now from the one a finalised pre-use review covered.
+     *
+     * @param stdClass $validation
+     * @return bool
+     */
+    public static function is_stale(stdClass $validation): bool {
+        if (!self::is_preuse($validation) || !self::is_final($validation)) {
+            return false;
+        }
+        return trim((string) tool_details::get((int) $validation->cmid)->toolversion) !== trim((string) $validation->toolversion);
+    }
+
+    /**
+     * The latest finalised pre-use review of a tool.
+     *
+     * @param int $cmid
+     * @return stdClass|null
+     */
+    public static function latest_preuse(int $cmid): ?stdClass {
+        global $DB;
+        $records = $DB->get_records(
+            self::TABLE,
+            ['type' => self::TYPE_PRE, 'cmid' => $cmid, 'status' => self::FINAL],
+            'timefinalised DESC, id DESC',
+            '*',
+            0,
+            1
+        );
+        return $records ? reset($records) : null;
+    }
+
+    /**
+     * Record the reviewers' answer to a check of the tool.
+     *
+     * @param int $validationid
+     * @param string $check One of {@see tool_review::CHECKS}
+     * @param string $response One of {@see tool_review::RESPONSES}, or '' to clear it
+     * @param string $notes
+     */
+    public static function set_check(int $validationid, string $check, string $response, string $notes): void {
+        global $DB, $USER;
+        self::require_draft($validationid);
+        if (!array_key_exists($check, tool_review::CHECKS)) {
+            throw new \coding_exception('Unknown check ' . $check);
+        }
+        if ($response !== '' && !in_array($response, tool_review::RESPONSES, true)) {
+            throw new \coding_exception('Unknown response ' . $response);
+        }
+        $existing = $DB->get_record(self::CHECKS, ['validationid' => $validationid, 'checkname' => $check]);
+        if ($response === '' && trim($notes) === '') {
+            if ($existing) {
+                $DB->delete_records(self::CHECKS, ['id' => $existing->id]);
+                self::touch($validationid);
+            }
+            return;
+        }
+        if ($existing && $existing->response === $response && (string) $existing->notes === $notes) {
+            return;
+        }
+        $record = (object) ['validationid' => $validationid, 'checkname' => $check, 'response' => $response,
+            'notes' => $notes, 'userid' => (int) $USER->id, 'timemodified' => time()];
+        if ($existing) {
+            $record->id = $existing->id;
+            $DB->update_record(self::CHECKS, $record);
+        } else {
+            $DB->insert_record(self::CHECKS, $record);
+        }
+        self::touch($validationid);
+    }
+
+    /**
+     * A pre-use review's answers, by check.
+     *
+     * @param int $validationid
+     * @return stdClass[] check => record
+     */
+    public static function get_checks(int $validationid): array {
+        global $DB;
+        $bycheck = [];
+        foreach ($DB->get_records(self::CHECKS, ['validationid' => $validationid]) as $record) {
+            $bycheck[$record->checkname] = $record;
+        }
+        return $bycheck;
+    }
+
+    /**
+     * The tool facts a pre-use review shows: as kept when it was finalised, or the tool's facts now.
+     *
+     * @param stdClass $validation
+     * @return array See {@see tool_review::facts()}
+     */
+    public static function get_facts(stdClass $validation): array {
+        if (self::is_final($validation) && $validation->snapshot) {
+            return json_decode($validation->snapshot, true) ?: [];
+        }
+        $cm = self::get_tool($validation);
+        return $cm ? tool_review::facts($cm) : [];
     }
 
     /**
@@ -222,6 +392,9 @@ class validation {
      * @return stdClass[]
      */
     public static function get_items(stdClass $validation): array {
+        if (self::is_preuse($validation)) {
+            return [];
+        }
         return sampling::get_items((int) $validation->sampleid, false);
     }
 
@@ -373,6 +546,9 @@ class validation {
             $assessed[(int) $item->assessorid][] = $item;
             $courseids[(int) $item->courseid] = true;
         }
+        if (self::is_preuse($validation) && ($cm = self::get_tool($validation))) {
+            $courseids[(int) $cm->course] = true;
+        }
         $notinvolved = 0;
         foreach ($validators as $validator) {
             $involved = false;
@@ -427,6 +603,25 @@ class validation {
         foreach ($validators as $validator) {
             if (!$validator->declared) {
                 $missing[] = get_string('validationmissingdeclaration', 'report_evidencereporter', $validator->name);
+            }
+        }
+        if (self::is_preuse($validation)) {
+            $checks = self::get_checks((int) $validation->id);
+            $unanswered = count(array_filter(
+                array_keys(tool_review::CHECKS),
+                fn($check) => empty($checks[$check]) || $checks[$check]->response === ''
+            ));
+            if ($unanswered) {
+                $missing[] = get_string('preusemissingchecks', 'report_evidencereporter', $unanswered);
+            }
+            foreach ($checks as $check) {
+                if ($check->response === 'no' && trim((string) $check->notes) === '') {
+                    $missing[] = get_string('preusemissingnonotes', 'report_evidencereporter');
+                    break;
+                }
+            }
+            if (!self::get_tool($validation)) {
+                $missing[] = get_string('preusemissingtool', 'report_evidencereporter');
             }
         }
         $judgements = self::get_judgements((int) $validation->id);
@@ -494,7 +689,7 @@ class validation {
             'ownerid' => (int) $f->ownerid,
             'duedate' => (int) $f->duedate,
         ], self::get_findings((int) $validation->id));
-        return [
+        $content = [
             'id' => (int) $validation->id,
             'name' => (string) $validation->name,
             'type' => (string) $validation->type,
@@ -504,6 +699,18 @@ class validation {
             'items' => $items,
             'findings' => $findings,
         ];
+        if (self::is_preuse($validation)) {
+            $checks = self::get_checks((int) $validation->id);
+            $content['cmid'] = (int) $validation->cmid;
+            $content['toolversion'] = (string) $validation->toolversion;
+            $content['checks'] = [];
+            foreach (array_keys(tool_review::CHECKS) as $check) {
+                $content['checks'][] = ['check' => $check, 'response' => (string) ($checks[$check]->response ?? ''),
+                    'notes' => (string) ($checks[$check]->notes ?? '')];
+            }
+            $content['snapshot'] = (string) $validation->snapshot;
+        }
+        return $content;
     }
 
     /**
@@ -530,6 +737,16 @@ class validation {
         }
         if ($missing = self::missing($validation)) {
             return $missing;
+        }
+        if (self::is_preuse($validation)) {
+            // Keep the facts the reviewers saw, and the version they reviewed.
+            $validation->snapshot = json_encode(
+                tool_review::facts(self::get_tool($validation)),
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+            $validation->toolversion = tool_details::get((int) $validation->cmid)->toolversion;
+            $DB->update_record(self::TABLE, (object) ['id' => $validationid, 'snapshot' => $validation->snapshot,
+                'toolversion' => $validation->toolversion]);
         }
         $DB->update_record(self::TABLE, (object) [
             'id' => $validationid,
@@ -564,6 +781,7 @@ class validation {
         global $DB;
         self::require_draft($validationid);
         $DB->delete_records(self::JUDGEMENTS, ['validationid' => $validationid]);
+        $DB->delete_records(self::CHECKS, ['validationid' => $validationid]);
         $DB->delete_records(self::VALIDATORS, ['validationid' => $validationid]);
         $DB->delete_records(self::FINDINGS, ['validationid' => $validationid]);
         $DB->delete_records(self::TABLE, ['id' => $validationid]);

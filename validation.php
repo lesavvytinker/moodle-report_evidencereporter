@@ -16,7 +16,8 @@
 
 /**
  * Validation log: record a validation made from a validation sample (validators, their judgement of each sampled
- * judgement, findings and actions), then finalise it so it's locked and fingerprinted.
+ * judgement, findings and actions), or a pre-use review of an assessment tool (validators, their answer to each check
+ * beside the tool's facts, findings and actions), then finalise it so it's locked and fingerprinted.
  *
  * @package    report_evidencereporter
  * @copyright  2026 Daniel Maloney
@@ -30,6 +31,8 @@ use report_evidencereporter\local\dates;
 use report_evidencereporter\local\sampling;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\local\tool_details;
+use report_evidencereporter\local\tool_review;
 use report_evidencereporter\local\validation;
 
 $id = optional_param('id', 0, PARAM_INT);
@@ -48,6 +51,34 @@ $userlink = function (int $userid): string {
     $user = $userid ? core_user::get_user($userid) : null;
     return $user ? fullname($user) : '-';
 };
+// A tool's name with its course, linked.
+$toollink = function (?cm_info $cm): string {
+    if (!$cm) {
+        return get_string('preusetoolgone', 'report_evidencereporter');
+    }
+    return html_writer::link($cm->url ?? new moodle_url('/course/view.php', ['id' => $cm->course]), $cm->get_formatted_name())
+        . ' — ' . format_string($cm->get_course()->shortname);
+};
+// The facts shown beside a check.
+$factshtml = function (array $facts, string $check): string {
+    $rows = '';
+    foreach (tool_review::CHECKS[$check] as $key) {
+        if (empty($facts[$key])) {
+            continue;
+        }
+        $f = $facts[$key];
+        $flag = $f['ok'] === null ? '' : ($f['ok']
+            ? html_writer::span(get_string('preusefactok', 'report_evidencereporter'), 'badge bg-success ms-1')
+            : html_writer::span(get_string('preusefactcheck', 'report_evidencereporter'), 'badge bg-warning text-dark ms-1'));
+        $value = s($f['value']) . $flag;
+        if (!empty($f['items'])) {
+            $value .= html_writer::alist(array_map('s', $f['items']), ['class' => 'small mb-0']);
+        }
+        $rows .= html_writer::tag('dt', s($f['label']), ['class' => 'col-sm-4 fw-normal text-muted'])
+            . html_writer::tag('dd', $value, ['class' => 'col-sm-8']);
+    }
+    return $rows ? html_writer::tag('dl', $rows, ['class' => 'row small er-toolfacts mb-2']) : '';
+};
 
 // The list of validations, and a form to start one.
 if (!$id) {
@@ -56,7 +87,39 @@ if (!$id) {
         $samples[$sample->id] = format_string($sample->name) . ' (' . dates::date((int) $sample->timecreated) . ')';
     }
     $form = $samples ? new \report_evidencereporter\form\validation_create_form($listurl, ['samples' => $samples]) : null;
-    if ($form && ($data = $form->get_data())) {
+
+    // Pre-use review: choose the course, then the tool.
+    $precourseid = optional_param('courseid', 0, PARAM_INT);
+    $precustom = [];
+    if ($precourseid) {
+        $precourse = get_course($precourseid);
+        $tools = [];
+        foreach (tool_review::get_tools($precourseid) as $cmid => $cm) {
+            $version = tool_details::get($cmid)->toolversion;
+            $tools[$cmid] = $cm->get_formatted_name() . (trim($version) !== '' ? ' (' . $version . ')' : '');
+        }
+        $precustom = ['courseid' => $precourseid, 'coursename' => format_string($precourse->fullname), 'tools' => $tools];
+    }
+    $preform = new \report_evidencereporter\form\validation_preuse_form($listurl, $precustom);
+    if ($action === 'createpre' && ($data = $preform->get_data())) {
+        if (empty($data->cmid)) {
+            redirect(new moodle_url($listurl, ['courseid' => (int) $data->courseid]) . '#preuse');
+        }
+        $cm = get_fast_modinfo((int) $data->courseid)->get_cm((int) $data->cmid);
+        $name = trim((string) $data->name);
+        if ($name === '') {
+            $version = trim(tool_details::get((int) $cm->id)->toolversion);
+            $name = $str('preusedefaultname', $cm->get_formatted_name() . ($version !== '' ? ' ' . $version : ''));
+        }
+        $newid = validation::create_preuse($name, (int) $cm->id);
+        redirect(
+            new moodle_url($listurl, ['id' => $newid]),
+            $str('validationstarted'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+    if ($action !== 'createpre' && $form && ($data = $form->get_data())) {
         $newid = validation::create(trim($data->name), (int) $data->sampleid);
         redirect(
             new moodle_url($listurl, ['id' => $newid]),
@@ -72,12 +135,17 @@ if (!$id) {
     $validations = validation::get_all();
     if ($validations) {
         $table = new html_table();
-        $table->head = [$str('validationname'), $str('validationsample'), $str('validationstatus'),
-            $str('validationstartedon'), $str('validationfinalisedon')];
+        $table->head = [$str('validationname'), $str('validationtype'), $str('validationsampleortool'),
+            $str('validationstatus'), $str('validationstartedon'), $str('validationfinalisedon')];
         foreach ($validations as $v) {
+            $what = validation::is_preuse($v)
+                ? $toollink(validation::get_tool($v)) . (validation::is_stale($v)
+                    ? ' ' . html_writer::span($str('preusestale'), 'badge bg-warning text-dark') : '')
+                : format_string((string) $v->samplename);
             $table->data[] = [
                 html_writer::link(new moodle_url($listurl, ['id' => $v->id]), format_string($v->name)),
-                format_string((string) $v->samplename),
+                $str('validationtype_' . $v->type),
+                $what,
                 validation::is_final($v)
                     ? html_writer::span($str('validationstatus_final'), 'badge bg-success')
                     : html_writer::span($str('validationstatus_draft'), 'badge bg-secondary'),
@@ -96,6 +164,13 @@ if (!$id) {
             \core\output\notification::NOTIFY_INFO
         );
     }
+    echo html_writer::tag('a', '', ['id' => 'preuse']);
+    echo $OUTPUT->heading($str('preusenew'), 3);
+    echo html_writer::tag('p', $str('preuseintro'));
+    if ($precourseid && empty($precustom['tools'])) {
+        echo $OUTPUT->notification($str('preusenotools'), \core\output\notification::NOTIFY_INFO);
+    }
+    $preform->display();
     echo $OUTPUT->footer();
     die;
 }
@@ -163,8 +238,14 @@ foreach ($items as $n => $item) {
     ];
 }
 
+// A pre-use review's tool and its facts (as kept at sign-off, or as they are now).
+$preuse = validation::is_preuse($validation);
+$tool = $preuse ? validation::get_tool($validation) : null;
+$facts = $preuse ? validation::get_facts($validation) : [];
+$checks = $preuse ? validation::get_checks($id) : [];
+
 // Forms (draft only).
-$validatorform = $judgeform = $findingform = null;
+$validatorform = $judgeform = $findingform = $checksform = null;
 if (!$final) {
     $validatorform = new \report_evidencereporter\form\validation_validator_form($url);
     $validatorform->set_data(['id' => $id]);
@@ -173,6 +254,31 @@ if (!$final) {
         redirect($url, $str('validatoradded'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
 
+    if ($preuse) {
+        $checkhtml = [];
+        foreach (array_keys(tool_review::CHECKS) as $check) {
+            $checkhtml[$check] = $factshtml($facts, $check);
+        }
+        $checksform = new \report_evidencereporter\form\validation_checks_form($url, ['checks' => $checkhtml]);
+        $defaults = ['id' => $id, 'summary' => $validation->summary, 'response' => [], 'notes' => []];
+        foreach ($checks as $check => $c) {
+            $defaults['response'][$check] = $c->response;
+            $defaults['notes'][$check] = $c->notes;
+        }
+        $checksform->set_data($defaults);
+        if ($action === 'checks' && ($data = $checksform->get_data())) {
+            foreach (array_keys(tool_review::CHECKS) as $check) {
+                validation::set_check(
+                    $id,
+                    $check,
+                    (string) ($data->response[$check] ?? ''),
+                    trim((string) ($data->notes[$check] ?? ''))
+                );
+            }
+            validation::set_summary($id, trim((string) $data->summary));
+            redirect($url, $str('validationsaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+        }
+    }
     $judgeform = new \report_evidencereporter\form\validation_judgements_form($url, ['items' => $labels]);
     $defaults = ['id' => $id, 'summary' => $validation->summary, 'judgement' => [], 'notes' => []];
     foreach ($judgements as $itemid => $j) {
@@ -233,11 +339,21 @@ if ($action === 'delete' && !$final && !optional_param('confirm', 0, PARAM_BOOL)
 // The record.
 $sample = $DB->get_record(sampling::TABLE, ['id' => $validation->sampleid]);
 $record = [
+    $str('validationtype') => $str('validationtype_' . $validation->type),
     $str('validationstatus') => $final ? $str('validationstatus_final') : $str('validationstatus_draft'),
-    $str('validationsample') => $sample ? format_string($sample->name) . ' — ' . $str(
+];
+if ($preuse) {
+    $record[$str('preusetool')] = $tool ? $tool->get_formatted_name() . ' — ' . format_string($tool->get_course()->shortname)
+        : $str('preusetoolgone');
+    $record[$str('preuseversion')] = trim((string) $validation->toolversion) !== '' ? $validation->toolversion
+        : $str('toolfactnotset');
+} else {
+    $record[$str('validationsample')] = $sample ? format_string($sample->name) . ' — ' . $str(
         'sampledrawcode',
         ['code' => $sample->seed, 'check' => substr($sample->populationhash, 0, 8)]
-    ) : '-',
+    ) : '-';
+}
+$record += [
     $str('validationstartedby') => $userlink((int) $validation->createdby) . ', ' . dates::datetime((int) $validation->timecreated),
 ];
 if ($final) {
@@ -252,6 +368,18 @@ foreach ($record as $label => $value) {
     $dl .= html_writer::tag('dt', s($label), ['class' => 'col-sm-3']) . html_writer::tag('dd', s($value), ['class' => 'col-sm-9']);
 }
 echo html_writer::tag('dl', $dl, ['class' => 'row']);
+if ($tool) {
+    $toolurl = $tool->url ?? new moodle_url('/course/view.php', ['id' => $tool->course]);
+    $editurl = new moodle_url('/course/modedit.php', ['update' => $tool->id]);
+    echo html_writer::div(html_writer::link($toolurl, $str('preuseopentool')) . ' · '
+        . html_writer::link($editurl, $str('preuseedittool')));
+}
+if (validation::is_stale($validation)) {
+    echo $OUTPUT->notification($str('preusestalewarning', [
+        'reviewed' => (string) $validation->toolversion,
+        'now' => (string) tool_details::get((int) $validation->cmid)->toolversion,
+    ]), \core\output\notification::NOTIFY_WARNING);
+}
 if ($sample) {
     echo html_writer::link(
         new moodle_url('/report/evidencereporter/sampling.php', ['id' => $sample->id]),
@@ -293,11 +421,38 @@ if ($validatorform) {
     $validatorform->display();
 }
 
-// Judgements.
-echo $OUTPUT->heading($str('validationjudgements'), 3);
-if ($judgeform) {
+// A pre-use review's checks; otherwise the sampled judgements.
+if ($preuse) {
+    echo $OUTPUT->heading($str('preusechecks'), 3);
+    echo html_writer::tag('p', $final ? $str('preusechecksfinal') : $str('preusechecksintro'));
+    if ($checksform) {
+        $checksform->display();
+    } else {
+        foreach (array_keys(tool_review::CHECKS) as $check) {
+            $c = $checks[$check] ?? null;
+            echo html_writer::start_div('card mb-2');
+            echo html_writer::start_div('card-body');
+            echo $OUTPUT->heading($str('preusecheck_' . $check), 4, 'h5');
+            echo html_writer::tag('p', $str('preusecheck_' . $check . '_desc'), ['class' => 'small']);
+            echo $factshtml($facts, $check);
+            echo html_writer::tag('p', html_writer::tag('strong', $str('preuseresponse')) . ': '
+                . ($c && $c->response !== '' ? $str('preuseresponse_' . $c->response) : '-')
+                . ($c && trim((string) $c->notes) !== '' ? ' — ' . s($c->notes) : ''));
+            echo html_writer::end_div();
+            echo html_writer::end_div();
+        }
+        if (trim((string) $validation->summary) !== '') {
+            echo $OUTPUT->heading($str('validationsummary'), 4);
+            echo html_writer::tag('p', nl2br(s($validation->summary)));
+        }
+    }
+}
+if (!$preuse) {
+    echo $OUTPUT->heading($str('validationjudgements'), 3);
+}
+if (!$preuse && $judgeform) {
     $judgeform->display();
-} else {
+} else if (!$preuse) {
     $table = new html_table();
     $table->head = ['#', $str('validationsampledjudgement'), $str('validationjudgement'), $str('validationnotes')];
     $n = 0;

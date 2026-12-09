@@ -226,10 +226,14 @@
         <FIELD NAME="finalisedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timefinalised" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="contenthash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="SHA-256 of the content when finalised"/>
+        <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="For a pre-use review: the assessment tool (course module)"/>
+        <FIELD NAME="toolversion" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="For a pre-use review: the tool version reviewed"/>
+        <FIELD NAME="snapshot" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="For a pre-use review: the tool's facts when finalised (JSON)"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="sampleid" TYPE="foreign" FIELDS="sampleid" REFTABLE="report_evidencereporter_samp" REFFIELDS="id"/>
+        <KEY NAME="cmid" TYPE="foreign" FIELDS="cmid" REFTABLE="course_modules" REFFIELDS="id"/>
         <KEY NAME="createdby" TYPE="foreign" FIELDS="createdby" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
@@ -270,6 +274,24 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="validationid_sitemid" UNIQUE="true" FIELDS="validationid,sitemid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="report_evidencereporter_valc" COMMENT="A pre-use review's checklist: the reviewers' answer to each check of the tool.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="validationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="checkname" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="Which check (validity, sufficiency, ...)"/>
+        <FIELD NAME="response" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="yes, no or na"/>
+        <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who recorded it"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="validationid" TYPE="foreign" FIELDS="validationid" REFTABLE="report_evidencereporter_val" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="validationid_checkname" UNIQUE="true" FIELDS="validationid,checkname"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="report_evidencereporter_valf" COMMENT="Findings of a validation, and the action agreed for each improvement.">

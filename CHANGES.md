@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.48.0 (2026-12-29)
+- **Pre-use reviews** in the validation log (Outcome Standard 1.3): review an assessment tool before learners use it.
+  Choose the course and the tool, add reviewers (with independence declarations and warnings, as for validations),
+  and answer eight checks against the principles of assessment and rules of evidence: validity, sufficiency,
+  authenticity, currency, reliability, fairness, flexibility and assessment conditions.
+- Beside each check are **the tool's own facts**, read from the course: the competencies it's linked to, how much of
+  each unit it and the course cover, unit criteria nothing in the course covers, criteria only this tool covers, pass
+  mark, submission statement, submission types, attempts, marking workflow, tool details (version, review, conditions,
+  resources, instructions, adjustment guidance), RA/LLN recording, and the assessor guide's list of what's missing.
+- Every No needs a reason. Findings and actions work as for validations. Finalising keeps the facts as they were and
+  the version reviewed, inside the fingerprint. When the tool's version changes, the review is flagged as out of date.
+
 ## 0.47.0 (2026-12-28)
 - **Sign off units** page (course navigation, and from the Marking page's *Ready to sign off*): learners down the side,
   the course's units across, with no elements or criteria. Each cell shows Ready, what it's waiting on (assessments, or

@@ -88,6 +88,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'userid' => 'privacy:metadata:valj:userid',
             'notes' => 'privacy:metadata:valj:notes',
         ], 'privacy:metadata:valj');
+        $collection->add_database_table(validation::CHECKS, [
+            'userid' => 'privacy:metadata:valc:userid',
+            'notes' => 'privacy:metadata:valc:notes',
+        ], 'privacy:metadata:valc');
         $collection->add_database_table(validation::FINDINGS, [
             'ownerid' => 'privacy:metadata:valf:ownerid',
             'closedby' => 'privacy:metadata:valf:closedby',
@@ -307,6 +311,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(sampling::ITEMS);
             $DB->delete_records(sampling::TABLE);
             $DB->delete_records(validation::JUDGEMENTS);
+            $DB->delete_records(validation::CHECKS);
             $DB->delete_records(validation::VALIDATORS);
             $DB->delete_records(validation::FINDINGS);
             $DB->delete_records(validation::TABLE);
@@ -569,6 +574,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             ['anon' => get_string('privacy:anonymousvalidator', 'report_evidencereporter')] + $params
         );
         $DB->set_field_select(validation::JUDGEMENTS, 'userid', 0, "userid $in", $params);
+        $DB->set_field_select(validation::CHECKS, 'userid', 0, "userid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'ownerid', 0, "ownerid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'closedby', 0, "closedby $in", $params);
     }
@@ -583,6 +589,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             validation::TABLE => ['createdby', 'finalisedby'],
             validation::VALIDATORS => ['userid'],
             validation::JUDGEMENTS => ['userid'],
+            validation::CHECKS => ['userid'],
             validation::FINDINGS => ['ownerid', 'closedby'],
         ];
     }
@@ -614,6 +621,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 'notes' => $j->notes,
                 'time' => $time((int) $j->timemodified),
             ], $DB->get_records(validation::JUDGEMENTS, ['userid' => $userid], 'id'))),
+            'checksrecorded' => array_values(array_map(fn($c) => [
+                'validation' => $name($c->validationid),
+                'check' => $c->checkname,
+                'response' => $c->response,
+                'notes' => $c->notes,
+                'time' => $time((int) $c->timemodified),
+            ], $DB->get_records(validation::CHECKS, ['userid' => $userid], 'id'))),
             'actions' => array_values(array_map(fn($f) => [
                 'validation' => $name($f->validationid),
                 'finding' => $f->finding,
