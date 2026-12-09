@@ -92,7 +92,7 @@ class unitresults extends datasource {
      * @return string[]
      */
     public function get_default_columns(): array {
-        return [
+        $columns = [
             'user:idnumber',
             'user:lastname',
             'user:firstname',
@@ -100,12 +100,18 @@ class unitresults extends datasource {
             'competency:idnumber',
             'competency:name',
             'course:shortname',
-            'unitresult:startdate',
-            'unitresult:enddate',
-            'unitresult:outcomecode',
-            'unitresult:outcome',
-            'unitresult:ratedby',
         ];
+        if (!sms_export::is_enabled()) {
+            return array_merge($columns, ['unitresult:startdate', 'unitresult:enddate', 'unitresult:outcome',
+                'unitresult:ratedby']);
+        }
+        if (sms_export::get_standard() === sms_export::STANDARD_VETIS) {
+            // VET Information Standard: status, reason, assessment type and the date the learner entered that status.
+            return array_merge($columns, ['unitresult:studentstatus', 'unitresult:statusreason',
+                'unitresult:assessmenttype', 'unitresult:activitydate', 'unitresult:outcome', 'unitresult:ratedby']);
+        }
+        return array_merge($columns, ['unitresult:startdate', 'unitresult:enddate', 'unitresult:outcomecode',
+            'unitresult:outcome', 'unitresult:ratedby']);
     }
 
     /**

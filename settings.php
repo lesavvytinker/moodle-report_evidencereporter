@@ -280,40 +280,69 @@ if ($hassiteconfig && $settings) {
         \report_evidencereporter\local\credentials::date_field_choices()
     ));
 
-    // Unit results for a student management system.
-    $settings->add(new admin_setting_heading(
-        'report_evidencereporter/smsheading',
-        get_string('settings_sms', 'report_evidencereporter'),
-        get_string('settings_sms_desc', 'report_evidencereporter')
-    ));
-    foreach (\report_evidencereporter\local\sms_export::DEFAULT_CODES as $outcome => $code) {
+    // Unit results for a student management system: Australian VET only.
+    if (\report_evidencereporter\local\sms_export::is_enabled()) {
+        $settings->add(new admin_setting_heading(
+            'report_evidencereporter/smsheading',
+            get_string('settings_sms', 'report_evidencereporter'),
+            get_string('settings_sms_desc', 'report_evidencereporter')
+        ));
+        $settings->add(new admin_setting_configselect(
+            'report_evidencereporter/reportingstandard',
+            get_string('settings_reportingstandard', 'report_evidencereporter'),
+            get_string('settings_reportingstandard_desc', 'report_evidencereporter'),
+            \report_evidencereporter\local\sms_export::STANDARD_AVETMISS,
+            \report_evidencereporter\local\sms_export::get_standard_options()
+        ));
         $settings->add(new admin_setting_configtext(
-            'report_evidencereporter/smscode_' . $outcome,
-            get_string(
-                'settings_smscode',
-                'report_evidencereporter',
-                get_string('smsoutcome_' . $outcome, 'report_evidencereporter')
-            ),
-            get_string('settings_smscode_desc', 'report_evidencereporter'),
-            $code,
-            PARAM_TEXT,
-            8
+            'report_evidencereporter/vetisfrom',
+            get_string('settings_vetisfrom', 'report_evidencereporter'),
+            get_string('settings_vetisfrom_desc', 'report_evidencereporter'),
+            '',
+            '/^(\d{4}-\d{2}-\d{2})?$/',
+            12
+        ));
+        $settings->hide_if(
+            'report_evidencereporter/vetisfrom',
+            'report_evidencereporter/reportingstandard',
+            'neq',
+            \report_evidencereporter\local\sms_export::STANDARD_VETIS
+        );
+        foreach (\report_evidencereporter\local\sms_export::DEFAULT_CODES as $outcome => $code) {
+            $settings->add(new admin_setting_configtext(
+                'report_evidencereporter/smscode_' . $outcome,
+                get_string(
+                    'settings_smscode',
+                    'report_evidencereporter',
+                    get_string('smsoutcome_' . $outcome, 'report_evidencereporter')
+                ),
+                get_string('settings_smscode_desc', 'report_evidencereporter'),
+                $code,
+                PARAM_TEXT,
+                8
+            ));
+            $settings->hide_if(
+                'report_evidencereporter/smscode_' . $outcome,
+                'report_evidencereporter/reportingstandard',
+                'neq',
+                \report_evidencereporter\local\sms_export::STANDARD_CUSTOM
+            );
+        }
+        $settings->add(new admin_setting_configselect(
+            'report_evidencereporter/smsdateformat',
+            get_string('settings_smsdateformat', 'report_evidencereporter'),
+            get_string('settings_smsdateformat_desc', 'report_evidencereporter'),
+            'dmy',
+            \report_evidencereporter\local\sms_export::get_date_choices()
+        ));
+        $settings->add(new admin_setting_configtext(
+            'report_evidencereporter/smsrplcourses',
+            get_string('settings_smsrplcourses', 'report_evidencereporter'),
+            get_string('settings_smsrplcourses_desc', 'report_evidencereporter'),
+            '',
+            PARAM_TEXT
         ));
     }
-    $settings->add(new admin_setting_configselect(
-        'report_evidencereporter/smsdateformat',
-        get_string('settings_smsdateformat', 'report_evidencereporter'),
-        get_string('settings_smsdateformat_desc', 'report_evidencereporter'),
-        'dmy',
-        \report_evidencereporter\local\sms_export::get_date_choices()
-    ));
-    $settings->add(new admin_setting_configtext(
-        'report_evidencereporter/smsrplcourses',
-        get_string('settings_smsrplcourses', 'report_evidencereporter'),
-        get_string('settings_smsrplcourses_desc', 'report_evidencereporter'),
-        '',
-        PARAM_TEXT
-    ));
 
     // Reasonable adjustments made for learners (not the gradebook adjustments above).
     $settings->add(new admin_setting_heading(

@@ -95,10 +95,6 @@ class unitresult extends base {
         $outcome = sms_export::outcome_sql($ucc);
         $rated = sms_export::rated_time_sql($ucc);
 
-        $columns[] = $this->column('outcomecode', $outcome)
-            ->set_is_sortable(true)
-            ->add_callback(static fn(?string $value): string => $value === null ? '' : s(sms_export::code($value)));
-
         $columns[] = $this->column('outcome', $outcome)
             ->set_is_sortable(true)
             ->add_callback(static fn(?string $value): string => $value === null ? '' : sms_export::label($value));
@@ -106,11 +102,6 @@ class unitresult extends base {
         $columns[] = $this->column('qualificationcode', sms_export::qualification_code_sql("{$ucc}.competencyid"))
             ->set_is_sortable(true)
             ->add_callback(static fn(?string $value): string => $value === null ? '' : s($value));
-
-        $columns[] = $this->column('isrpl', "CASE WHEN {$ucc}.courseid " .
-                sms_export::in_list(sms_export::get_rpl_course_ids()) . " THEN 1 ELSE 0 END", column::TYPE_BOOLEAN)
-            ->set_is_sortable(true)
-            ->add_callback(static fn($value): string => $value === null ? '' : get_string($value ? 'yes' : 'no'));
 
         // Start date: the course's start date (the SMS usually holds the enrolment's own dates).
         $columns[] = $this->column(
@@ -147,6 +138,67 @@ class unitresult extends base {
                 return s($names[(int) $userid]);
             });
 
+        // Columns for an Australian student management system: only with the Australian VET profile.
+        if (!sms_export::is_enabled()) {
+            return $columns;
+        }
+        $isrpl = "CASE WHEN {$ucc}.courseid " . sms_export::in_list(sms_export::get_rpl_course_ids()) . " THEN 1 ELSE 0 END";
+        $state = function (column $column) use ($ucc, $outcome, $rated, $isrpl): column {
+            return $column
+                ->add_field(sms_export::commenced_sql($ucc), 'commenced')
+                ->add_field($isrpl, 'isrpl')
+                ->add_field($rated, 'rated')
+                ->add_field(sms_export::enrolment_time_sql($ucc, 'start'), 'enrolstart')
+                ->add_field(sms_export::enrolment_time_sql($ucc, 'created'), 'enrolcreated')
+                ->add_field(sms_export::enrolment_time_sql($ucc, 'suspended'), 'suspended');
+        };
+
+        // Outcome code under the reporting standard (AVETMISS before the transition date, if there is one).
+        $columns[] = $state($this->column('outcomecode', $outcome))
+            ->set_is_sortable(false)
+            ->set_disabled_aggregation_all()
+            ->add_callback(static function (?string $value, \stdClass $row): string {
+                if ($value === null) {
+                    return '';
+                }
+                $standard = sms_export::standard_for((int) $row->rated);
+                return s(sms_export::code($value, $standard, !empty($row->commenced)));
+            });
+
+        $columns[] = $this->column('isrpl', $isrpl, column::TYPE_BOOLEAN)
+            ->set_is_sortable(true)
+            ->add_callback(static fn($value): string => $value === null ? '' : get_string($value ? 'yes' : 'no'));
+
+        // VET Information Standard: student status, status reason, subject assessment type and student activity date.
+        $columns[] = $state($this->column('studentstatus', $outcome))
+            ->set_is_sortable(false)
+            ->set_disabled_aggregation_all()
+            ->add_callback(static fn(?string $value, \stdClass $row): string =>
+                $value === null ? '' : sms_export::vetis_status($value, !empty($row->commenced)));
+
+        $columns[] = $state($this->column('statusreason', $outcome))
+            ->set_is_sortable(false)
+            ->set_disabled_aggregation_all()
+            ->add_callback(static fn(?string $value, \stdClass $row): string =>
+                $value === null ? '' : sms_export::vetis_reason($value, !empty($row->commenced)));
+
+        $columns[] = $state($this->column('assessmenttype', $outcome))
+            ->set_is_sortable(false)
+            ->set_disabled_aggregation_all()
+            ->add_callback(static fn(?string $value, \stdClass $row): string =>
+                $value === null ? '' : sms_export::vetis_assessment_type(!empty($row->isrpl)));
+
+        $columns[] = $state($this->column('activitydate', $outcome))
+            ->set_is_sortable(false)
+            ->set_disabled_aggregation_all()
+            ->add_callback(static function (?string $value, \stdClass $row): string {
+                if ($value === null) {
+                    return '';
+                }
+                $row->outcome = $value;
+                return sms_export::date(sms_export::activity_time($row));
+            });
+
         return $columns;
     }
 
@@ -177,14 +229,16 @@ class unitresult extends base {
         ))
             ->add_joins($this->get_joins());
 
-        $filters[] = (new filter(
-            boolean_select::class,
-            'isrpl',
-            new lang_string('unitresult_isrpl', 'report_evidencereporter'),
-            $this->get_entity_name(),
-            "CASE WHEN {$ucc}.courseid " . sms_export::in_list(sms_export::get_rpl_course_ids()) . " THEN 1 ELSE 0 END"
-        ))
-            ->add_joins($this->get_joins());
+        if (sms_export::is_enabled()) {
+            $filters[] = (new filter(
+                boolean_select::class,
+                'isrpl',
+                new lang_string('unitresult_isrpl', 'report_evidencereporter'),
+                $this->get_entity_name(),
+                "CASE WHEN {$ucc}.courseid " . sms_export::in_list(sms_export::get_rpl_course_ids()) . " THEN 1 ELSE 0 END"
+            ))
+                ->add_joins($this->get_joins());
+        }
 
         return $filters;
     }

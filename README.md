@@ -33,13 +33,30 @@ Default columns: learner ID number, last name, first name, qualification code, u
 name, start date, end date, outcome code, outcome and rated by. Also available: result date, RPL course, and all
 standard user, course and competency columns.
 
-| Outcome | Default code | When |
-|---|---|---|
-| RPL granted | 51 | Rated proficient in an RPL course |
-| Competency achieved | 20 | Rated proficient |
-| Competency not achieved | 30 | Rated not proficient |
-| Withdrawn | 40 | Not rated, and the learner's enrolment in the course (or their account) is suspended |
-| Continuing | 70 | Not rated yet |
+| Outcome | AVETMISS 8 | VET Information Standard (status, reason, assessment type) | When |
+|---|---|---|---|
+| RPL granted | 51 | Concluded, Successful completion, Recognition of prior learning | Rated proficient in an RPL course |
+| Competency achieved | 20 | Concluded, Successful completion, Standard | Rated proficient |
+| Competency not achieved | 30 | Concluded, Unsuccessful completion, Standard | Rated not proficient |
+| Withdrawn | 40 | Concluded, Formal withdrawal (Cancelled, Not applicable if they never started) | Not rated, enrolment or account suspended |
+| Continuing | 70 | Commenced, Not applicable (Registered if they haven't been into the course yet) | Not rated yet |
+
+**Reporting standard** (setting): *AVETMISS 8 outcome codes*, *VET Information Standard* or *My own codes*. It's a
+switch: what the columns contain changes in every report, download and scheduled report, and new reports get the
+columns that suit the standard. With the VET Information Standard, set **VET Information Standard from** to the date
+your state training authority gives you; results dated before it keep their AVETMISS codes for your final AVETMISS
+submission.
+
+**Student activity date** (VET Information Standard): the date the learner entered their status. Concluded: the
+result date (for a withdrawal, when the enrolment was suspended). Cancelled: when it was suspended. Commenced: the
+enrolment's start date. Registered: when they were enrolled. "Commenced" means the unit is rated or the learner has
+been into the course.
+
+Check the status reasons against the VET Information Standard's student status transitions before relying on them for
+submission: they follow its published values, but the RTO's SMS validates the final submission.
+
+Only with the **Australian VET profile** (for the site or any framework): the SMS settings, and the outcome code, RPL
+course and VET Information Standard columns. The other columns are available on any site.
 
 - **Units only:** the rows are each framework's units (as the marking page sees them). Ratings of elements and
   criteria aren't results in an SMS.
@@ -52,8 +69,9 @@ standard user, course and competency columns.
   until then. The SMS usually holds each enrolment's own dates, so use these as a check.
 - **RPL courses:** any course with an assignment using RPL evidence submissions, plus any course whose short name
   contains the text in *RPL courses* (for example "RPL").
-- **Settings** (*Student management system (SMS) export*): the code for each outcome (for an SMS with its own codes,
-  such as C and NYC), the date format (05/03/2027, 2027-03-05, 05032027 or 05-03-2027), and RPL courses.
+- **Settings** (*Student management system (SMS) export*): the reporting standard and transition date, your own
+  codes (with *My own codes*, such as C and NYC), the date format (05/03/2027, 2027-03-05, 05032027 or 05-03-2027), and
+  RPL courses.
 - **Match the SMS's import template** by renaming each column in the report (the pencil beside its heading). The new
   names are used in downloads (CSV, Excel and the rest) and in scheduled reports, so one report can be set up per SMS.
 - Row access is the same as the Competency evidence source.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.45.0 (2026-12-26)
+- **Reporting standard switch** for Unit results for SMS: *AVETMISS 8 outcome codes*, *VET Information Standard* or
+  *My own codes*. Switching changes what the columns contain in every report, download and scheduled report.
+- **VET Information Standard columns**: Student status (Registered, Commenced, Concluded, Cancelled), Student status
+  reason (Successful completion, Unsuccessful completion, Formal withdrawal, Not applicable), Subject assessment type
+  (Standard, Recognition of prior learning) and Student activity date (the date the learner entered that status). With
+  the VET Information Standard, the outcome code column shows the status reason.
+- **Transition date**: with the VET Information Standard, results dated before the date your RTO moves across keep their
+  AVETMISS codes, for the final AVETMISS submission.
+- The SMS settings, and the code and VET Information Standard columns, only show when the Australian VET profile is in
+  use (for the site or any framework). The plain columns (outcome name, dates, rated by) stay available everywhere.
+- Sites that had changed any outcome code move to *My own codes* on upgrade, so their exports don't change.
+
 ## 0.44.0 (2026-12-25)
 - **Validation log** (*Site administration → Reports → Validation log*): record a validation made from a validation
   sample. Add validators (from this site, with their assessor credentials, or from outside, by name, organisation and

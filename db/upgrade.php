@@ -344,5 +344,16 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026122500, 'report', 'evidencereporter');
     }
+    if ($oldversion < 2026122600) {
+        // Reporting standard: sites that changed any outcome code from the AVETMISS default keep their codes.
+        foreach (\report_evidencereporter\local\sms_export::DEFAULT_CODES as $outcome => $code) {
+            $value = get_config('report_evidencereporter', 'smscode_' . $outcome);
+            if ($value !== false && trim((string) $value) !== $code) {
+                set_config('reportingstandard', 'custom', 'report_evidencereporter');
+                break;
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026122600, 'report', 'evidencereporter');
+    }
     return true;
 }

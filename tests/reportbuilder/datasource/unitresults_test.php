@@ -154,6 +154,7 @@ final class unitresults_test extends core_reportbuilder_testcase {
     public function test_dates_rater_and_codes(): void {
         $this->setup_data();
         set_config('smsdateformat', 'ymd', 'report_evidencereporter');
+        set_config('reportingstandard', 'custom', 'report_evidencereporter');
         set_config('smscode_competent', 'C', 'report_evidencereporter');
         set_config('smscode_continuing', 'CE', 'report_evidencereporter');
 
@@ -197,6 +198,82 @@ final class unitresults_test extends core_reportbuilder_testcase {
 
         $this->setUser($learners['rpl']);
         $this->assertEquals([['S001']], array_map('array_values', $this->get_custom_report_content($reportid)));
+    }
+
+    /**
+     * VET Information Standard: status, reason, assessment type; the outcome code column shows the reason.
+     */
+    public function test_vet_information_standard(): void {
+        global $DB;
+        [$learners, $course] = $this->setup_data();
+        set_config('smsrplcourses', 'RPL', 'report_evidencereporter');
+        set_config('reportingstandard', 'vetis', 'report_evidencereporter');
+        sms_export::reset_cache();
+
+        $reportid = $this->create_report(['user:idnumber', 'unitresult:studentstatus', 'unitresult:statusreason',
+            'unitresult:assessmenttype', 'unitresult:outcomecode']);
+        $sorted = function () use ($reportid): array {
+            $content = array_map('array_values', $this->get_custom_report_content($reportid));
+            usort($content, fn($a, $b) => strcmp($a[0], $b[0]));
+            return $content;
+        };
+        $this->assertEquals([
+            ['S000', 'Concluded', 'Successful completion', 'Standard', 'Successful completion'],
+            ['S001', 'Concluded', 'Successful completion', 'Recognition of prior learning', 'Successful completion'],
+            ['S002', 'Concluded', 'Unsuccessful completion', 'Standard', 'Unsuccessful completion'],
+            ['S003', 'Cancelled', 'Not applicable', 'Standard', 'Not applicable'],
+            ['S004', 'Registered', 'Not applicable', 'Standard', 'Not applicable'],
+        ], $sorted());
+
+        // Once they've been into the course: commenced, and a withdrawal concludes it.
+        foreach (['withdrawn', 'continuing'] as $story) {
+            $DB->insert_record('user_lastaccess', (object) ['userid' => $learners[$story]->id, 'courseid' => $course->id,
+                'timeaccess' => time()]);
+        }
+        $content = $sorted();
+        $this->assertEquals(['S003', 'Concluded', 'Formal withdrawal', 'Standard', 'Formal withdrawal'], $content[3]);
+        $this->assertEquals(['S004', 'Commenced', 'Not applicable', 'Standard', 'Not applicable'], $content[4]);
+    }
+
+    /**
+     * Results dated before the transition date keep their AVETMISS codes.
+     */
+    public function test_transition_date(): void {
+        $this->setup_data();
+        set_config('reportingstandard', 'vetis', 'report_evidencereporter');
+        set_config('vetisfrom', date('Y-m-d', time() + 2 * DAYSECS), 'report_evidencereporter');
+
+        $reportid = $this->create_report(['user:idnumber', 'unitresult:outcomecode']);
+        $content = array_map('array_values', $this->get_custom_report_content($reportid));
+        usort($content, fn($a, $b) => strcmp($a[0], $b[0]));
+        $this->assertEquals(['S000', '20'], $content[0]);
+        // Not rated yet: no result date, so the new standard.
+        $this->assertEquals(['S004', 'Not applicable'], $content[4]);
+
+        set_config('vetisfrom', date('Y-m-d', time() - 2 * DAYSECS), 'report_evidencereporter');
+        $content = array_map('array_values', $this->get_custom_report_content($reportid));
+        usort($content, fn($a, $b) => strcmp($a[0], $b[0]));
+        $this->assertEquals(['S000', 'Successful completion'], $content[0]);
+    }
+
+    /**
+     * Without the Australian VET profile, the SMS code columns aren't offered.
+     */
+    public function test_not_vet(): void {
+        $this->setup_data();
+        set_config('profile', 'highered', 'report_evidencereporter');
+        $this->assertFalse(sms_export::is_enabled());
+
+        /** @var core_reportbuilder_generator $rbgen */
+        $rbgen = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder');
+        $report = $rbgen->create_report(['name' => 'HE', 'source' => unitresults::class, 'default' => 1]);
+        $columns = array_map(
+            fn($c) => $c->get('uniqueidentifier'),
+            \core_reportbuilder\local\models\column::get_records(['reportid' => $report->get('id')])
+        );
+        $this->assertContains('unitresult:outcome', $columns);
+        $this->assertNotContains('unitresult:outcomecode', $columns);
+        $this->assertNotContains('unitresult:studentstatus', $columns);
     }
 
     /**

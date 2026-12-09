@@ -28,7 +28,10 @@ use core_competency\evidence;
  * 3. Rated not proficient: Competency not achieved (30).
  * 4. Not rated, and the learner's enrolment in the course (or their account) is suspended: Withdrawn (40).
  * 5. Otherwise: Continuing (70).
- * The codes can be changed in the settings, for an SMS that uses its own.
+ * How the outcome is exported depends on the reporting standard (setting): AVETMISS 8 outcome codes, the VET Information
+ * Standard (a student status, status reason, subject assessment type and student activity date), or the site's own codes.
+ * With the VET Information Standard, an optional transition date keeps results dated before it on AVETMISS codes, for the
+ * final AVETMISS submission.
  *
  * @package    report_evidencereporter
  * @copyright  2026 Daniel Maloney
@@ -46,6 +49,15 @@ class sms_export {
         'withdrawn' => '40',
         'continuing' => '70',
     ];
+
+    /** @var string AVETMISS 8 outcome codes. */
+    public const STANDARD_AVETMISS = 'avetmiss';
+    /** @var string VET Information Standard: student status, status reason, assessment type, activity date. */
+    public const STANDARD_VETIS = 'vetis';
+    /** @var string The site's own codes. */
+    public const STANDARD_CUSTOM = 'custom';
+    /** @var string[] Reporting standards, in menu order. */
+    public const STANDARDS = [self::STANDARD_AVETMISS, self::STANDARD_VETIS, self::STANDARD_CUSTOM];
 
     /** @var string[] Date format settings => strftime format. */
     public const DATEFORMATS = [
@@ -225,17 +237,205 @@ class sms_export {
     }
 
     /**
-     * The code to export for an outcome: the setting, or the AVETMISS default.
+     * Whether SMS export applies: the Australian VET profile is the site's, or set for any framework.
      *
-     * @param string $outcome
+     * @return bool
+     */
+    public static function is_enabled(): bool {
+        if (terms::get_site_profile() === terms::AU_VET) {
+            return true;
+        }
+        return in_array(terms::AU_VET, terms::get_framework_profiles(), true);
+    }
+
+    /**
+     * The reporting standard set for the site.
+     *
      * @return string
      */
-    public static function code(string $outcome): string {
+    public static function get_standard(): string {
+        $standard = (string) get_config('report_evidencereporter', 'reportingstandard');
+        return in_array($standard, self::STANDARDS, true) ? $standard : self::STANDARD_AVETMISS;
+    }
+
+    /**
+     * The VET Information Standard transition date (start of that day), or 0 for none.
+     *
+     * @return int
+     */
+    public static function get_transition_time(): int {
+        $value = trim((string) get_config('report_evidencereporter', 'vetisfrom'));
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return 0;
+        }
+        return make_timestamp((int) $m[1], (int) $m[2], (int) $m[3], 0, 0, 0);
+    }
+
+    /**
+     * The standard to export a result dated $time under: the site's, except that with the VET Information Standard and a
+     * transition date, results dated before it stay on AVETMISS.
+     *
+     * @param int $time The result's date (0 when not rated yet)
+     * @return string
+     */
+    public static function standard_for(int $time): string {
+        $standard = self::get_standard();
+        if ($standard === self::STANDARD_VETIS && $time > 0 && $time < self::get_transition_time()) {
+            return self::STANDARD_AVETMISS;
+        }
+        return $standard;
+    }
+
+    /**
+     * The code to export for an outcome under a standard: AVETMISS's outcome identifier, the VET Information Standard's
+     * student status reason, or the site's own code.
+     *
+     * @param string $outcome
+     * @param string|null $standard Null for the site's
+     * @param bool $commenced For the VET Information Standard: whether the learner had commenced
+     * @return string
+     */
+    public static function code(string $outcome, ?string $standard = null, bool $commenced = true): string {
         if (!isset(self::DEFAULT_CODES[$outcome])) {
             return '';
         }
-        $value = get_config('report_evidencereporter', 'smscode_' . $outcome);
-        return ($value === false || $value === null) ? self::DEFAULT_CODES[$outcome] : trim((string) $value);
+        $standard ??= self::get_standard();
+        if ($standard === self::STANDARD_VETIS) {
+            return self::vetis_reason($outcome, $commenced);
+        }
+        if ($standard === self::STANDARD_CUSTOM) {
+            $value = get_config('report_evidencereporter', 'smscode_' . $outcome);
+            return ($value === false || $value === null) ? self::DEFAULT_CODES[$outcome] : trim((string) $value);
+        }
+        return self::DEFAULT_CODES[$outcome];
+    }
+
+    /**
+     * VET Information Standard student status for a subject (unit) enrolment.
+     *
+     * Rated, or withdrawn after commencing: Concluded. Withdrawn before commencing: Cancelled. Not rated: Commenced once
+     * the learner has started, otherwise Registered.
+     *
+     * @param string $outcome
+     * @param bool $commenced
+     * @return string
+     */
+    public static function vetis_status(string $outcome, bool $commenced): string {
+        switch ($outcome) {
+            case 'rpl':
+            case 'competent':
+            case 'notyet':
+                $status = 'concluded';
+                break;
+            case 'withdrawn':
+                $status = $commenced ? 'concluded' : 'cancelled';
+                break;
+            case 'continuing':
+                $status = $commenced ? 'commenced' : 'registered';
+                break;
+            default:
+                return '';
+        }
+        return get_string('vetisstatus_' . $status, 'report_evidencereporter');
+    }
+
+    /**
+     * VET Information Standard student status reason for a subject (unit) enrolment.
+     *
+     * @param string $outcome
+     * @param bool $commenced
+     * @return string
+     */
+    public static function vetis_reason(string $outcome, bool $commenced): string {
+        $map = [
+            'rpl' => 'successful',
+            'competent' => 'successful',
+            'notyet' => 'unsuccessful',
+            'withdrawn' => $commenced ? 'formalwithdrawal' : 'notapplicable',
+            'continuing' => 'notapplicable',
+        ];
+        return isset($map[$outcome]) ? get_string('vetisreason_' . $map[$outcome], 'report_evidencereporter') : '';
+    }
+
+    /**
+     * VET Information Standard subject assessment type: Recognition of prior learning in an RPL course, else Standard.
+     *
+     * @param bool $isrpl
+     * @return string
+     */
+    public static function vetis_assessment_type(bool $isrpl): string {
+        return get_string($isrpl ? 'vetisassessment_rpl' : 'vetisassessment_standard', 'report_evidencereporter');
+    }
+
+    /**
+     * The student activity date: when the learner entered their current status. Concluded: the result date (or, for a
+     * withdrawal, when the enrolment was suspended). Cancelled: when it was suspended. Commenced: the enrolment's start.
+     * Registered: when they were enrolled.
+     *
+     * @param stdClass $row outcome, commenced, rated, enrolstart, enrolcreated, suspended
+     * @return int
+     */
+    public static function activity_time(stdClass $row): int {
+        switch ((string) ($row->outcome ?? '')) {
+            case 'rpl':
+            case 'competent':
+            case 'notyet':
+                return (int) $row->rated;
+            case 'withdrawn':
+                return (int) $row->suspended;
+            case 'continuing':
+                return !empty($row->commenced) ? (int) $row->enrolstart : (int) $row->enrolcreated;
+        }
+        return 0;
+    }
+
+    /**
+     * SQL that is 1 once the learner has started the unit in the course: it's rated, or they've been into the course.
+     *
+     * @param string $ucc Alias of competency_usercompcourse
+     * @return string
+     */
+    public static function commenced_sql(string $ucc): string {
+        return "CASE WHEN {$ucc}.grade IS NOT NULL OR EXISTS (SELECT 1 FROM {user_lastaccess} cla
+                                                               WHERE cla.userid = {$ucc}.userid
+                                                                 AND cla.courseid = {$ucc}.courseid)
+                     THEN 1 ELSE 0 END";
+    }
+
+    /**
+     * SQL for the learner's enrolment in the course: its start (or when it was made, if it has no start date), when it
+     * was made, or when it was suspended.
+     *
+     * @param string $ucc Alias of competency_usercompcourse
+     * @param string $what 'start', 'created' or 'suspended'
+     * @return string
+     */
+    public static function enrolment_time_sql(string $ucc, string $what): string {
+        $from = "FROM {user_enrolments} tue JOIN {enrol} te ON te.id = tue.enrolid
+                WHERE tue.userid = {$ucc}.userid AND te.courseid = {$ucc}.courseid";
+        switch ($what) {
+            case 'start':
+                return "(SELECT MIN(CASE WHEN tue.timestart > 0 THEN tue.timestart ELSE tue.timecreated END) {$from})";
+            case 'created':
+                return "(SELECT MIN(tue.timecreated) {$from})";
+            default:
+                $suspended = ENROL_USER_SUSPENDED;
+                return "COALESCE((SELECT MAX(tue.timemodified) {$from} AND tue.status = {$suspended}),
+                                 (SELECT su.timemodified FROM {user} su WHERE su.id = {$ucc}.userid AND su.suspended = 1))";
+        }
+    }
+
+    /**
+     * Reporting standards, for the setting.
+     *
+     * @return string[]
+     */
+    public static function get_standard_options(): array {
+        $options = [];
+        foreach (self::STANDARDS as $standard) {
+            $options[$standard] = get_string('reportingstandard_' . $standard, 'report_evidencereporter');
+        }
+        return $options;
     }
 
     /**
