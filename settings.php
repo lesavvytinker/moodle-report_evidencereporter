@@ -195,6 +195,12 @@ if ($hassiteconfig && $settings) {
         get_string('settings_packassessorguides_desc', 'report_evidencereporter'),
         1
     ));
+    $settings->add(new admin_setting_configcheckbox(
+        'report_evidencereporter/packpreusereviews',
+        get_string('settings_packpreusereviews', 'report_evidencereporter'),
+        get_string('settings_packpreusereviews_desc', 'report_evidencereporter'),
+        1
+    ));
     // Validation schedule: years between validations by risk (the Standards allow at most five).
     $settings->add(new admin_setting_heading(
         'report_evidencereporter/scheduleheading',

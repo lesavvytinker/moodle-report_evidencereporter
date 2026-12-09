@@ -248,6 +248,22 @@ class evidence_pack {
                     );
                 }
             }
+            // The tool's latest pre-use review, signed off.
+            if (get_config('report_evidencereporter', 'packpreusereviews') !== '0') {
+                $review = validation::latest_preuse((int) $cm->id);
+                if ($review) {
+                    try {
+                        $this->add_content($folder . '/' . $this->safe_name(
+                            get_string('vreport_packfile', 'report_evidencereporter')
+                        ) . '.pdf', (new validation_report($review))->build_pdf());
+                    } catch (\Throwable $e) {
+                        debugging(
+                            'Evidence Reporter: the pre-use review report could not be built: ' . $e->getMessage(),
+                            DEBUG_DEVELOPER
+                        );
+                    }
+                }
+            }
             foreach ($rows as $row) {
                 $attempt = $this->redact_attempt(attempts::format($row, $this->viewfullnames));
                 $attemptfolder = $folder . '/' . get_string(

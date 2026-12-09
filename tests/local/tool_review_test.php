@@ -145,6 +145,14 @@ final class tool_review_test extends \advanced_testcase {
         $this->assertSame($id, (int) validation::latest_preuse((int) $d->taska->cmid)->id);
         $this->assertNull(validation::latest_preuse((int) $d->taskb->cmid));
 
+        // The report shows each check with the tool facts kept, and the answer.
+        $html = (new validation_report($v))->build_html();
+        $this->assertStringContainsString(s(get_string('preusecheck_validity', 'report_evidencereporter')), $html);
+        $this->assertStringContainsString('1.3 Criterion 3', $html);
+        $this->assertStringContainsString(s('Criterion 3 is not assessed anywhere in the course.'), $html);
+        $this->assertStringContainsString($v->contenthash, $html);
+        $this->assertStringContainsString('Pre-use review report', (new validation_report($v))->get_filename());
+
         // Locked.
         try {
             validation::set_check($id, 'validity', 'yes', '');

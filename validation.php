@@ -185,6 +185,12 @@ $PAGE->set_url($url);
 $PAGE->navbar->add(format_string($validation->name), $url);
 $final = validation::is_final($validation);
 
+// The report, as a PDF.
+if ($action === 'report') {
+    $report = new \report_evidencereporter\local\validation_report($validation, optional_param('redact', 0, PARAM_BOOL));
+    send_file($report->build_pdf(), $report->get_filename(), 0, 0, true, true, 'application/pdf');
+}
+
 // Simple actions (with sesskey).
 if (in_array($action, ['removevalidator', 'removefinding', 'finalise', 'delete', 'closeaction'], true)) {
     require_sesskey();
@@ -389,6 +395,20 @@ if ($sample) {
         $str('validationviewsample')
     );
 }
+
+echo html_writer::div(
+    html_writer::link(
+        new moodle_url($url, ['action' => 'report']),
+        $str('vreportdownload'),
+        ['class' => 'btn btn-secondary btn-sm me-2']
+    )
+        . ($preuse ? '' : html_writer::link(
+            new moodle_url($url, ['action' => 'report', 'redact' => 1]),
+            $str('vreportdownloadredacted'),
+            ['class' => 'btn btn-outline-secondary btn-sm']
+        )),
+    'my-2'
+);
 
 // Independence and what's missing.
 if ($warnings = validation::independence_warnings($validation)) {

@@ -221,8 +221,19 @@ one row per unit delivered in its courses (subcategories included).
 The data comes first so the rating rests on it. Rows are ordered worst first. Download the schedule in any format
 (CSV, Excel, ODS, PDF and so on) to file it or send it on.
 
-Needs `report/evidencereporter:validate` (managers by default) at site level. Still to come: the validation report
-PDF.
+### Validation report
+
+*Download report (PDF)* on a validation or pre-use review gives one document with the whole record: what was
+validated (the sample and its draw code, or the tool and version reviewed), the validators (credentials, involvement,
+declarations), any independence warnings, each sampled judgement or each check with the tool facts as kept, the
+summary, findings and actions (with what was done), and the sign-off with the full fingerprint and whether it still
+matches. A draft is marked as not signed off. For validations after assessment, *Download with learner names hidden*
+shows sampled learners as Learner 1, 2 and so on.
+
+Evidence packs add each assessment's latest signed-off pre-use review to its folder (*Pre-use reviews in evidence
+packs*, on by default). Validations after assessment aren't put in learners' packs, as they name other learners.
+
+Needs `report/evidencereporter:validate` (managers by default) at site level.
 
 ## Settings
 

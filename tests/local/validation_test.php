@@ -139,6 +139,23 @@ final class validation_test extends \advanced_testcase {
         $this->assertSame('closed', $DB->get_field(validation::FINDINGS, 'status', ['id' => $findingid]));
         $this->assertTrue(validation::verify(validation::get($id)));
 
+        // The report: everything in the record, with the fingerprint; learners' names hidden when asked.
+        $item = $DB->get_record(sampling::ITEMS, ['id' => $itemids[0]]);
+        $learnername = fullname(\core_user::get_user($item->userid));
+        $report = new validation_report(validation::get($id));
+        $html = $report->build_html();
+        foreach (
+            ['Iris Independent', 'PC 1.2 not evidenced in the case study.', 'Add a benchmark answer',
+                'Benchmark added to v1.1', 'Two judgements reviewed.', validation::get($id)->contenthash, $learnername] as $text
+        ) {
+            $this->assertStringContainsString(s($text), $html);
+        }
+        $this->assertStringNotContainsString(get_string('vreportdraft', 'report_evidencereporter'), $html);
+        $this->assertStringStartsWith('%PDF', $report->build_pdf());
+        $redacted = (new validation_report(validation::get($id), true))->build_html();
+        $this->assertStringNotContainsString(s($learnername), $redacted);
+        $this->assertStringContainsString(get_string('vreportlearner', 'report_evidencereporter', 1), $redacted);
+
         // A change made behind its back shows.
         $DB->set_field(validation::JUDGEMENTS, 'judgement', 'agree', ['validationid' => $id, 'sitemid' => $itemids[1]]);
         $this->assertFalse(validation::verify(validation::get($id)));

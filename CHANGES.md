@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.51.0 (2027-01-01)
+- **Validation report (PDF)**: *Download report (PDF)* on any validation or pre-use review in the validation log. One
+  document with what was validated (sample and draw code, or the tool and version reviewed), the validators with their
+  credentials, involvement and declarations, independence warnings, each sampled judgement or each check with the tool
+  facts as kept, the summary, findings and actions (with closure notes), and the sign-off with the full SHA-256
+  fingerprint and whether it still matches. Drafts are marked as not signed off. Generous space between sections.
+- *Download with learner names hidden* for validations after assessment: sampled learners show as Learner 1, 2...
+- **Evidence packs** include each assessment's latest signed-off pre-use review report in its folder (setting
+  *Pre-use reviews in evidence packs*, on by default). Validations after assessment aren't added to learners' packs:
+  they name other learners.
+
 ## 0.50.0 (2026-12-31)
 - **Validation schedule** (*Site administration → Reports → Validation schedule*): every unit delivered in a
   qualification category, with the data that bears on its validation risk shown first: when it was last validated
