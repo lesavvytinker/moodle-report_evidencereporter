@@ -1,0 +1,392 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Validation log: record a validation made from a validation sample (validators, their judgement of each sampled
+ * judgement, findings and actions), then finalise it so it's locked and fingerprinted.
+ *
+ * @package    report_evidencereporter
+ * @copyright  2026 Daniel Maloney
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+require(__DIR__ . '/../../config.php');
+require_once($CFG->libdir . '/adminlib.php');
+
+use report_evidencereporter\local\dates;
+use report_evidencereporter\local\sampling;
+use report_evidencereporter\local\scope;
+use report_evidencereporter\local\terms;
+use report_evidencereporter\local\validation;
+
+$id = optional_param('id', 0, PARAM_INT);
+$action = optional_param('action', '', PARAM_ALPHA);
+
+admin_externalpage_setup('report_evidencereporter_validation');
+$context = context_system::instance();
+require_capability(validation::CAPABILITY, $context);
+$listurl = new moodle_url('/report/evidencereporter/validation.php');
+
+if (!\core_competency\api::is_enabled()) {
+    throw new moodle_exception('competenciesarenotenabled', 'core_competency');
+}
+$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$userlink = function (int $userid): string {
+    $user = $userid ? core_user::get_user($userid) : null;
+    return $user ? fullname($user) : '-';
+};
+
+// The list of validations, and a form to start one.
+if (!$id) {
+    $samples = [];
+    foreach (sampling::get_samples() as $sample) {
+        $samples[$sample->id] = format_string($sample->name) . ' (' . dates::date((int) $sample->timecreated) . ')';
+    }
+    $form = $samples ? new \report_evidencereporter\form\validation_create_form($listurl, ['samples' => $samples]) : null;
+    if ($form && ($data = $form->get_data())) {
+        $newid = validation::create(trim($data->name), (int) $data->sampleid);
+        redirect(
+            new moodle_url($listurl, ['id' => $newid]),
+            $str('validationstarted'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading($str('validationlog'));
+    echo html_writer::tag('p', $str('validationintro'));
+    $validations = validation::get_all();
+    if ($validations) {
+        $table = new html_table();
+        $table->head = [$str('validationname'), $str('validationsample'), $str('validationstatus'),
+            $str('validationstartedon'), $str('validationfinalisedon')];
+        foreach ($validations as $v) {
+            $table->data[] = [
+                html_writer::link(new moodle_url($listurl, ['id' => $v->id]), format_string($v->name)),
+                format_string((string) $v->samplename),
+                validation::is_final($v)
+                    ? html_writer::span($str('validationstatus_final'), 'badge bg-success')
+                    : html_writer::span($str('validationstatus_draft'), 'badge bg-secondary'),
+                dates::date((int) $v->timecreated),
+                $v->timefinalised ? dates::date((int) $v->timefinalised) : '-',
+            ];
+        }
+        echo html_writer::table($table);
+    }
+    echo $OUTPUT->heading($str('validationnew'), 3);
+    if ($form) {
+        $form->display();
+    } else {
+        echo $OUTPUT->notification(
+            $str('validationnosamples', (new moodle_url('/report/evidencereporter/sampling.php'))->out()),
+            \core\output\notification::NOTIFY_INFO
+        );
+    }
+    echo $OUTPUT->footer();
+    die;
+}
+
+// One validation.
+$validation = validation::get($id);
+$url = new moodle_url($listurl, ['id' => $id]);
+$PAGE->set_url($url);
+$PAGE->navbar->add(format_string($validation->name), $url);
+$final = validation::is_final($validation);
+
+// Simple actions (with sesskey).
+if (in_array($action, ['removevalidator', 'removefinding', 'finalise', 'delete', 'closeaction'], true)) {
+    require_sesskey();
+    if ($action === 'removevalidator') {
+        validation::remove_validator($id, required_param('validatorid', PARAM_INT));
+        redirect($url);
+    }
+    if ($action === 'removefinding') {
+        validation::remove_finding($id, required_param('findingid', PARAM_INT));
+        redirect($url);
+    }
+    if ($action === 'closeaction') {
+        $findingid = required_param('findingid', PARAM_INT);
+        $DB->get_record(validation::FINDINGS, ['id' => $findingid, 'validationid' => $id], 'id', MUST_EXIST);
+        validation::close_action($findingid, optional_param('closednote', '', PARAM_TEXT));
+        redirect($url, $str('validationactionclosed'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    if ($action === 'finalise' && optional_param('confirm', 0, PARAM_BOOL)) {
+        $missing = validation::finalise($id);
+        redirect(
+            $url,
+            $missing ? implode(' ', $missing) : $str('validationfinalised'),
+            null,
+            $missing ? \core\output\notification::NOTIFY_ERROR : \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+    if ($action === 'delete' && optional_param('confirm', 0, PARAM_BOOL)) {
+        validation::delete($id);
+        redirect($listurl, $str('validationdeleted'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+}
+
+// The sample's judgements, with labels for the form.
+$items = validation::get_items($validation);
+$judgements = validation::get_judgements($id);
+$units = [];
+$labels = [];
+foreach ($items as $n => $item) {
+    $learner = core_user::get_user($item->userid);
+    $units[$item->competencyid] ??= $DB->get_record('competency', ['id' => $item->competencyid], 'id, shortname, idnumber');
+    $unit = $units[$item->competencyid] ? scope::unit_label($units[$item->competencyid]) : '';
+    $summary = new moodle_url('/report/evidencereporter/print.php', ['userid' => $item->userid,
+        'scope' => scope::UNIT, 'competencyid' => $item->competencyid, 'courseid' => $item->courseid]);
+    $details = implode(' · ', array_filter([
+        terms::get('assessor') . ': ' . $userlink((int) $item->assessorid),
+        $str('sampleresult') . ': ' . s($item->result),
+        $item->judged ? $str('samplejudged') . ': ' . dates::date((int) $item->judged) : '',
+        html_writer::link($summary, $str('validationopenevidence'), ['target' => '_blank']),
+    ]));
+    $labels[(int) $item->id] = [
+        'title' => '#' . ($n + 1) . ' ' . ($learner ? fullname($learner) : '') . ' — ' . $unit . ' — '
+            . format_string((string) $DB->get_field('course', 'shortname', ['id' => $item->courseid])),
+        'details' => $details,
+    ];
+}
+
+// Forms (draft only).
+$validatorform = $judgeform = $findingform = null;
+if (!$final) {
+    $validatorform = new \report_evidencereporter\form\validation_validator_form($url);
+    $validatorform->set_data(['id' => $id]);
+    if ($action === 'addvalidator' && ($data = $validatorform->get_data())) {
+        validation::add_validator($id, $data);
+        redirect($url, $str('validatoradded'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+
+    $judgeform = new \report_evidencereporter\form\validation_judgements_form($url, ['items' => $labels]);
+    $defaults = ['id' => $id, 'summary' => $validation->summary, 'judgement' => [], 'notes' => []];
+    foreach ($judgements as $itemid => $j) {
+        $defaults['judgement'][$itemid] = $j->judgement;
+        $defaults['notes'][$itemid] = $j->notes;
+    }
+    $judgeform->set_data($defaults);
+    if ($action === 'judge' && ($data = $judgeform->get_data())) {
+        foreach (array_keys($labels) as $itemid) {
+            validation::set_judgement(
+                $id,
+                $itemid,
+                (string) ($data->judgement[$itemid] ?? ''),
+                trim((string) ($data->notes[$itemid] ?? ''))
+            );
+        }
+        validation::set_summary($id, trim((string) $data->summary));
+        redirect($url, $str('validationsaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+
+    $findingform = new \report_evidencereporter\form\validation_finding_form($url);
+    $findingform->set_data(['id' => $id]);
+    if ($action === 'addfinding' && ($data = $findingform->get_data())) {
+        validation::add_finding($id, (object) [
+            'type' => $data->type,
+            'finding' => $data->finding,
+            'action' => $data->type === 'improvement' ? $data->actiontext : '',
+            'ownerid' => $data->type === 'improvement' ? (int) $data->ownerid : 0,
+            'duedate' => $data->type === 'improvement' ? (int) $data->duedate : 0,
+        ]);
+        redirect($url, $str('validationfindingadded'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(format_string($validation->name));
+
+// Confirmations.
+if ($action === 'finalise' && !$final && !optional_param('confirm', 0, PARAM_BOOL)) {
+    echo $OUTPUT->confirm(
+        $str('validationfinaliseconfirm'),
+        new moodle_url($url, ['action' => 'finalise', 'confirm' => 1, 'sesskey' => sesskey()]),
+        $url
+    );
+    echo $OUTPUT->footer();
+    die;
+}
+if ($action === 'delete' && !$final && !optional_param('confirm', 0, PARAM_BOOL)) {
+    echo $OUTPUT->confirm(
+        $str('validationdeleteconfirm'),
+        new moodle_url($url, ['action' => 'delete', 'confirm' => 1, 'sesskey' => sesskey()]),
+        $url
+    );
+    echo $OUTPUT->footer();
+    die;
+}
+
+// The record.
+$sample = $DB->get_record(sampling::TABLE, ['id' => $validation->sampleid]);
+$record = [
+    $str('validationstatus') => $final ? $str('validationstatus_final') : $str('validationstatus_draft'),
+    $str('validationsample') => $sample ? format_string($sample->name) . ' — ' . $str(
+        'sampledrawcode',
+        ['code' => $sample->seed, 'check' => substr($sample->populationhash, 0, 8)]
+    ) : '-',
+    $str('validationstartedby') => $userlink((int) $validation->createdby) . ', ' . dates::datetime((int) $validation->timecreated),
+];
+if ($final) {
+    $record[$str('validationfinalisedby')] = $userlink((int) $validation->finalisedby) . ', '
+        . dates::datetime((int) $validation->timefinalised);
+    $verified = validation::verify($validation);
+    $record[$str('validationfingerprint')] = substr($validation->contenthash, 0, 16) . ' — '
+        . ($verified ? $str('validationfingerprintok') : $str('validationfingerprintchanged'));
+}
+$dl = '';
+foreach ($record as $label => $value) {
+    $dl .= html_writer::tag('dt', s($label), ['class' => 'col-sm-3']) . html_writer::tag('dd', s($value), ['class' => 'col-sm-9']);
+}
+echo html_writer::tag('dl', $dl, ['class' => 'row']);
+if ($sample) {
+    echo html_writer::link(
+        new moodle_url('/report/evidencereporter/sampling.php', ['id' => $sample->id]),
+        $str('validationviewsample')
+    );
+}
+
+// Independence and what's missing.
+if ($warnings = validation::independence_warnings($validation)) {
+    echo $OUTPUT->notification(html_writer::alist(array_map('s', $warnings)), \core\output\notification::NOTIFY_WARNING);
+}
+
+// Validators.
+echo $OUTPUT->heading($str('validators'), 3);
+$validators = validation::get_validators($id);
+if ($validators) {
+    $table = new html_table();
+    $table->head = [$str('validatorname'), $str('validatororganisation'), $str('validatorcredentials'),
+        $str('validatorroles'), $str('validatordeclaration'), ''];
+    foreach ($validators as $v) {
+        $roles = array_filter([
+            $v->designed ? $str('validatordesignedshort') : '',
+            $v->delivered ? $str('validatordeliveredshort') : '',
+            $v->independent ? $str('validatorindependentshort') : '',
+        ]);
+        $table->data[] = [
+            s($v->name) . ($v->userid ? '' : ' ' . html_writer::span($str('validatorexternalshort'), 'badge bg-info')),
+            s($v->organisation),
+            s($v->credentials),
+            implode(', ', $roles),
+            $v->declared ? $str('validatordeclaredon', dates::date((int) $v->timedeclared)) : $str('validatornotdeclared'),
+            $final ? '' : html_writer::link(new moodle_url($url, ['action' => 'removevalidator', 'validatorid' => $v->id,
+                'sesskey' => sesskey()]), get_string('remove')),
+        ];
+    }
+    echo html_writer::table($table);
+}
+if ($validatorform) {
+    $validatorform->display();
+}
+
+// Judgements.
+echo $OUTPUT->heading($str('validationjudgements'), 3);
+if ($judgeform) {
+    $judgeform->display();
+} else {
+    $table = new html_table();
+    $table->head = ['#', $str('validationsampledjudgement'), $str('validationjudgement'), $str('validationnotes')];
+    $n = 0;
+    foreach ($labels as $itemid => $label) {
+        $j = $judgements[$itemid] ?? null;
+        $table->data[] = [++$n, s($label['title']) . html_writer::div($label['details'], 'small'),
+            $j && $j->judgement !== '' ? $str('validationjudgement_' . $j->judgement) : '-', $j ? s($j->notes) : ''];
+    }
+    echo html_writer::table($table);
+    if (trim((string) $validation->summary) !== '') {
+        echo $OUTPUT->heading($str('validationsummary'), 4);
+        echo html_writer::tag('p', nl2br(s($validation->summary)));
+    }
+}
+
+// Findings and actions.
+echo $OUTPUT->heading($str('validationfindings'), 3);
+$findings = validation::get_findings($id);
+if ($findings) {
+    $table = new html_table();
+    $table->head = [$str('validationfindingtype'), $str('validationfinding'), $str('validationaction'),
+        $str('validationactionowner'), $str('validationactiondue'), $str('validationactionstatus'), ''];
+    foreach ($findings as $f) {
+        $status = '';
+        $links = '';
+        if ($f->type === 'improvement') {
+            $status = $f->status === 'closed'
+                ? html_writer::span($str('validationactionstatus_closed'), 'badge bg-success') . html_writer::div(
+                    s($f->closednote) . ' — ' . $userlink((int) $f->closedby) . ', ' . dates::date((int) $f->timeclosed),
+                    'small text-muted'
+                )
+                : html_writer::span($str('validationactionstatus_open'), 'badge bg-warning text-dark');
+            if ($f->status !== 'closed') {
+                $links .= html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false),
+                    'class' => 'd-flex gap-1']) .
+                    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
+                    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'closeaction']) .
+                    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'findingid', 'value' => $f->id]) .
+                    html_writer::empty_tag('input', ['type' => 'text', 'name' => 'closednote',
+                        'class' => 'form-control form-control-sm', 'placeholder' => $str('validationactiondone'),
+                        'aria-label' => $str('validationactiondone')]) .
+                    html_writer::empty_tag('input', ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-success',
+                        'value' => $str('validationactionclose')]) .
+                    html_writer::end_tag('form');
+            }
+        }
+        if (!$final) {
+            $links .= html_writer::link(new moodle_url($url, ['action' => 'removefinding', 'findingid' => $f->id,
+                'sesskey' => sesskey()]), get_string('remove'));
+        }
+        $table->data[] = [
+            $str('validationfinding_' . $f->type),
+            nl2br(s($f->finding)),
+            nl2br(s($f->action)),
+            $f->ownerid ? $userlink((int) $f->ownerid) : '',
+            $f->duedate ? dates::date((int) $f->duedate) : '',
+            $status,
+            $links,
+        ];
+    }
+    echo html_writer::table($table);
+}
+if ($findingform) {
+    $findingform->display();
+}
+
+// Finalise.
+if (!$final) {
+    echo $OUTPUT->heading($str('validationfinalise'), 3);
+    $missing = validation::missing($validation);
+    if ($missing) {
+        echo $OUTPUT->notification(
+            $str('validationstillneeded') . html_writer::alist(array_map('s', $missing)),
+            \core\output\notification::NOTIFY_INFO
+        );
+    } else {
+        echo html_writer::tag('p', $str('validationfinaliseintro'));
+        echo $OUTPUT->single_button(
+            new moodle_url($url, ['action' => 'finalise', 'sesskey' => sesskey()]),
+            $str('validationfinalise'),
+            'get',
+            ['type' => \single_button::BUTTON_PRIMARY]
+        );
+    }
+    echo html_writer::div($OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'delete', 'sesskey' => sesskey()]),
+        $str('validationdelete'),
+        'get'
+    ), 'mt-3');
+}
+echo html_writer::div(html_writer::link($listurl, $str('validationbacktolist')), 'mt-3');
+echo $OUTPUT->footer();

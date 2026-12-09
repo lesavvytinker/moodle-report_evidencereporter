@@ -1,0 +1,571 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace report_evidencereporter\local;
+
+use stdClass;
+
+/**
+ * Validation log: a record of one validation, made from a validation sample. Who validated (with credentials and an
+ * independence declaration), their judgement of each sampled judgement, findings and the actions agreed, then sign-off.
+ * Once finalised the record is locked and fingerprinted (SHA-256 of its content), so later changes would show.
+ *
+ * @package    report_evidencereporter
+ * @copyright  2026 Daniel Maloney
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class validation {
+    /** @var string Validations. */
+    public const TABLE = 'report_evidencereporter_val';
+    /** @var string Validators on a validation. */
+    public const VALIDATORS = 'report_evidencereporter_valr';
+    /** @var string The validators' judgement of each sampled judgement. */
+    public const JUDGEMENTS = 'report_evidencereporter_valj';
+    /** @var string Findings, with the action agreed for each. */
+    public const FINDINGS = 'report_evidencereporter_valf';
+
+    /** @var string Capability to see and run validations. */
+    public const CAPABILITY = 'report/evidencereporter:validate';
+
+    /** @var string Draft status. */
+    public const DRAFT = 'draft';
+    /** @var string Finalised (locked) status. */
+    public const FINAL = 'final';
+
+    /** @var string[] Validator judgements of a sampled judgement. */
+    public const JUDGEMENT_OPTIONS = ['agree', 'agreenotes', 'disagree'];
+
+    /** @var string[] Kinds of finding. */
+    public const FINDING_TYPES = ['strength', 'improvement'];
+
+    /**
+     * Start a validation from a sample.
+     *
+     * @param string $name
+     * @param int $sampleid
+     * @return int The validation's ID
+     */
+    public static function create(string $name, int $sampleid): int {
+        global $DB, $USER;
+        $DB->get_record(sampling::TABLE, ['id' => $sampleid], 'id', MUST_EXIST);
+        $now = time();
+        return (int) $DB->insert_record(self::TABLE, (object) [
+            'name' => $name,
+            'type' => 'post',
+            'sampleid' => $sampleid,
+            'status' => self::DRAFT,
+            'summary' => '',
+            'createdby' => (int) $USER->id,
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'finalisedby' => 0,
+            'timefinalised' => 0,
+            'contenthash' => '',
+        ]);
+    }
+
+    /**
+     * A validation.
+     *
+     * @param int $id
+     * @return stdClass
+     */
+    public static function get(int $id): stdClass {
+        global $DB;
+        return $DB->get_record(self::TABLE, ['id' => $id], '*', MUST_EXIST);
+    }
+
+    /**
+     * All validations, newest first, with their sample's name.
+     *
+     * @return stdClass[]
+     */
+    public static function get_all(): array {
+        global $DB;
+        return array_values($DB->get_records_sql(
+            "SELECT v.*, s.name AS samplename
+               FROM {" . self::TABLE . "} v
+          LEFT JOIN {" . sampling::TABLE . "} s ON s.id = v.sampleid
+           ORDER BY v.timecreated DESC, v.id DESC"
+        ));
+    }
+
+    /**
+     * Whether a validation is finalised (and so can't be changed).
+     *
+     * @param stdClass|int $validation
+     * @return bool
+     */
+    public static function is_final($validation): bool {
+        $validation = is_object($validation) ? $validation : self::get((int) $validation);
+        return $validation->status === self::FINAL;
+    }
+
+    /**
+     * Throw if a validation is finalised.
+     *
+     * @param int $validationid
+     */
+    private static function require_draft(int $validationid): void {
+        if (self::is_final($validationid)) {
+            throw new \moodle_exception('validationlocked', 'report_evidencereporter');
+        }
+    }
+
+    /**
+     * Mark a validation as changed.
+     *
+     * @param int $validationid
+     */
+    private static function touch(int $validationid): void {
+        global $DB;
+        $DB->set_field(self::TABLE, 'timemodified', time(), ['id' => $validationid]);
+    }
+
+    /**
+     * Save the overall summary.
+     *
+     * @param int $validationid
+     * @param string $summary
+     */
+    public static function set_summary(int $validationid, string $summary): void {
+        global $DB;
+        self::require_draft($validationid);
+        $DB->set_field(self::TABLE, 'summary', $summary, ['id' => $validationid]);
+        self::touch($validationid);
+    }
+
+    /**
+     * Add a validator: a Moodle user (credentials read from their profile when not given) or someone from outside,
+     * by name and organisation.
+     *
+     * @param int $validationid
+     * @param stdClass $data userid (0 for external), name, organisation, credentials, designed, delivered, independent,
+     *     declared
+     * @return int
+     */
+    public static function add_validator(int $validationid, stdClass $data): int {
+        global $DB;
+        self::require_draft($validationid);
+        $userid = (int) ($data->userid ?? 0);
+        $name = trim((string) ($data->name ?? ''));
+        $credentials = trim((string) ($data->credentials ?? ''));
+        if ($userid) {
+            $user = \core_user::get_user($userid, '*', MUST_EXIST);
+            $name = fullname($user);
+            if ($credentials === '') {
+                $credentials = credentials::plain($userid, time());
+            }
+        }
+        if ($name === '') {
+            throw new \coding_exception('A validator needs a user or a name');
+        }
+        $declared = !empty($data->declared);
+        $id = (int) $DB->insert_record(self::VALIDATORS, (object) [
+            'validationid' => $validationid,
+            'userid' => $userid,
+            'name' => $name,
+            'organisation' => trim((string) ($data->organisation ?? '')),
+            'credentials' => $credentials,
+            'designed' => empty($data->designed) ? 0 : 1,
+            'delivered' => empty($data->delivered) ? 0 : 1,
+            'independent' => empty($data->independent) ? 0 : 1,
+            'declared' => $declared ? 1 : 0,
+            'timedeclared' => $declared ? time() : 0,
+            'timecreated' => time(),
+        ]);
+        self::touch($validationid);
+        return $id;
+    }
+
+    /**
+     * Remove a validator (draft only).
+     *
+     * @param int $validationid
+     * @param int $validatorid
+     */
+    public static function remove_validator(int $validationid, int $validatorid): void {
+        global $DB;
+        self::require_draft($validationid);
+        $DB->delete_records(self::VALIDATORS, ['id' => $validatorid, 'validationid' => $validationid]);
+        self::touch($validationid);
+    }
+
+    /**
+     * A validation's validators.
+     *
+     * @param int $validationid
+     * @return stdClass[]
+     */
+    public static function get_validators(int $validationid): array {
+        global $DB;
+        return array_values($DB->get_records(self::VALIDATORS, ['validationid' => $validationid], 'id'));
+    }
+
+    /**
+     * The sample's judgements that are still in it (not swapped out), in order.
+     *
+     * @param stdClass $validation
+     * @return stdClass[]
+     */
+    public static function get_items(stdClass $validation): array {
+        return sampling::get_items((int) $validation->sampleid, false);
+    }
+
+    /**
+     * Record the validators' judgement of a sampled judgement.
+     *
+     * @param int $validationid
+     * @param int $sitemid
+     * @param string $judgement One of JUDGEMENT_OPTIONS, or '' to clear it
+     * @param string $comment
+     */
+    public static function set_judgement(int $validationid, int $sitemid, string $judgement, string $comment): void {
+        global $DB, $USER;
+        self::require_draft($validationid);
+        if ($judgement !== '' && !in_array($judgement, self::JUDGEMENT_OPTIONS, true)) {
+            throw new \coding_exception('Unknown judgement ' . $judgement);
+        }
+        $existing = $DB->get_record(self::JUDGEMENTS, ['validationid' => $validationid, 'sitemid' => $sitemid]);
+        if ($judgement === '' && trim($comment) === '') {
+            if ($existing) {
+                $DB->delete_records(self::JUDGEMENTS, ['id' => $existing->id]);
+                self::touch($validationid);
+            }
+            return;
+        }
+        if ($existing && $existing->judgement === $judgement && $existing->notes === $comment) {
+            return;
+        }
+        $record = (object) [
+            'validationid' => $validationid,
+            'sitemid' => $sitemid,
+            'judgement' => $judgement,
+            'notes' => $comment,
+            'userid' => (int) $USER->id,
+            'timemodified' => time(),
+        ];
+        if ($existing) {
+            $record->id = $existing->id;
+            $DB->update_record(self::JUDGEMENTS, $record);
+        } else {
+            $DB->insert_record(self::JUDGEMENTS, $record);
+        }
+        self::touch($validationid);
+    }
+
+    /**
+     * Judgements recorded on a validation, by sample item ID.
+     *
+     * @param int $validationid
+     * @return stdClass[]
+     */
+    public static function get_judgements(int $validationid): array {
+        global $DB;
+        $byitem = [];
+        foreach ($DB->get_records(self::JUDGEMENTS, ['validationid' => $validationid]) as $record) {
+            $byitem[(int) $record->sitemid] = $record;
+        }
+        return $byitem;
+    }
+
+    /**
+     * Add a finding, with the action agreed (for an improvement).
+     *
+     * @param int $validationid
+     * @param stdClass $data type, finding, action, ownerid, duedate
+     * @return int
+     */
+    public static function add_finding(int $validationid, stdClass $data): int {
+        global $DB;
+        self::require_draft($validationid);
+        $type = in_array($data->type ?? '', self::FINDING_TYPES, true) ? $data->type : 'improvement';
+        $now = time();
+        $id = (int) $DB->insert_record(self::FINDINGS, (object) [
+            'validationid' => $validationid,
+            'type' => $type,
+            'finding' => trim((string) $data->finding),
+            'action' => trim((string) ($data->action ?? '')),
+            'ownerid' => (int) ($data->ownerid ?? 0),
+            'duedate' => (int) ($data->duedate ?? 0),
+            'status' => 'open',
+            'closednote' => '',
+            'timeclosed' => 0,
+            'closedby' => 0,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        self::touch($validationid);
+        return $id;
+    }
+
+    /**
+     * Remove a finding (draft only).
+     *
+     * @param int $validationid
+     * @param int $findingid
+     */
+    public static function remove_finding(int $validationid, int $findingid): void {
+        global $DB;
+        self::require_draft($validationid);
+        $DB->delete_records(self::FINDINGS, ['id' => $findingid, 'validationid' => $validationid]);
+        self::touch($validationid);
+    }
+
+    /**
+     * Close an action, with a note on what was done. Allowed after finalising: actions are carried out after the
+     * validation is signed off, and closing one doesn't change the signed-off record.
+     *
+     * @param int $findingid
+     * @param string $note
+     */
+    public static function close_action(int $findingid, string $note): void {
+        global $DB, $USER;
+        $DB->update_record(self::FINDINGS, (object) [
+            'id' => $findingid,
+            'status' => 'closed',
+            'closednote' => trim($note),
+            'closedby' => (int) $USER->id,
+            'timeclosed' => time(),
+            'timemodified' => time(),
+        ]);
+    }
+
+    /**
+     * Findings on a validation.
+     *
+     * @param int $validationid
+     * @return stdClass[]
+     */
+    public static function get_findings(int $validationid): array {
+        global $DB;
+        return array_values($DB->get_records(self::FINDINGS, ['validationid' => $validationid], 'type DESC, id'));
+    }
+
+    /**
+     * Independence warnings: a validator assessed a sampled judgement, or (as a Moodle user) can edit a course the
+     * sample was drawn from, or declared they designed or delivered the training. The Standards don't allow the person
+     * who designed or delivered it to decide the outcome alone.
+     *
+     * @param stdClass $validation
+     * @return string[] Warnings, as text
+     */
+    public static function independence_warnings(stdClass $validation): array {
+        $warnings = [];
+        $validators = self::get_validators((int) $validation->id);
+        $items = self::get_items($validation);
+        $assessed = [];
+        $courseids = [];
+        foreach ($items as $item) {
+            $assessed[(int) $item->assessorid][] = $item;
+            $courseids[(int) $item->courseid] = true;
+        }
+        $notinvolved = 0;
+        foreach ($validators as $validator) {
+            $involved = false;
+            $userid = (int) $validator->userid;
+            if ($userid && !empty($assessed[$userid])) {
+                $warnings[] = get_string(
+                    'validationwarnassessed',
+                    'report_evidencereporter',
+                    ['name' => $validator->name, 'count' => count($assessed[$userid])]
+                );
+                $involved = true;
+            }
+            if ($userid) {
+                foreach (array_keys($courseids) as $courseid) {
+                    $context = \context_course::instance($courseid, IGNORE_MISSING);
+                    if ($context && has_capability('moodle/course:manageactivities', $context, $userid)) {
+                        $warnings[] = get_string('validationwarneditor', 'report_evidencereporter', [
+                            'name' => $validator->name,
+                            'course' => format_string(get_course($courseid)->shortname),
+                        ]);
+                        $involved = true;
+                        break;
+                    }
+                }
+            }
+            if ($validator->designed || $validator->delivered) {
+                $warnings[] = get_string('validationwarndeclared', 'report_evidencereporter', $validator->name);
+                $involved = true;
+            }
+            if (!$involved) {
+                $notinvolved++;
+            }
+        }
+        if ($validators && !$notinvolved) {
+            $warnings[] = get_string('validationwarnnoindependent', 'report_evidencereporter');
+        }
+        return $warnings;
+    }
+
+    /**
+     * What's still needed before the validation can be finalised.
+     *
+     * @param stdClass $validation
+     * @return string[]
+     */
+    public static function missing(stdClass $validation): array {
+        $missing = [];
+        $validators = self::get_validators((int) $validation->id);
+        if (!$validators) {
+            $missing[] = get_string('validationmissingvalidator', 'report_evidencereporter');
+        }
+        foreach ($validators as $validator) {
+            if (!$validator->declared) {
+                $missing[] = get_string('validationmissingdeclaration', 'report_evidencereporter', $validator->name);
+            }
+        }
+        $judgements = self::get_judgements((int) $validation->id);
+        $unjudged = 0;
+        foreach (self::get_items($validation) as $item) {
+            if (empty($judgements[(int) $item->id]) || $judgements[(int) $item->id]->judgement === '') {
+                $unjudged++;
+            }
+        }
+        if ($unjudged) {
+            $missing[] = get_string('validationmissingjudgements', 'report_evidencereporter', $unjudged);
+        }
+        foreach ($judgements as $judgement) {
+            if ($judgement->judgement === 'disagree' && trim((string) $judgement->notes) === '') {
+                $missing[] = get_string('validationmissingdisagreecomment', 'report_evidencereporter');
+                break;
+            }
+        }
+        foreach (self::get_findings((int) $validation->id) as $finding) {
+            if ($finding->type === 'improvement' && ($finding->action === '' || !$finding->ownerid)) {
+                $missing[] = get_string('validationmissingaction', 'report_evidencereporter');
+                break;
+            }
+        }
+        return $missing;
+    }
+
+    /**
+     * The validation's content as plain data, in a fixed order: what's fingerprinted when it's finalised.
+     *
+     * @param stdClass $validation
+     * @return array
+     */
+    public static function content(stdClass $validation): array {
+        $judgements = self::get_judgements((int) $validation->id);
+        $items = [];
+        foreach (self::get_items($validation) as $item) {
+            $j = $judgements[(int) $item->id] ?? null;
+            $items[] = [
+                'sitemid' => (int) $item->id,
+                'userid' => (int) $item->userid,
+                'competencyid' => (int) $item->competencyid,
+                'courseid' => (int) $item->courseid,
+                'assessorid' => (int) $item->assessorid,
+                'result' => (string) $item->result,
+                'judgement' => $j ? (string) $j->judgement : '',
+                'comment' => $j ? (string) $j->notes : '',
+            ];
+        }
+        $validators = array_map(fn($v) => [
+            'userid' => (int) $v->userid,
+            'name' => (string) $v->name,
+            'organisation' => (string) $v->organisation,
+            'credentials' => (string) $v->credentials,
+            'designed' => (int) $v->designed,
+            'delivered' => (int) $v->delivered,
+            'independent' => (int) $v->independent,
+            'declared' => (int) $v->declared,
+            'timedeclared' => (int) $v->timedeclared,
+        ], self::get_validators((int) $validation->id));
+        $findings = array_map(fn($f) => [
+            'type' => (string) $f->type,
+            'finding' => (string) $f->finding,
+            'action' => (string) $f->action,
+            'ownerid' => (int) $f->ownerid,
+            'duedate' => (int) $f->duedate,
+        ], self::get_findings((int) $validation->id));
+        return [
+            'id' => (int) $validation->id,
+            'name' => (string) $validation->name,
+            'type' => (string) $validation->type,
+            'sampleid' => (int) $validation->sampleid,
+            'summary' => (string) $validation->summary,
+            'validators' => $validators,
+            'items' => $items,
+            'findings' => $findings,
+        ];
+    }
+
+    /**
+     * Fingerprint of a validation's content.
+     *
+     * @param stdClass $validation
+     * @return string SHA-256, hex
+     */
+    public static function fingerprint(stdClass $validation): string {
+        return hash('sha256', json_encode(self::content($validation), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * Finalise (sign off and lock) a validation.
+     *
+     * @param int $validationid
+     * @return string[] What's missing (nothing finalised), or [] when finalised
+     */
+    public static function finalise(int $validationid): array {
+        global $DB, $USER;
+        $validation = self::get($validationid);
+        if (self::is_final($validation)) {
+            return [];
+        }
+        if ($missing = self::missing($validation)) {
+            return $missing;
+        }
+        $DB->update_record(self::TABLE, (object) [
+            'id' => $validationid,
+            'status' => self::FINAL,
+            'finalisedby' => (int) $USER->id,
+            'timefinalised' => time(),
+            'timemodified' => time(),
+            'contenthash' => self::fingerprint($validation),
+        ]);
+        return [];
+    }
+
+    /**
+     * Whether a finalised validation's content still matches its fingerprint.
+     *
+     * @param stdClass $validation
+     * @return bool|null Null when not finalised
+     */
+    public static function verify(stdClass $validation): ?bool {
+        if (!self::is_final($validation)) {
+            return null;
+        }
+        return hash_equals((string) $validation->contenthash, self::fingerprint($validation));
+    }
+
+    /**
+     * Delete a draft validation and everything on it.
+     *
+     * @param int $validationid
+     */
+    public static function delete(int $validationid): void {
+        global $DB;
+        self::require_draft($validationid);
+        $DB->delete_records(self::JUDGEMENTS, ['validationid' => $validationid]);
+        $DB->delete_records(self::VALIDATORS, ['validationid' => $validationid]);
+        $DB->delete_records(self::FINDINGS, ['validationid' => $validationid]);
+        $DB->delete_records(self::TABLE, ['id' => $validationid]);
+    }
+}

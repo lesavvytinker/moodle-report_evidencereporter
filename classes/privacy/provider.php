@@ -29,6 +29,7 @@ use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
 use report_evidencereporter\local\release_hold;
 use report_evidencereporter\local\sampling;
+use report_evidencereporter\local\validation;
 
 /**
  * Privacy provider.
@@ -67,6 +68,24 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'removedreason' => 'privacy:metadata:sitem:removedreason',
             'removedby' => 'privacy:metadata:sitem:removedby',
         ], 'privacy:metadata:sitem');
+        $collection->add_database_table(validation::TABLE, [
+            'createdby' => 'privacy:metadata:val:createdby',
+            'finalisedby' => 'privacy:metadata:val:finalisedby',
+        ], 'privacy:metadata:val');
+        $collection->add_database_table(validation::VALIDATORS, [
+            'userid' => 'privacy:metadata:valr:userid',
+            'name' => 'privacy:metadata:valr:name',
+            'credentials' => 'privacy:metadata:valr:credentials',
+            'declared' => 'privacy:metadata:valr:declared',
+        ], 'privacy:metadata:valr');
+        $collection->add_database_table(validation::JUDGEMENTS, [
+            'userid' => 'privacy:metadata:valj:userid',
+            'notes' => 'privacy:metadata:valj:notes',
+        ], 'privacy:metadata:valj');
+        $collection->add_database_table(validation::FINDINGS, [
+            'ownerid' => 'privacy:metadata:valf:ownerid',
+            'closedby' => 'privacy:metadata:valf:closedby',
+        ], 'privacy:metadata:valf');
         $collection->add_database_table(reasonable_adjustments::TABLE, [
             'userid' => 'privacy:metadata:radj:userid',
             'adjtype' => 'privacy:metadata:radj:adjtype',
@@ -174,6 +193,11 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             foreach (['userid', 'assessorid', 'removedby'] as $field) {
                 $userlist->add_from_sql($field, "SELECT $field FROM {" . sampling::ITEMS . "} WHERE $field > 0", []);
             }
+            foreach (self::validation_user_fields() as $table => $fields) {
+                foreach ($fields as $field) {
+                    $userlist->add_from_sql($field, "SELECT $field FROM {" . $table . "} WHERE $field > 0", []);
+                }
+            }
             return;
         }
         if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
@@ -233,6 +257,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         foreach ($contextlist->get_contexts() as $context) {
             if ($context->contextlevel == CONTEXT_SYSTEM) {
                 self::export_samples((int) $contextlist->get_user()->id);
+                self::export_validations((int) $contextlist->get_user()->id);
             }
             if ($context->contextlevel == CONTEXT_MODULE) {
                 self::export_adjustments($context, (int) $contextlist->get_user()->id);
@@ -259,6 +284,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         if ($context->contextlevel == CONTEXT_SYSTEM) {
             $DB->delete_records(sampling::ITEMS);
             $DB->delete_records(sampling::TABLE);
+            $DB->delete_records(validation::JUDGEMENTS);
+            $DB->delete_records(validation::VALIDATORS);
+            $DB->delete_records(validation::FINDINGS);
+            $DB->delete_records(validation::TABLE);
         }
         if ($context->contextlevel == CONTEXT_MODULE) {
             $DB->delete_records(reasonable_adjustments::TABLE, ['cmid' => $context->instanceid]);
@@ -387,6 +416,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      */
     protected static function has_sample_data(int $userid): bool {
         global $DB;
+        foreach (self::validation_user_fields() as $table => $fields) {
+            foreach ($fields as $field) {
+                if ($DB->record_exists($table, [$field => $userid])) {
+                    return true;
+                }
+            }
+        }
         return $DB->record_exists(sampling::TABLE, ['createdby' => $userid])
             || $DB->record_exists_select(
                 sampling::ITEMS,
@@ -447,6 +483,88 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $DB->set_field_select(sampling::ITEMS, 'assessorid', 0, "assessorid $in", $params);
         $DB->set_field_select(sampling::ITEMS, 'removedby', 0, "removedby $in", $params);
         $DB->set_field_select(sampling::TABLE, 'createdby', 0, "createdby $in", $params);
+        // Validations stay as the RTO's record; the people in them are anonymised.
+        $DB->set_field_select(validation::TABLE, 'createdby', 0, "createdby $in", $params);
+        $DB->set_field_select(validation::TABLE, 'finalisedby', 0, "finalisedby $in", $params);
+        $DB->execute(
+            "UPDATE {" . validation::VALIDATORS . "} SET userid = 0, name = :anon, credentials = '' WHERE userid $in",
+            ['anon' => get_string('privacy:anonymousvalidator', 'report_evidencereporter')] + $params
+        );
+        $DB->set_field_select(validation::JUDGEMENTS, 'userid', 0, "userid $in", $params);
+        $DB->set_field_select(validation::FINDINGS, 'ownerid', 0, "ownerid $in", $params);
+        $DB->set_field_select(validation::FINDINGS, 'closedby', 0, "closedby $in", $params);
+    }
+
+    /**
+     * Tables and fields in the validation log that hold user IDs.
+     *
+     * @return array table => fields
+     */
+    protected static function validation_user_fields(): array {
+        return [
+            validation::TABLE => ['createdby', 'finalisedby'],
+            validation::VALIDATORS => ['userid'],
+            validation::JUDGEMENTS => ['userid'],
+            validation::FINDINGS => ['ownerid', 'closedby'],
+        ];
+    }
+
+    /**
+     * Export a user's part in validations: as validator, as recorder of judgements, as owner of actions, and the
+     * validations they started or finalised.
+     *
+     * @param int $userid
+     */
+    protected static function export_validations(int $userid): void {
+        global $DB;
+        $time = fn($t) => $t ? \core_privacy\local\request\transform::datetime($t) : null;
+        $name = fn($id) => format_string((string) $DB->get_field(validation::TABLE, 'name', ['id' => $id]));
+        $data = [
+            'validator' => array_values(array_map(fn($v) => [
+                'validation' => $name($v->validationid),
+                'name' => $v->name,
+                'organisation' => $v->organisation,
+                'credentials' => $v->credentials,
+                'designed' => \core_privacy\local\request\transform::yesno($v->designed),
+                'delivered' => \core_privacy\local\request\transform::yesno($v->delivered),
+                'independent' => \core_privacy\local\request\transform::yesno($v->independent),
+                'declared' => $time((int) $v->timedeclared),
+            ], $DB->get_records(validation::VALIDATORS, ['userid' => $userid], 'id'))),
+            'judgementsrecorded' => array_values(array_map(fn($j) => [
+                'validation' => $name($j->validationid),
+                'judgement' => $j->judgement,
+                'notes' => $j->notes,
+                'time' => $time((int) $j->timemodified),
+            ], $DB->get_records(validation::JUDGEMENTS, ['userid' => $userid], 'id'))),
+            'actions' => array_values(array_map(fn($f) => [
+                'validation' => $name($f->validationid),
+                'finding' => $f->finding,
+                'action' => $f->action,
+                'due' => $time((int) $f->duedate),
+                'status' => $f->status,
+            ], $DB->get_records_select(
+                validation::FINDINGS,
+                'ownerid = :u1 OR closedby = :u2',
+                ['u1' => $userid, 'u2' => $userid],
+                'id'
+            ))),
+            'validations' => array_values(array_map(
+                fn($v) => ['name' => format_string($v->name), 'started' => $time((int) $v->timecreated),
+                    'finalised' => $time((int) $v->timefinalised)],
+                $DB->get_records_select(
+                    validation::TABLE,
+                    'createdby = :u1 OR finalisedby = :u2',
+                    ['u1' => $userid, 'u2' => $userid],
+                    'id'
+                )
+            )),
+        ];
+        if (array_filter($data)) {
+            writer::with_context(\context_system::instance())->export_data(
+                [get_string('validationlog', 'report_evidencereporter')],
+                (object) $data
+            );
+        }
     }
 
     /**

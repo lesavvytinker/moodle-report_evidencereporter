@@ -102,6 +102,32 @@ Each sample is saved with its filters, the size of the eligible population, a **
 
 Uses the same capability as bulk downloads.
 
+## Validation log
+
+*Site administration → Reports → Validation log* records a validation made from a validation sample (see *Validation
+sampling*), from start to sign-off:
+
+1. **Start** a validation from a sample. Its judgements (other than any swapped out) are what the validators review.
+2. **Validators:** someone on this site (their assessor credentials are copied in from their profile) or from outside
+   (name, organisation and credentials). Tick their involvement (designed, delivered or assessed, from outside the
+   RTO) and their **independence declaration**.
+3. **Judgements:** for each sampled judgement, open the evidence and record *Agree*, *Agree, with notes* or
+   *Disagree* (with a reason), plus an overall summary.
+4. **Findings:** strengths, and improvements with the action agreed, who's responsible and when it's due.
+5. **Finalise:** once there's a validator, every validator has declared, every judgement is judged, every
+   disagreement has a reason and every improvement has an action and an owner. The validation is signed off and
+   locked, with a SHA-256 fingerprint of its content shown on the page: *matches the content*, or a warning if
+   anything changed since. Actions can still be closed (with what was done) after finalising.
+
+**Independence warnings** show when a validator assessed any of the sampled judgements, can edit a course in the
+sample (so may have designed its assessment), or declared they designed or delivered the training, and when every
+validator was involved. The Standards don't allow the person who designed or delivered training or assessment to
+decide the outcome alone.
+
+Needs `report/evidencereporter:validate` (managers by default). Still to come: the validation report PDF, the master
+validation schedule, pre-use (before assessment) validations, and the "Assessment tool validated" line in evidence
+summaries.
+
 ## Settings
 
 *Site administration → Plugins → Reports → Evidence Reporter*

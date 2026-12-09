@@ -36,6 +36,12 @@ $ADMIN->add('reports', new admin_externalpage(
     new moodle_url('/report/evidencereporter/sampling.php'),
     'report/evidencereporter:bulkdownload'
 ));
+$ADMIN->add('reports', new admin_externalpage(
+    'report_evidencereporter_validation',
+    get_string('validationlog', 'report_evidencereporter'),
+    new moodle_url('/report/evidencereporter/validation.php'),
+    'report/evidencereporter:validate'
+));
 
 if ($hassiteconfig && $settings) {
     // Terminology.

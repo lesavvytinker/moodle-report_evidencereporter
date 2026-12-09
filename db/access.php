@@ -34,6 +34,15 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // See validations and record them: validators, their judgements of a sample, findings and actions, and sign-off.
+    'report/evidencereporter:validate' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
     // Download the blank assessor guide (the assessment tool, with model answers) for an activity.
     'report/evidencereporter:assessorguide' => [
         'captype' => 'read',

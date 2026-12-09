@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.44.0 (2026-12-25)
+- **Validation log** (*Site administration → Reports → Validation log*): record a validation made from a validation
+  sample. Add validators (from this site, with their assessor credentials, or from outside, by name, organisation and
+  credentials) with their involvement and an independence declaration; record their judgement of each sampled
+  judgement (agree, agree with notes, disagree with a reason); add findings, with an action, owner and due date for each
+  improvement; then finalise. Finalising checks nothing is missing, signs the validation off and locks it with a
+  SHA-256 fingerprint of its content, so any later change shows. Actions can still be closed after finalising.
+- Independence warnings: a validator assessed sampled judgements, can edit a sampled course, or declared they designed
+  or delivered the training; and when no validator was uninvolved.
+- New capability `report/evidencereporter:validate` (managers by default). The privacy provider exports validators'
+  details, judgements and actions, and anonymises people on request while keeping the validation as the RTO's record.
+
 ## 0.43.0 (2026-12-24)
 - New report source **Unit results for SMS**: one row per learner, unit and course, ready to import into a student
   management system. Columns include the learner's ID number, the qualification code, the unit code, start and end
