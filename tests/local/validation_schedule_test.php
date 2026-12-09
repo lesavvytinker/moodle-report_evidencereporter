@@ -70,7 +70,7 @@ final class validation_schedule_test extends \advanced_testcase {
             $d->items[$code] = $item;
             // Built long ago, so only later changes count as changed since a validation.
             $DB->set_field('course_modules', 'added', time() - 1000 * DAYSECS, ['id' => $task->cmid]);
-            rebuild_course_cache($course->id, true);
+            rebuild_course_cache((int) $course->id, true);
         }
         return $d;
     }
