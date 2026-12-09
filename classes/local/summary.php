@@ -340,7 +340,34 @@ class summary {
             ));
         }
         self::add_declaration_flags($competencies);
+
+        // The assessment tools behind this evidence, with their pre-use review.
+        $tools = [];
+        if (branding::show('toolreviews')) {
+            foreach (self::get_assessment_cmids($userid, $competencyids, $courseid) as $cmid) {
+                try {
+                    [$course, $cm] = get_course_and_cm_from_cmid($cmid);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+                if (!$cm->uservisible && !has_capability('moodle/course:viewhiddenactivities', $cm->context)) {
+                    continue;
+                }
+                $status = validation::tool_status((int) $cmid, $identity);
+                $tools[] = (object) [
+                    'cmid' => (int) $cmid,
+                    'activity' => $cm->get_formatted_name(),
+                    'coursename' => format_string($course->shortname, true, ['context' => \context_course::instance($course->id)]),
+                    'version' => $status->version,
+                    'status' => $status->status,
+                    'line' => $status->line,
+                ];
+            }
+            usort($tools, fn($a, $b) => [$a->coursename, $a->activity] <=> [$b->coursename, $b->activity]);
+        }
         return (object) [
+            // Assessment tools linked to these competencies in the learner's courses, with their pre-use review.
+            'tools' => $tools,
             'competencies' => $competencies,
             // Every assessment linked to these competencies, with its reasonable adjustments ("No adjustment needed"
             // or "Not recorded" when none), and

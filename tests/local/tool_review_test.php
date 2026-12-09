@@ -46,6 +46,7 @@ final class tool_review_test extends \advanced_testcase {
         $d = new stdClass();
         $d->course = $gen->create_course(['shortname' => 'CHCCCS007 T1 2027']);
         $fw = $cgen->create_framework(['shortname' => 'U', 'idnumber' => 'U-FW']);
+        $d->frameworkid = (int) $fw->get('id');
         $unit = $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'idnumber' => 'CHCCCS007',
             'shortname' => 'Develop and implement service programs']);
         $element = $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'idnumber' => 'E1',
@@ -159,6 +160,46 @@ final class tool_review_test extends \advanced_testcase {
         $v = validation::get($id);
         $this->assertTrue(validation::is_stale($v));
         $this->assertTrue(validation::verify($v));
+    }
+
+    /**
+     * The tool's status for summaries: none, then reviewed (date, reviewers, version), then stale after a new version;
+     * and the evidence summary lists the course's tools with it, reviewers redacted when staff names are.
+     */
+    public function test_tool_status_in_summary(): void {
+        $d = $this->setup_course();
+        $this->setAdminUser();
+        $finn = $this->getDataGenerator()->create_and_enrol($d->course, 'student');
+        $this->assertSame('none', validation::tool_status((int) $d->taska->cmid)->status);
+
+        $id = validation::create_preuse('Review', (int) $d->taska->cmid);
+        validation::add_validator($id, (object) ['userid' => 0, 'name' => 'Vera Validator', 'organisation' => 'Peer RTO',
+            'declared' => 1, 'independent' => 1]);
+        foreach (array_keys(tool_review::CHECKS) as $check) {
+            validation::set_check($id, $check, 'yes', '');
+        }
+        $this->assertSame([], validation::finalise($id));
+        $status = validation::tool_status((int) $d->taska->cmid);
+        $this->assertSame('reviewed', $status->status);
+        $this->assertSame('1.0', $status->reviewedversion);
+        $this->assertStringContainsString('Vera Validator', $status->line);
+
+        $summary = summary::build((int) $finn->id, $d->frameworkid);
+        $tools = [];
+        foreach ($summary->tools as $tool) {
+            $tools[$tool->activity] = $tool->status;
+        }
+        $this->assertSame(['Task A' => 'reviewed', 'Task B' => 'none'], $tools);
+
+        $identity = new identity($finn, false, false, true);
+        $this->assertStringNotContainsString('Vera Validator', validation::tool_status((int) $d->taska->cmid, $identity)->line);
+
+        $details = tool_details::get((int) $d->taska->cmid);
+        $details->toolversion = '2.0';
+        tool_details::save((int) $d->taska->cmid, $details);
+        $status = validation::tool_status((int) $d->taska->cmid);
+        $this->assertSame('stale', $status->status);
+        $this->assertStringContainsString('2.0', $status->line);
     }
 
     /**

@@ -158,7 +158,15 @@ class summary_page implements renderable, templatable {
             $redactoptions[] = ['name' => $flag, 'checked' => (bool) $value,
                 'label' => get_string($flag === 'redactname' ? 'redactlearnername' : $flag, 'report_evidencereporter')];
         }
+        $tools = array_map(
+            fn($t) => ['activity' => $t->activity, 'coursename' => $t->coursename,
+            'version' => $t->version !== '' ? $t->version : '-', 'line' => $t->line,
+            'reviewed' => $t->status === 'reviewed', 'stale' => $t->status === 'stale', 'none' => $t->status === 'none'],
+            $this->summary->tools ?? []
+        );
         return [
+            'hastools' => (bool) $tools,
+            'tools' => $tools,
             'showadjustments' => $assessments || $addoptions,
             'hasadjustments' => (bool) $assessments,
             'hasdeclmissing' => $showdeclflags && !empty($this->summary->declmissing),

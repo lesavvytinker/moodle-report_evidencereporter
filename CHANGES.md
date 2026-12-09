@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.49.0 (2026-12-30)
+- **Assessment tools in evidence summaries and packs:** a new section lists the assessment tools behind the evidence
+  (activities linked to the competencies in the learner's courses), each with its version and its pre-use review from
+  the validation log: the date, the reviewers and the version reviewed; *No pre-use review recorded*; or, when the tool
+  has a newer version, that the new version isn't reviewed yet. Reviewers count as staff names for redaction.
+- Setting under summary sections: *Assessment tools and their pre-use review* (on by default).
+
 ## 0.48.0 (2026-12-29)
 - **Pre-use reviews** in the validation log (Outcome Standard 1.3): review an assessment tool before learners use it.
   Choose the course and the tool, add reviewers (with independence declarations and warnings, as for validations),

@@ -180,6 +180,36 @@ class validation {
     }
 
     /**
+     * A tool's pre-use review status, for evidence summaries and packs: the latest finalised review, and whether the
+     * tool has a different version now.
+     *
+     * @param int $cmid
+     * @param identity|null $identity To redact reviewers' names as staff names
+     * @return stdClass status (reviewed, stale or none), version (now), reviewedversion, date, reviewers, line (text)
+     */
+    public static function tool_status(int $cmid, ?identity $identity = null): stdClass {
+        $now = trim((string) tool_details::get($cmid)->toolversion);
+        $review = self::latest_preuse($cmid);
+        $result = (object) ['status' => 'none', 'version' => $now, 'reviewedversion' => '', 'date' => '',
+            'reviewers' => '', 'line' => get_string('toolstatus_none', 'report_evidencereporter')];
+        if (!$review) {
+            return $result;
+        }
+        $names = array_map(
+            fn($v) => $identity ? $identity->staff((string) $v->name) : (string) $v->name,
+            self::get_validators((int) $review->id)
+        );
+        $result->reviewedversion = trim((string) $review->toolversion);
+        $result->date = dates::date((int) $review->timefinalised);
+        $result->reviewers = implode(', ', array_unique($names));
+        $result->status = self::is_stale($review) ? 'stale' : 'reviewed';
+        $a = (object) ['date' => $result->date, 'reviewers' => $result->reviewers,
+            'version' => $result->reviewedversion !== '' ? $result->reviewedversion : '-', 'now' => $now !== '' ? $now : '-'];
+        $result->line = get_string('toolstatus_' . $result->status, 'report_evidencereporter', $a);
+        return $result;
+    }
+
+    /**
      * Record the reviewers' answer to a check of the tool.
      *
      * @param int $validationid

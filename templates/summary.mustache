@@ -285,6 +285,30 @@
     {{/adjustmentadd}}
     {{/showadjustments}}
 
+    {{#hastools}}
+    <h3 class="h4 er-section" id="er-sec-tools">{{#str}} toolsheading, report_evidencereporter {{/str}}</h3>
+    <table class="table table-sm table-bordered er-tools">
+        <thead class="table-light">
+            <tr>
+                <th scope="col">{{#str}} assessment, report_evidencereporter {{/str}}</th>
+                <th scope="col">{{#str}} course {{/str}}</th>
+                <th scope="col">{{#str}} toolversion, report_evidencereporter {{/str}}</th>
+                <th scope="col">{{#str}} toolreviewedbeforeuse, report_evidencereporter {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#tools}}
+            <tr>
+                <td>{{activity}}</td>
+                <td>{{coursename}}</td>
+                <td>{{version}}</td>
+                <td{{#none}} class="text-muted"{{/none}}>{{line}}{{#stale}} <span class="badge bg-warning text-dark">{{#str}} preusestale, report_evidencereporter {{/str}}</span>{{/stale}}</td>
+            </tr>
+            {{/tools}}
+        </tbody>
+    </table>
+    {{/hastools}}
+
     {{#hasdetails}}
     <h3 class="h4 er-section er-pagebreak" id="er-sec-detail">{{#str}} detailheading, report_evidencereporter {{/str}}</h3>
     {{/hasdetails}}

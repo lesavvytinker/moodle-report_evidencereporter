@@ -486,6 +486,20 @@ class evidence_pack {
                 . s(get_string('feedbackofferedline', 'report_evidencereporter', $summary->feedback)) . '</p>';
         }
         $html .= $this->adjustments_html($assessments);
+        if (!empty($summary->tools)) {
+            $html .= '<h2>' . s(get_string('toolsheading', 'report_evidencereporter')) . '</h2>'
+                . '<table border="1" cellpadding="4" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
+                . '<td width="30%">' . s(get_string('assessment', 'report_evidencereporter')) . '</td>'
+                . '<td width="18%">' . s(get_string('course')) . '</td>'
+                . '<td width="12%">' . s(get_string('toolversion', 'report_evidencereporter')) . '</td>'
+                . '<td width="40%">' . s(get_string('toolreviewedbeforeuse', 'report_evidencereporter')) . '</td></tr>';
+            foreach ($summary->tools as $tool) {
+                $html .= '<tr><td width="30%">' . s($tool->activity) . '</td><td width="18%">' . s($tool->coursename)
+                    . '</td><td width="12%">' . s($tool->version !== '' ? $tool->version : '-') . '</td><td width="40%">'
+                    . s($tool->line) . '</td></tr>';
+            }
+            $html .= '</table>';
+        }
 
         // Evidence detail per competency (unless switched off in the settings).
         $showdetail = branding::show('evidencedetail');

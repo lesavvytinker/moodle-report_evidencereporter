@@ -175,7 +175,7 @@ if ($hassiteconfig && $settings) {
         get_string('settings_sections', 'report_evidencereporter'),
         ''
     ));
-    foreach (['evidencedetail', 'attempts', 'signoff'] as $section) {
+    foreach (['evidencedetail', 'attempts', 'toolreviews', 'signoff'] as $section) {
         $settings->add(new admin_setting_configcheckbox(
             'report_evidencereporter/show' . $section,
             get_string('settings_show' . $section, 'report_evidencereporter'),

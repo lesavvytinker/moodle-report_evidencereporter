@@ -201,8 +201,12 @@ Every No needs a reason; record the fix as an improvement with an owner. Finalis
 the version reviewed, inside the fingerprint. If the tool's version (tool details) later changes, the review shows
 *Tool changed since review*, in the list and on the review.
 
-Needs `report/evidencereporter:validate` (managers by default) at site level. Still to come: the validation report PDF,
-the master validation schedule, and the "Assessment tool validated" line in evidence summaries.
+Evidence summaries and packs list the **assessment tools** behind the evidence, each with its version and its latest
+finalised pre-use review (date, reviewers, version reviewed), *No pre-use review recorded*, or a note that a newer
+version hasn't been reviewed. Switch the section off under *Summary sections* if you don't use pre-use reviews.
+
+Needs `report/evidencereporter:validate` (managers by default) at site level. Still to come: the validation report PDF
+and the master validation schedule.
 
 ## Settings
 
