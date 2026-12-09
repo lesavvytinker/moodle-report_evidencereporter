@@ -98,18 +98,17 @@ class signoff {
      */
     public static function competent_grade(int $unitid): ?int {
         $competency = new competency($unitid);
-        $config = json_decode((string) $competency->get_scale_configuration(), true) ?: [];
-        array_shift($config);
-        $proficient = array_values(array_filter($config, fn($item) => !empty($item['proficient'])));
-        if (!$proficient) {
-            return null;
+        [$default, $proficient] = $competency->get_default_grade();
+        if ($default && $proficient) {
+            return (int) $default;
         }
-        foreach ($proficient as $item) {
-            if (!empty($item['scaledefault'])) {
-                return (int) $item['id'];
+        $scale = $competency->get_scale();
+        foreach (array_keys($scale ? $scale->load_items() : []) as $index) {
+            if ($competency->get_proficiency_of_grade($index + 1)) {
+                return $index + 1;
             }
         }
-        return (int) min(array_column($proficient, 'id'));
+        return null;
     }
 
     /**

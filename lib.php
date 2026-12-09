@@ -181,7 +181,7 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
     }
     if (\report_evidencereporter\local\signoff::can_sign_off($context) && \core_competency\api::is_enabled()) {
         $navigation->add(
-            get_string('signoff', 'report_evidencereporter'),
+            get_string('signoffunits', 'report_evidencereporter'),
             new moodle_url('/report/evidencereporter/signoff.php', ['courseid' => $course->id]),
             navigation_node::TYPE_SETTING,
             null,

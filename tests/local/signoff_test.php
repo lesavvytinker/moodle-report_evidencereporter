@@ -134,6 +134,16 @@ final class signoff_test extends \advanced_testcase {
 
         $this->setUser($d->teacher);
         $this->assertTrue(signoff::can_sign_off(\context_course::instance($courseid)));
+        // Satisfactory, but RA and LLN aren't recorded: waiting on those, and not signed off.
+        $grid = signoff::grid($courseid);
+        $this->assertTrue($grid->rows[0]->units[$d->units['U1']]->readypending);
+        $result = signoff::sign_off($courseid, [[$d->ann->id, $d->units['U1']]], '');
+        $this->assertSame('notready', $result->skipped[0][2]);
+        $modinfo = get_fast_modinfo($d->course);
+        foreach (['U1', 'U2'] as $code) {
+            declarations::save($modinfo->get_cm($d->assign[$code]->cmid), [
+                $d->ann->id => ['ra' => false, 'radetails' => '', 'lln' => false, 'llndetails' => '']]);
+        }
         $grid = signoff::grid($courseid);
         $this->assertSame(['Ann', 'Ben'], array_map(fn($r) => $r->user->firstname, $grid->rows));
         $ann = $grid->rows[0]->units;

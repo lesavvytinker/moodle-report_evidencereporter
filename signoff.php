@@ -43,7 +43,7 @@ if (!\core_competency\api::is_enabled()) {
 $url = new moodle_url('/report/evidencereporter/signoff.php', ['courseid' => $course->id]);
 $PAGE->set_url($url);
 $PAGE->set_pagelayout('report');
-$PAGE->set_title(get_string('signoff', 'report_evidencereporter') . ': ' . format_string($course->shortname));
+$PAGE->set_title(get_string('signoffunits', 'report_evidencereporter') . ': ' . format_string($course->shortname));
 $PAGE->set_heading(format_string($course->fullname));
 navigation_node::override_active_url($url);
 $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
@@ -100,7 +100,7 @@ if (in_array($action, ['review', 'confirm'], true)) {
 }
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading($str('signoff'));
+echo $OUTPUT->heading($str('signoffunits'));
 if (groups_get_course_groupmode($course)) {
     echo groups_print_course_menu($course, $url, true);
 }
