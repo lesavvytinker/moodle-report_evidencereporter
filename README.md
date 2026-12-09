@@ -325,6 +325,28 @@ confirming, per learner and assessment. Open it from the course's **Reports > Ma
 - **Who:** `report/evidencereporter:marking` (teachers and managers by default), limited to their groups when the course
   uses separate groups.
 
+## Signing off units
+
+Moodle rates a unit for a learner one at a time in the Competency breakdown report, which lists every element and
+criterion as well. **Sign off units** (in the course navigation, and linked from *Ready to sign off* on the Marking
+page) shows just the course's units for each learner, group by group:
+
+- **Ready**: every assessment for the unit is satisfactory and RA and LLN are recorded. Tick it.
+- **Waiting on n assessment(s)** or **RA/LLN to record**: not ready yet.
+- **Competent** / **Not yet competent**: already rated; opens the rating.
+
+Tick units (or use **Sign off all ready**), add a note if you like, review the list, and confirm. Each is rated
+Competent with Moodle's own rating, the same as the Rate button, so the evidence trail, learning plans, the status
+change log and SMS reports all follow. Each one is checked again on confirming, so nothing already rated is changed.
+
+Not yet competent is never done in bulk: use **Rate** in the cell to open Moodle's rating window for that learner and
+unit. Users need *moodle/competency:competencygrade* and the marking capability. Only ready units can be ticked,
+unless the user has *report/evidencereporter:signoffany* (managers by default).
+
+The unit itself must be a course competency (rule *Do nothing*, not linked to activities) to be rated in the course.
+If only its criteria are in the course, the page lists the unit and, for users who manage course competencies, offers
+**Add these units to the course**.
+
 ## Reasonable adjustments
 
 Record each reasonable adjustment made for a learner in an assessment: what was adjusted (extra time, a reader, a scribe,

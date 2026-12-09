@@ -540,7 +540,8 @@ class marking {
      * @param int $groupid
      * @return stdClass units, unitid, assessments (cmid => stdClass cm, unitids), rows (stdClass userid, user, cells
      *                  cmid => cell, priority, maxdays, unit (for one unit: rated text, ready bool, url), ready (units
-     *                  ready to sign off), planurl, summaryurl), counts (see {@see count_cells()})
+     *                  ready to sign off), units (unitid => rated, proficient, ratingtext, ready, readypending,
+     *                  assessments, waiting), planurl, summaryurl), counts (see {@see count_cells()})
      */
     public static function build(int $courseid, ?int $unitid = null, int $groupid = 0): stdClass {
         global $DB;
@@ -575,7 +576,7 @@ class marking {
         $rows = [];
         foreach ($learners as $userid => $learner) {
             $row = (object) ['userid' => (int) $userid, 'user' => $learner, 'cells' => [], 'priority' => 0, 'maxdays' => 0,
-                'ready' => [], 'readypending' => [], 'declmissing' => 0, 'unit' => null];
+                'ready' => [], 'readypending' => [], 'declmissing' => 0, 'unit' => null, 'units' => []];
             foreach ($assessments as $cmid => $assessment) {
                 $cell = $cells[$cmid][$userid];
                 $row->cells[$cmid] = $cell;
@@ -594,6 +595,15 @@ class marking {
                 $rated = $rating && $rating->grade !== null;
                 $allsat = $unitcells && !array_filter($unitcells, fn($c) => $c->status !== self::STATUS_SATISFACTORY);
                 $declgap = (bool) array_filter($unitcells, fn($c) => !empty($c->declmissing));
+                $row->units[$uid] = (object) [
+                    'rated' => $rated,
+                    'proficient' => $rated && !empty($rating->proficiency),
+                    'ratingtext' => $rated ? self::rating_text($rating, (int) $uid) : '',
+                    'ready' => $allsat && !$rated && !$declgap,
+                    'readypending' => $allsat && !$rated && $declgap,
+                    'assessments' => count($unitcells),
+                    'waiting' => count(array_filter($unitcells, fn($c) => $c->status !== self::STATUS_SATISFACTORY)),
+                ];
                 if ($allsat && !$rated && $declgap) {
                     // Everything's satisfactory, but RA and LLN aren't all recorded: not ready yet.
                     $row->readypending[] = $uid;

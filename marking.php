@@ -207,6 +207,8 @@ echo $OUTPUT->render_from_template('report_evidencereporter/marking', [
         ->out(false),
     'thresholds' => marking_threshold_data(),
     'overviewurl' => (new moodle_url('/report/evidencereporter/marking.php'))->out(false),
+    'signoffurl' => \report_evidencereporter\local\signoff::can_sign_off($context)
+        ? (new moodle_url('/report/evidencereporter/signoff.php', ['courseid' => $course->id]))->out(false) : null,
 ]);
 echo $OUTPUT->footer();
 

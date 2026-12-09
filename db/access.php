@@ -96,6 +96,16 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Sign off (rate Competent) units on the Sign off units page even when they aren't ready: an assessment not
+    // satisfactory yet, or RA and LLN not recorded. Rating itself also needs moodle/competency:competencygrade.
+    'report/evidencereporter:signoffany' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
     // See learner feedback on assessments, collated (no names) for a course, its units, or a category.
     'report/evidencereporter:viewfeedback' => [
         'captype' => 'read',

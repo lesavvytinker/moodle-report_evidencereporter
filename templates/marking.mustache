@@ -42,7 +42,8 @@
             "hasplans": true}],
         "counts": {"tomark": 1, "overdue": 1, "amber": 1, "red": 0, "feedback": 0, "notreleased": 0, "toconfirm": 0, "ready": 0, "torecord": 1, "hastorecord": true, "nothing": false},
         "thresholds": {"amber": 7, "red": 14},
-        "overviewurl": "https://example.com/report/evidencereporter/marking.php"
+        "overviewurl": "https://example.com/report/evidencereporter/marking.php",
+        "signoffurl": "https://example.com/report/evidencereporter/signoff.php?courseid=2"
     }
 }}
 <div class="report-evidencereporter-marking">
@@ -65,7 +66,7 @@
         <li class="list-inline-item"><span class="er-count">{{feedback}}</span> {{#str}} markingcount_feedback, report_evidencereporter {{/str}}</li>
         <li class="list-inline-item"><span class="er-count">{{notreleased}}</span> {{#str}} markingcount_notreleased, report_evidencereporter {{/str}}</li>
         <li class="list-inline-item"><span class="er-count">{{toconfirm}}</span> {{#str}} markingcount_toconfirm, report_evidencereporter {{/str}}</li>
-        <li class="list-inline-item"><span class="er-count">{{ready}}</span> {{#str}} markingcount_ready, report_evidencereporter {{/str}}</li>
+        <li class="list-inline-item"><span class="er-count">{{ready}}</span> {{#str}} markingcount_ready, report_evidencereporter {{/str}}{{#ready}}{{#signoffurl}} <a href="{{signoffurl}}" class="small">{{#str}} signoff, report_evidencereporter {{/str}}</a>{{/signoffurl}}{{/ready}}</li>
         {{#hastorecord}}<li class="list-inline-item er-declheld-text"><span class="er-count">{{torecord}}</span> {{#str}} markingcount_torecord, report_evidencereporter {{/str}}</li>{{/hastorecord}}
         {{/counts}}
     </ul>
@@ -135,12 +136,12 @@
                 <td>
                     {{#unit}}
                     {{#rated}}<span>{{.}}</span>{{/rated}}
-                    {{#ready}}<a href="{{url}}" class="badge er-ready" target="_blank" rel="noopener">{{#str}} markingready, report_evidencereporter {{/str}}</a>{{/ready}}
+                    {{#ready}}<a href="{{#signoffurl}}{{signoffurl}}{{/signoffurl}}{{^signoffurl}}{{url}}{{/signoffurl}}" class="badge er-ready">{{#str}} markingready, report_evidencereporter {{/str}}</a>{{/ready}}
                     {{#readypending}}<a href="{{declurl}}" class="badge er-readypending" target="_blank" rel="noopener">{{#str}} markingreadypending, report_evidencereporter {{/str}}</a>{{/readypending}}
                     {{^rated}}{{^ready}}{{^readypending}}<a href="{{url}}" class="small text-muted" target="_blank" rel="noopener">{{#str}} markingnotrated, report_evidencereporter {{/str}}</a>{{/readypending}}{{/ready}}{{/rated}}
                     {{/unit}}
                     {{^unit}}
-                    {{#hasready}}<span class="badge er-ready">{{#str}} markingreadycount, report_evidencereporter, {{readycount}} {{/str}}</span>{{/hasready}}
+                    {{#hasready}}{{#signoffurl}}<a href="{{signoffurl}}" class="badge er-ready">{{/signoffurl}}{{^signoffurl}}<span class="badge er-ready">{{/signoffurl}}{{#str}} markingreadycount, report_evidencereporter, {{readycount}} {{/str}}{{#signoffurl}}</a>{{/signoffurl}}{{^signoffurl}}</span>{{/signoffurl}}{{/hasready}}
                     {{#hasreadypending}}<a href="{{declurl}}" class="badge er-readypending" target="_blank" rel="noopener">{{#str}} markingreadypendingcount, report_evidencereporter, {{readypendingcount}} {{/str}}</a>{{/hasreadypending}}
                     {{/unit}}
                 </td>

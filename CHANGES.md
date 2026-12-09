@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.47.0 (2026-12-28)
+- **Sign off units** page (course navigation, and from the Marking page's *Ready to sign off*): learners down the side,
+  the course's units across, with no elements or criteria. Each cell shows Ready, what it's waiting on (assessments, or
+  RA/LLN to record), or the rating already given. Tick units, or *Sign off all ready*, add one note, review, then
+  confirm: each is rated Competent through Moodle's own rating, so the evidence trail, learning plans, the status
+  change log and SMS reports follow as if rated one at a time.
+- Only ready units can be ticked, unless the user has the new capability *Sign off units that aren't ready yet*
+  (managers by default). Each one is checked again when confirmed. Not yet competent stays one at a time, through Rate.
+- Units delivered only through their criteria (the unit itself isn't a course competency) are listed with a button to
+  add them to the course, set to Do nothing and not linked to activities.
+
 ## 0.46.0 (2026-12-27)
 - **Status change log** (Australian VET): each change in a learner's status for a unit in a course is logged when it
   happens, as the VET Information Standard reports it. Registered on enrolment; Commenced on first going into the
