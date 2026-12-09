@@ -42,6 +42,12 @@ $ADMIN->add('reports', new admin_externalpage(
     new moodle_url('/report/evidencereporter/validation.php'),
     'report/evidencereporter:validate'
 ));
+$ADMIN->add('reports', new admin_externalpage(
+    'report_evidencereporter_validationschedule',
+    get_string('schedule', 'report_evidencereporter'),
+    new moodle_url('/report/evidencereporter/schedule.php'),
+    'report/evidencereporter:validate'
+));
 
 if ($hassiteconfig && $settings) {
     // Terminology.
@@ -189,6 +195,22 @@ if ($hassiteconfig && $settings) {
         get_string('settings_packassessorguides_desc', 'report_evidencereporter'),
         1
     ));
+    // Validation schedule: years between validations by risk (the Standards allow at most five).
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/scheduleheading',
+        get_string('settings_schedule', 'report_evidencereporter'),
+        get_string('settings_schedule_desc', 'report_evidencereporter')
+    ));
+    $yearchoices = array_combine(range(1, 5), range(1, 5));
+    foreach (\report_evidencereporter\local\validation_schedule::DEFAULT_YEARS as $risk => $years) {
+        $settings->add(new admin_setting_configselect(
+            'report_evidencereporter/validationyears' . $risk,
+            get_string('settings_validationyears' . $risk, 'report_evidencereporter'),
+            '',
+            $years,
+            $yearchoices
+        ));
+    }
     $settings->add(new admin_setting_configtext(
         'report_evidencereporter/signoffheading',
         get_string('settings_signoffheading', 'report_evidencereporter'),

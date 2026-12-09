@@ -315,6 +315,21 @@
         <KEY NAME="validationid" TYPE="foreign" FIELDS="validationid" REFTABLE="report_evidencereporter_val" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
+    <TABLE NAME="report_evidencereporter_vrisk" COMMENT="Validation risk ratings of units: every rating kept, the latest is current.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="competencyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The unit"/>
+        <FIELD NAME="risk" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="high, medium or low"/>
+        <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Why"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who rated it"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="competencyid" TYPE="foreign" FIELDS="competencyid" REFTABLE="competency" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
     <TABLE NAME="report_evidencereporter_ustat" COMMENT="Status change log: each change in a learner's status for a unit in a course (VET Information Standard).">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>

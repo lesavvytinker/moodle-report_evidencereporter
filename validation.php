@@ -131,7 +131,10 @@ if (!$id) {
 
     echo $OUTPUT->header();
     echo $OUTPUT->heading($str('validationlog'));
-    echo html_writer::tag('p', $str('validationintro'));
+    echo html_writer::tag('p', $str('validationintro') . ' ' . html_writer::link(
+        new moodle_url('/report/evidencereporter/schedule.php'),
+        $str('schedulelink')
+    ));
     $validations = validation::get_all();
     if ($validations) {
         $table = new html_table();

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.50.0 (2026-12-31)
+- **Validation schedule** (*Site administration → Reports → Validation schedule*): every unit delivered in a
+  qualification category, with the data that bears on its validation risk shown first: when it was last validated
+  (linked to the validation) and how many judgements the validators disagreed with; its assessment tools, how many
+  have no current pre-use review, and how many are new or changed since the last validation; and the Not satisfactory
+  rate over the last 12 months.
+- The manager rates each unit **High, Medium or Low** beside that data, with a reason. Every rating is kept (who, when,
+  why); the latest counts.
+- **Next due**: 1, 2 or 5 years after the last finalised validation for high, medium and low risk (settings; never more
+  than 5, which also applies to units not yet rated). Status: Never validated, Overdue, Due soon (within 90 days) or
+  On schedule, worst first. Download as CSV, Excel and the other formats.
+
 ## 0.49.0 (2026-12-30)
 - **Assessment tools in evidence summaries and packs:** a new section lists the assessment tools behind the evidence
   (activities linked to the competencies in the learner's courses), each with its version and its pre-use review from

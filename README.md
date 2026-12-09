@@ -205,8 +205,24 @@ Evidence summaries and packs list the **assessment tools** behind the evidence, 
 finalised pre-use review (date, reviewers, version reviewed), *No pre-use review recorded*, or a note that a newer
 version hasn't been reviewed. Switch the section off under *Summary sections* if you don't use pre-use reviews.
 
-Needs `report/evidencereporter:validate` (managers by default) at site level. Still to come: the validation report PDF
-and the master validation schedule.
+### Validation schedule
+
+*Site administration → Reports → Validation schedule* is the master validation schedule for a qualification category:
+one row per unit delivered in its courses (subcategories included).
+
+| Column | What it shows |
+|---|---|
+| Last validated | Date of the latest finalised validation (after assessment) whose sample had the unit, and how many sampled judgements the validators disagreed with |
+| Assessment tools | The unit's tools in the category, how many have no current pre-use review, and how many are new or changed (tool details) since the last validation |
+| Not satisfactory | Results below the pass mark at those tools in the last 12 months, as a percentage of results |
+| Risk | The manager's rating (High, Medium, Low) and why; every rating is kept, the latest counts |
+| Next due | 1, 2 or 5 years after the last validation for high, medium or low risk (*Validation schedule* settings; at most 5, also for units not rated), with Never validated, Overdue, Due soon (90 days) or On schedule |
+
+The data comes first so the rating rests on it. Rows are ordered worst first. Download the schedule in any format
+(CSV, Excel, ODS, PDF and so on) to file it or send it on.
+
+Needs `report/evidencereporter:validate` (managers by default) at site level. Still to come: the validation report
+PDF.
 
 ## Settings
 
