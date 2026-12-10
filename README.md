@@ -119,6 +119,7 @@ status reason, subject assessment type, student activity date and when the chang
 | `02 Assessments/<course> - <activity>/Attempt N/` | An attempt record PDF for every assessed attempt (failed attempts included). Assignments: submitted files, online text, feedback files and annotated PDFs. Quizzes: every question with the learner's answer, mark, right answer and all feedback, including marker comments |
 | `02 Assessments/<course> - <activity>/Change history.pdf` | Every change to the learner's grade and feedback for the assessment, and the competency evidence log for its units, with changes after sign-off flagged (see *Change history*) |
 | `03 Prior learning/<evidence>/` | Evidence of prior learning details (PDF) and its files |
+| `index.html` | Opens offline in any browser: the learner, what the pack covers, a *Start here* link to the summary, assessments grouped by unit or criterion, and every file by folder with its SHA-256 checksum. Relative links only, no outside assets |
 | `README.txt`, `manifest.csv` | What the pack is, who generated it and when, and every file's size and SHA-256 checksum |
 
 The pack follows the **Include feedback** checkbox and the same access and release rules as the report, so it never holds more than the person downloading it could see in Moodle. Images inside question text and feedback aren't carried into the PDFs. Downloads are logged as *Evidence pack downloaded*.

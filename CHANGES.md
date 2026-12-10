@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.55.0 (2027-01-05)
+- **index.html in every evidence pack**: opens offline in any browser, with the learner and what the pack covers, a
+  *Start here* link to the evidence summary, the assessments grouped by unit or criterion, and every file by folder
+  with its SHA-256 checksum. Relative links only, no outside assets; redaction applies. The README points to it.
+
 ## 0.54.0 (2027-01-04)
 - **Validation records in sample downloads**: a *Validation records* folder with the validation report (PDF) of each
   validation made from the sample, the latest finalised validation of each sampled unit from other samples (learners

@@ -57,6 +57,9 @@ class evidence_pack {
     /** @var identity Learner identity and redaction choices. */
     private identity $identity;
 
+    /** @var array Assessment folder => [name, competency names], for the index. */
+    private array $assessmentfolders = [];
+
     /** @var string[] HTML of every PDF generated, kept in unit tests only (PDF text is compressed). */
     private array $renderedhtml = [];
 
@@ -175,6 +178,7 @@ class evidence_pack {
         }
         $this->add_prior_learning();
         $this->add_readme();
+        $this->add_index();
 
         // Manifest last, covering every other file.
         $csv = "path,bytes,sha256\n";
@@ -234,6 +238,8 @@ class evidence_pack {
             $folder = '02 ' . get_string('packassessments', 'report_evidencereporter') . '/'
                 . $this->safe_name(format_string($course->shortname) . ' - ' . $cm->get_formatted_name());
             $compnames = $this->competency_names($competenciesbycm[$cmid]);
+            $this->assessmentfolders[$folder] = ['name' => format_string($course->shortname) . ' - '
+                . $cm->get_formatted_name(), 'competencies' => array_values($compnames)];
             // The blank assessment tool the learner was assessed with.
             if (assessor_guide::supports($cm->modname) && get_config('report_evidencereporter', 'packassessorguides') !== '0') {
                 try {
@@ -374,6 +380,103 @@ class evidence_pack {
                 $this->add_file($folder, $file);
             }
         }
+    }
+
+    /**
+     * index.html: a page that opens offline in any browser, with the learner, what the pack covers, links to every
+     * file by folder and by unit, and each file's SHA-256 checksum. Relative links only, no outside assets.
+     */
+    private function add_index(): void {
+        global $USER, $SITE;
+        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $link = fn(string $path, string $text) => '<a href="' . implode('/', array_map('rawurlencode', explode('/', $path)))
+            . '">' . s($text) . '</a>';
+        $title = terms::get('evidencepack');
+        $html = '<header><h1>' . s($title) . '</h1><p class="org">' . s(branding::get_orgname()) . '</p>';
+        if (branding::get_header() !== '') {
+            $html .= '<p>' . s(branding::get_header()) . '</p>';
+        }
+        $html .= '</header>';
+
+        // Who and what.
+        $rows = $this->identity->rows() + $this->scope->describe() + [
+            get_string('generated', 'report_evidencereporter') => dates::datetime(time(), 'strftimedaydatetime') . ' · '
+                . $this->identity->staff(fullname($USER)) . ' · ' . format_string($SITE->fullname),
+            get_string('includefeedback', 'report_evidencereporter') => get_string($this->includefeedback ? 'yes' : 'no'),
+        ];
+        $html .= '<table class="details">';
+        foreach ($rows as $label => $value) {
+            $html .= '<tr><th>' . s($label) . '</th><td>' . s($value) . '</td></tr>';
+        }
+        $html .= '</table>';
+        if ($this->identity->is_redacted()) {
+            $html .= '<p class="note">' . s($this->identity->redaction_note()) . ' '
+                . s($str('redactionfilesnote')) . '</p>';
+        }
+
+        // Start here.
+        $paths = array_keys($this->files);
+        $summary = array_values(array_filter($paths, fn($p) => str_starts_with($p, '01 ')));
+        $html .= '<section><h2>' . s($str('packindexstart')) . '</h2><p>' . s($str('packindexintro')) . '</p><ul>';
+        foreach ($summary as $path) {
+            $html .= '<li>' . $link($path, $path) . '</li>';
+        }
+        $html .= '<li>' . $link('README.txt', 'README.txt') . '</li>';
+        $html .= '<li>' . $link('manifest.csv', 'manifest.csv') . ' – ' . s($str('packindexmanifest')) . '</li></ul></section>';
+
+        // By unit or criterion.
+        if ($this->assessmentfolders) {
+            $bycompetency = [];
+            foreach ($this->assessmentfolders as $folder => $info) {
+                foreach ($info['competencies'] as $name) {
+                    $bycompetency[$name][$folder] = $info['name'];
+                }
+            }
+            ksort($bycompetency, SORT_NATURAL | SORT_FLAG_CASE);
+            $html .= '<section><h2>' . s($str('packindexbyunit')) . '</h2>';
+            foreach ($bycompetency as $name => $folders) {
+                $html .= '<h3>' . s($name) . '</h3><ul>';
+                foreach ($folders as $folder => $label) {
+                    $html .= '<li><a href="#' . s(md5($folder)) . '">' . s($label) . '</a></li>';
+                }
+                $html .= '</ul>';
+            }
+            $html .= '</section>';
+        }
+
+        // Every file, by folder, with its checksum.
+        $byfolder = [];
+        foreach ($this->manifest as $row) {
+            $folder = str_contains($row['path'], '/') ? substr($row['path'], 0, strrpos($row['path'], '/')) : '';
+            $byfolder[$folder][] = $row;
+        }
+        ksort($byfolder, SORT_NATURAL);
+        $html .= '<section><h2>' . s($str('packindexfiles')) . '</h2><p>' . s($str('packindexfilesintro')) . '</p>';
+        foreach ($byfolder as $folder => $rows) {
+            $heading = $folder === '' ? $str('packindextop') : $folder;
+            $html .= '<h3 id="' . s(md5($folder)) . '">' . s($heading) . '</h3><table class="files"><tr><th>'
+                . s($str('packindexfile')) . '</th><th>' . s($str('packindexsize')) . '</th><th>SHA-256</th></tr>';
+            foreach ($rows as $row) {
+                $name = $folder === '' ? $row['path'] : substr($row['path'], strlen($folder) + 1);
+                $html .= '<tr><td>' . $link($row['path'], $name) . '</td><td class="num">' . s(display_size($row['size']))
+                    . '</td><td class="hash">' . s($row['sha256']) . '</td></tr>';
+            }
+            $html .= '</table>';
+        }
+        $html .= '</section>';
+        if (branding::get_footer() !== '') {
+            $html .= '<footer>' . s(branding::get_footer()) . '</footer>';
+        }
+        $css = 'body{font-family:Arial,Helvetica,sans-serif;color:#1d2125;max-width:60rem;margin:2rem auto;padding:0 1.5rem;'
+            . 'line-height:1.5}h1{margin-bottom:0}.org{color:#555;margin-top:.25rem}section{margin-top:2.5rem}'
+            . 'h2{border-bottom:2px solid #dee2e6;padding-bottom:.35rem}h3{margin-top:1.75rem;font-size:1.05rem}'
+            . 'table{border-collapse:collapse;width:100%;margin:.75rem 0}th,td{border:1px solid #dee2e6;padding:.4rem .6rem;'
+            . 'text-align:left;vertical-align:top}.details th{background:#f2f4f7;width:25%}.files th{background:#f2f4f7}'
+            . '.num{white-space:nowrap}.hash{font-family:monospace;font-size:.75rem;word-break:break-all;width:40%}'
+            . '.note{background:#fff8e1;border-left:4px solid #f0ad4e;padding:.6rem .9rem}'
+            . 'footer{margin-top:3rem;color:#555;font-size:.9rem}';
+        $this->add_content('index.html', '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' . s($title)
+            . '</title><style>' . $css . '</style></head><body>' . $html . '</body></html>');
     }
 
     /**

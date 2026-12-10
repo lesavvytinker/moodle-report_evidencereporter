@@ -171,6 +171,21 @@ final class evidence_pack_test extends \advanced_testcase {
             $this->assertEquals(strlen($entries[$path]), (int) $bytes);
         }
         $this->assertStringContainsString('Include feedback: Yes', $entries['README.txt']);
+
+        // The offline index links to files in the pack only, and lists their checksums.
+        $index = $entries['index.html'];
+        $this->assertStringContainsString('Sam Student', $index);
+        $this->assertStringNotContainsString('http', $index, 'No outside links or assets');
+        preg_match_all('/href="([^"#][^"]*)"/', $index, $matches);
+        $this->assertNotEmpty($matches[1]);
+        foreach ($matches[1] as $href) {
+            $this->assertArrayHasKey(rawurldecode(html_entity_decode($href)), $entries, $href);
+        }
+        $this->assertStringContainsString(hash('sha256', $entries['01 Competency evidence summary.pdf']), $index);
+        preg_match_all('/href="#([0-9a-f]{32})"/', $index, $anchors);
+        foreach ($anchors[1] as $anchor) {
+            $this->assertStringContainsString('id="' . $anchor . '"', $index);
+        }
     }
 
     /**
@@ -235,10 +250,11 @@ final class evidence_pack_test extends \advanced_testcase {
 
         $generated = $pack->get_rendered_html();
         $generated[] = $entries['README.txt'];
+        $generated[] = $entries['index.html'];
         $generated[] = implode("\n", array_keys($entries));
         $generated[] = $pack->get_filename();
-        // Summary, four attempt records, prior learning, two change histories, README, file names and pack name.
-        $this->assertCount(11, $generated);
+        // Summary, four attempt records, prior learning, two change histories, README, index, file names and pack name.
+        $this->assertCount(12, $generated);
         foreach ($generated as $text) {
             foreach (['Sam Student', $student->username, $student->email, 'Mel Marker', 'Admin User'] as $term) {
                 $this->assertStringNotContainsString($term, $text);
