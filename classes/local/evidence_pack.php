@@ -425,6 +425,14 @@ class evidence_pack {
         $html .= '<li>' . $link('manifest.csv', 'manifest.csv') . ' – ' . s($str('packindexmanifest')) . '</li></ul></section>';
 
         // By unit or criterion.
+        $grouped = [];
+        foreach ($this->manifest as $row) {
+            foreach (array_keys($this->assessmentfolders) as $assessmentfolder) {
+                if (str_starts_with($row['path'], $assessmentfolder . '/')) {
+                    $grouped[$assessmentfolder] = true;
+                }
+            }
+        }
         if ($this->assessmentfolders) {
             $bycompetency = [];
             foreach ($this->assessmentfolders as $folder => $info) {
@@ -437,17 +445,24 @@ class evidence_pack {
             foreach ($bycompetency as $name => $folders) {
                 $html .= '<h3>' . s($name) . '</h3><ul>';
                 foreach ($folders as $folder => $label) {
-                    $html .= '<li><a href="#' . s(md5($folder)) . '">' . s($label) . '</a></li>';
+                    $html .= '<li>' . (isset($grouped[$folder]) ? '<a href="#' . s(md5($folder)) . '">' . s($label) . '</a>'
+                        : s($label)) . '</li>';
                 }
                 $html .= '</ul>';
             }
             $html .= '</section>';
         }
 
-        // Every file, by folder, with its checksum.
+        // Every file, by folder (an assessment's attempts under the assessment), with its checksum.
         $byfolder = [];
         foreach ($this->manifest as $row) {
             $folder = str_contains($row['path'], '/') ? substr($row['path'], 0, strrpos($row['path'], '/')) : '';
+            foreach (array_keys($this->assessmentfolders) as $assessmentfolder) {
+                if (str_starts_with($row['path'], $assessmentfolder . '/')) {
+                    $folder = $assessmentfolder;
+                    break;
+                }
+            }
             $byfolder[$folder][] = $row;
         }
         ksort($byfolder, SORT_NATURAL);
