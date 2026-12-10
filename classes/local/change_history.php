@@ -276,6 +276,19 @@ class change_history {
             'learner' => s($learner),
             'activity' => s($cm->get_formatted_name()),
         ]));
+        if ($identity) {
+            // Who and what this is about, as on every document in a pack.
+            $details = new \html_table();
+            $details->attributes['class'] = 'table table-sm er-details';
+            $rows = $identity->rows() + [
+                get_string('course') => format_string(get_course($cm->course)->fullname),
+                $str('activity') => $cm->get_formatted_name(),
+            ];
+            foreach ($rows as $label => $value) {
+                $details->data[] = [\html_writer::tag('strong', s($label)), s($value)];
+            }
+            $out .= \html_writer::table($details);
+        }
         $signedoff = self::signed_off_time($userid, $cm);
         if ($signedoff) {
             $out .= \html_writer::tag('p', $str('historysignedoff', dates::datetime($signedoff)));
