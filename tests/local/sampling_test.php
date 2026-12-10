@@ -273,6 +273,7 @@ final class sampling_test extends \advanced_testcase {
      * A bulk download from a sample: one pack per sampled judgement, the register and the record.
      */
     public function test_bulk_build(): void {
+        global $DB;
         $this->resetAfterTest();
         $d = $this->setup_data();
         $this->setAdminUser();
@@ -309,6 +310,13 @@ final class sampling_test extends \advanced_testcase {
         $this->assertStringContainsString('Audit validation', $zip->getFromName('Validation records/Validation records.csv'));
         $this->assertStringContainsString('Validation records:', $zip->getFromName('README.txt'));
         $zip->close();
+
+        // Both downloads are in the export register, with the checksum of the file as stored.
+        $entries = $DB->get_records(exports::TABLE, ['type' => exports::TYPE_SAMPLE, 'sampleid' => $id], 'id');
+        $this->assertCount(2, $entries);
+        $this->assertSame(hash('sha256', $file->get_content()), end($entries)->sha256);
+        $this->assertSame($file->get_filename(), end($entries)->filename);
+        $this->assertNotEmpty(end($entries)->manifestsha256);
     }
 
     /**

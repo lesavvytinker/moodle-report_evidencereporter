@@ -124,4 +124,13 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // See the export register: every evidence pack, bulk and sample download made, and check a file against it.
+    'report/evidencereporter:viewexports' => [
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'riskbitmask' => RISK_PERSONAL,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
 ];

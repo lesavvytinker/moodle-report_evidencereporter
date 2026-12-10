@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.56.0 (2027-01-06)
+- **Export register** (Site administration > Reports > Export register): every evidence pack, bulk download and sample
+  download is recorded as it's made, with who, when, what it covered, redaction and feedback choices, and the ZIP's
+  SHA-256 checksum (and its manifest's). Record who each was sent to; check an uploaded file against the register to
+  show it's exactly what was exported; filter and download the register. New capability
+  report/evidencereporter:viewexports (managers). Privacy: entries are anonymised, not deleted.
+
 ## 0.55.0 (2027-01-05)
 - **index.html in every evidence pack**: opens offline in any browser, with the learner and what the pack covers, a
   *Start here* link to the evidence summary, the assessments grouped by unit or criterion, and every file by folder

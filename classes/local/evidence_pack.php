@@ -186,6 +186,7 @@ class evidence_pack {
             $csv .= '"' . str_replace('"', '""', $row['path']) . "\",{$row['size']},{$row['sha256']}\n";
         }
         $this->files['manifest.csv'] = [$csv];
+        $this->manifestcsv = $csv;
 
         $dir = make_request_directory();
         $zippath = $dir . '/pack.zip';
@@ -194,6 +195,15 @@ class evidence_pack {
             throw new \moodle_exception('packfailed', 'report_evidencereporter');
         }
         return $zippath;
+    }
+
+    /**
+     * The pack's manifest.csv, once built.
+     *
+     * @return string
+     */
+    public function get_manifest(): string {
+        return $this->manifestcsv;
     }
 
     /**

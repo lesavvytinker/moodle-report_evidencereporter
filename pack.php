@@ -72,4 +72,22 @@ $zippath = $pack->build();
     'other' => $scope->get_event_data() + ['includefeedback' => (int) $includefeedback] + array_map('intval', $redact),
 ])->trigger();
 
+// The export register: what was exported, how, and its checksum.
+\report_evidencereporter\local\exports::log(
+    \report_evidencereporter\local\exports::TYPE_PACK,
+    $zippath,
+    $pack->get_filename(),
+    [
+        'learnerid' => $learner->id,
+        'learners' => 1,
+        'description' => implode('; ', array_map(
+            fn($label, $value) => $label . ': ' . $value,
+            array_keys($scope->describe()),
+            $scope->describe()
+        )),
+        'includefeedback' => $includefeedback,
+        'manifest' => $pack->get_manifest(),
+    ] + $redact
+);
+
 send_temp_file($zippath, $pack->get_filename());

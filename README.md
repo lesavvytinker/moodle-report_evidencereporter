@@ -255,6 +255,16 @@ overdue, closed but not yet reviewed, and closed. Download the register in any f
 
 Needs `report/evidencereporter:improvements` (managers by default) at site level.
 
+## Export register
+
+**Site administration → Reports → Export register** (capability *See the export register*, managers by default) records every evidence pack, bulk download and sample download as it's made: when, who, the type, the learner (or how many learners), what it covered, the redaction and feedback choices, the file name and size, and the **SHA-256 checksum of the ZIP**, plus the checksum of the manifest inside it.
+
+- **Sent to:** record who each file was sent to and why (for example, *ASQA audit, January 2027*).
+- **Check a file:** upload a ZIP to see whether it is exactly a file exported from here. A match shows when it was exported, by whom and who it was sent to; any change to the file, however small, means no match. The uploaded file isn't kept.
+- Filter by type and date, and download the register (CSV, Excel and other formats).
+
+Entries are never deleted automatically. When a learner's data is deleted (privacy), their entries stay but are anonymised, and their name leaves the file name.
+
 ## Change history
 
 Auditors ask: *was anything changed after the fact?* **Change history** (beside each assessment in the evidence summary's *Assessment attempts*, for staff who can see all grades in the course) answers that for one learner and one assessment:

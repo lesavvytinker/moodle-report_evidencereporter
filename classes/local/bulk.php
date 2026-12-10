@@ -484,6 +484,18 @@ class bulk {
             userdate($requested, '%Y-%m-%d %H%M'),
             $parts > 1 ? get_string('bulkpart', 'report_evidencereporter', ['part' => $part, 'parts' => $parts]) : null,
         ], fn($bit) => $bit !== null))) . '.zip';
+        exports::log($sample ? exports::TYPE_SAMPLE : exports::TYPE_BULK, $zippath, $filename, [
+            'sampleid' => $sample ? (int) $sample->id : 0,
+            'learners' => $included,
+            'description' => implode(' · ', array_filter([
+                get_string($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries', 'report_evidencereporter'),
+                $sample ? format_string($sample->name) : $sourcename,
+                $framework ? ($framework->get('idnumber') ?: $framework->get('shortname')) : null,
+                $parts > 1 ? get_string('bulkpart', 'report_evidencereporter', ['part' => $part, 'parts' => $parts]) : null,
+            ])),
+            'includefeedback' => $includefeedback,
+            'manifest' => $files['index.csv'][0] ?? null,
+        ] + $redact);
         // Each download gets its own item ID, so two downloads with the same name never clash.
         $contextid = context_user::instance($USER->id)->id;
         $fs = get_file_storage();

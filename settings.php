@@ -49,6 +49,12 @@ $ADMIN->add('reports', new admin_externalpage(
     'report/evidencereporter:improvements'
 ));
 $ADMIN->add('reports', new admin_externalpage(
+    'report_evidencereporter_exports',
+    get_string('exportregister', 'report_evidencereporter'),
+    new moodle_url('/report/evidencereporter/exports.php'),
+    'report/evidencereporter:viewexports'
+));
+$ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_validationschedule',
     get_string('schedule', 'report_evidencereporter'),
     new moodle_url('/report/evidencereporter/schedule.php'),

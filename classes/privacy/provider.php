@@ -98,6 +98,14 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'closedby' => 'privacy:metadata:ci:closedby',
             'reviewedby' => 'privacy:metadata:ci:reviewedby',
         ], 'privacy:metadata:ci');
+        $collection->add_database_table(\report_evidencereporter\local\exports::TABLE, [
+            'userid' => 'privacy:metadata:exp:userid',
+            'learnerid' => 'privacy:metadata:exp:learnerid',
+            'filename' => 'privacy:metadata:exp:filename',
+            'sentto' => 'privacy:metadata:exp:sentto',
+            'notedby' => 'privacy:metadata:exp:notedby',
+            'timecreated' => 'privacy:metadata:exp:timecreated',
+        ], 'privacy:metadata:exp');
         $collection->add_database_table(validation::CHECKS, [
             'userid' => 'privacy:metadata:valc:userid',
             'notes' => 'privacy:metadata:valc:notes',
@@ -323,6 +331,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(validation::JUDGEMENTS);
             $DB->delete_records(validation::CHECKS);
             $DB->delete_records(\report_evidencereporter\local\improvements::TABLE);
+            $DB->delete_records(\report_evidencereporter\local\exports::TABLE);
             $DB->delete_records(\report_evidencereporter\local\validation_schedule::TABLE);
             $DB->delete_records(validation::VALIDATORS);
             $DB->delete_records(validation::FINDINGS);
@@ -594,6 +603,15 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $DB->set_field_select(\report_evidencereporter\local\validation_schedule::TABLE, 'userid', 0, "userid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'ownerid', 0, "ownerid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'closedby', 0, "closedby $in", $params);
+        // The export register stays as the RTO's record of what was sent; the people in it are anonymised, and a
+        // learner's name leaves the file name.
+        $exports = \report_evidencereporter\local\exports::TABLE;
+        $DB->set_field_select($exports, 'userid', 0, "userid $in", $params);
+        $DB->set_field_select($exports, 'notedby', 0, "notedby $in", $params);
+        $DB->execute(
+            "UPDATE {" . $exports . "} SET learnerid = 0, filename = :anon WHERE learnerid $in",
+            ['anon' => get_string('privacy:anonymousexport', 'report_evidencereporter')] + $params
+        );
     }
 
     /**
@@ -610,6 +628,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             \report_evidencereporter\local\validation_schedule::TABLE => ['userid'],
             validation::FINDINGS => ['ownerid', 'closedby', 'reviewedby'],
             \report_evidencereporter\local\improvements::TABLE => ['ownerid', 'createdby', 'closedby', 'reviewedby'],
+            \report_evidencereporter\local\exports::TABLE => ['userid', 'notedby', 'learnerid'],
         ];
     }
 
@@ -677,6 +696,21 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 validation::FINDINGS,
                 'ownerid = :u1 OR closedby = :u2',
                 ['u1' => $userid, 'u2' => $userid],
+                'id'
+            ))),
+            'exports' => array_values(array_map(fn($e) => [
+                'type' => $e->type,
+                'file' => $e->filename,
+                'covers' => $e->description,
+                'sha256' => $e->sha256,
+                'sentto' => $e->sentto,
+                'exportedbyyou' => \core_privacy\local\request\transform::yesno((int) $e->userid === $userid),
+                'aboutyou' => \core_privacy\local\request\transform::yesno((int) $e->learnerid === $userid),
+                'time' => $time((int) $e->timecreated),
+            ], $DB->get_records_select(
+                \report_evidencereporter\local\exports::TABLE,
+                'userid = :u1 OR learnerid = :u2 OR notedby = :u3',
+                ['u1' => $userid, 'u2' => $userid, 'u3' => $userid],
                 'id'
             ))),
             'validations' => array_values(array_map(

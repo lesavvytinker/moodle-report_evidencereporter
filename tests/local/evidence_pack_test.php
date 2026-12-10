@@ -172,6 +172,8 @@ final class evidence_pack_test extends \advanced_testcase {
         }
         $this->assertStringContainsString('Include feedback: Yes', $entries['README.txt']);
 
+        $this->assertSame($entries['manifest.csv'], $pack->get_manifest(), 'For the export register');
+
         // The offline index links to files in the pack only, and lists their checksums.
         $index = $entries['index.html'];
         $this->assertStringContainsString('Sam Student', $index);
