@@ -132,7 +132,8 @@ final class evidence_pack_test extends \advanced_testcase {
         [$framework, $student] = $this->setup_data();
         $this->setAdminUser();
 
-        $entries = $this->open_pack(new evidence_pack((int) $student->id, $framework->get('id')));
+        $pack = new evidence_pack((int) $student->id, $framework->get('id'));
+        $entries = $this->open_pack($pack);
         $paths = array_keys($entries);
         $assigndir = '02 Assessments/WHS - Risk assessment';
         $quizdir = '02 Assessments/WHS - Induction quiz';
