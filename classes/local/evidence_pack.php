@@ -264,6 +264,19 @@ class evidence_pack {
                     }
                 }
             }
+            // Every change to the grade and feedback, and the competency evidence log, for tamper evidence.
+            if (get_config('report_evidencereporter', 'packchangehistory') !== '0') {
+                try {
+                    $this->add_content($folder . '/' . $this->safe_name(
+                        get_string('history_packfile', 'report_evidencereporter')
+                    ) . '.pdf', $this->html_to_pdf(
+                        get_string('historytitle', 'report_evidencereporter'),
+                        change_history::html($this->userid, $cm, $this->identity, true, $this->includefeedback)
+                    ));
+                } catch (\Throwable $e) {
+                    debugging('Evidence Reporter: the change history could not be built: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                }
+            }
             foreach ($rows as $row) {
                 $attempt = $this->redact_attempt(attempts::format($row, $this->viewfullnames));
                 $attemptfolder = $folder . '/' . get_string(

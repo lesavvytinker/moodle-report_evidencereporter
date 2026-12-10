@@ -372,7 +372,7 @@
             <tbody>
                 {{#attempts}}
                 <tr>
-                    <td>{{activity}}{{#url}}<br><a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} viewattempt, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a><span class="er-printurl">{{.}}</span>{{/url}}</td>
+                    <td>{{activity}}{{#url}}<br><a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} viewattempt, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a><span class="er-printurl">{{.}}</span>{{/url}}{{#historyurl}}<br><a href="{{.}}" class="er-link er-noprint">{{#str}} historylink, report_evidencereporter {{/str}}</a>{{/historyurl}}</td>
                     <td>{{label}}</td>
                     <td>{{graded}}{{#submitted}}<br><span class="small text-muted">{{#str}} timesubmitted, report_evidencereporter {{/str}}: {{.}}</span>{{/submitted}}</td>
                     <td>{{grade}}</td>

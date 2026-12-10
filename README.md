@@ -117,6 +117,7 @@ status reason, subject assessment type, student activity date and when the chang
 |---|---|
 | `01 Competency evidence summary.pdf` | The summary: overview, every competency, evidence, attempts and a sign-off block |
 | `02 Assessments/<course> - <activity>/Attempt N/` | An attempt record PDF for every assessed attempt (failed attempts included). Assignments: submitted files, online text, feedback files and annotated PDFs. Quizzes: every question with the learner's answer, mark, right answer and all feedback, including marker comments |
+| `02 Assessments/<course> - <activity>/Change history.pdf` | Every change to the learner's grade and feedback for the assessment, and the competency evidence log for its units, with changes after sign-off flagged (see *Change history*) |
 | `03 Prior learning/<evidence>/` | Evidence of prior learning details (PDF) and its files |
 | `README.txt`, `manifest.csv` | What the pack is, who generated it and when, and every file's size and SHA-256 checksum |
 
@@ -252,6 +253,18 @@ overdue, closed but not yet reviewed, and closed. Download the register in any f
 
 Needs `report/evidencereporter:improvements` (managers by default) at site level.
 
+## Change history
+
+Auditors ask: *was anything changed after the fact?* **Change history** (beside each assessment in the evidence summary's *Assessment attempts*, for staff who can see all grades in the course) answers that for one learner and one assessment:
+
+- **Grade and feedback changes**, oldest first, from the gradebook's own grade history: when, who, what changed (grade, feedback, overridden in the gradebook, locked, hidden), the grade before and after, and the feedback before and after.
+- **Competency evidence log** for the units and criteria the assessment assesses: every rating, override and piece of evidence. Moodle adds to this log and never edits it.
+- **Changes after sign-off** are flagged: anything changed after the unit was first rated is highlighted, with a count at the top, so you can check each one has a reason on record.
+
+The same document goes in every evidence pack, in each assessment's folder (setting *Change history in packs*, on by default), with redaction applied. When the pack leaves out feedback, so does its change history.
+
+**Keep grade history.** Moodle deletes grade history older than *Grade history lifetime* (*Site administration → Grades → General settings*). Set it to **Never delete history**; the change history warns when it isn't. Changes made directly in the database, outside Moodle, are not recorded anywhere Moodle can show.
+
 ## Settings
 
 *Site administration → Plugins → Reports → Evidence Reporter*
@@ -271,6 +284,7 @@ Needs `report/evidencereporter:improvements` (managers by default) at site level
 | **Hold grades until RA and LLN are recorded** | For assessments that count toward the final grade: keep grades and feedback hidden until RA and LLN are recorded for every learner (see *RA and LLN before release*). On by default. |
 | **Attempts allowed** | For databases, forums, workshops and checklists, which have no attempt limit of their own: the number shown on the marking page ("Attempt 2 of 3") and when **No attempts left** appears. Default 3; 0 for no limit. |
 | **Summary sections** | Show or hide the evidence detail, the assessment attempts and the sign-off block. |
+| **Change history in packs** | Add each assessment's change history to evidence packs. On by default. |
 | **Sign-off heading and statement** | Your own heading (e.g. "Assessor declaration") and a declaration printed above the signature lines. |
 
 The page also lists the evidence sources found on the site.

@@ -516,12 +516,20 @@ class summary {
         $byactivity = attempts::get_for_user($userid, array_column($links, 'cmid'));
 
         $result = [];
+        $historyurls = [];
         foreach ($links as $link) {
             foreach ($byactivity[(int) $link->cmid] ?? [] as $raw) {
                 $attempt = attempts::format($raw, $viewfullnames);
                 try {
                     $cminfo = get_fast_modinfo((int) $link->course)->get_cm((int) $link->cmid);
                     $activity = $cminfo->get_formatted_name();
+                    if (!array_key_exists((int) $link->cmid, $historyurls)) {
+                        $historyurls[(int) $link->cmid] = change_history::can_view($cminfo)
+                            ? (new \moodle_url(
+                                '/report/evidencereporter/history.php',
+                                ['userid' => $userid, 'cmid' => $link->cmid]
+                            ))->out(false) : '';
+                    }
                 } catch (\Throwable $e) {
                     $activity = '';
                 }
@@ -540,6 +548,7 @@ class summary {
                     'feedback' => evidence_link::new_tab_html(!$identity ? $attempt->feedback : ($attempt->isentry
                         ? data_entries::comments_html($attempt->comments, $identity) : $identity->text($attempt->feedback))),
                     'url' => $attempt->url ? $attempt->url->out(false) : '',
+                    'historyurl' => $historyurls[(int) $link->cmid] ?? '',
                 ];
             }
         }

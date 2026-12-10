@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.0 (2027-01-03)
+- **Change history** (tamper evidence): beside each assessment in the evidence summary, staff who can see all grades
+  open every change to the learner's grade and feedback (when, who, what changed, before and after), from the
+  gradebook's own history, and the competency evidence log for the units it assesses.
+- Changes made **after the unit was signed off** are highlighted and counted, so each can be checked for a reason.
+- A warning when *Grade history lifetime* deletes history: set it to Never delete history for audits.
+- **Evidence packs** include *Change history.pdf* in each assessment's folder (setting *Change history in packs*, on
+  by default), redacted like the rest of the pack, without feedback when the pack leaves feedback out.
+
 ## 0.52.0 (2027-01-02)
 - **Continuous improvement register** (*Site administration → Reports → Continuous improvement register*, Outcome
   Standard 4.4): every improvement in one place. Improvements raised from learner feedback, complaints and appeals,
