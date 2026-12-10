@@ -298,6 +298,17 @@ final class sampling_test extends \advanced_testcase {
         $this->assertStringContainsString('validation sample', $zip->getFromName('README.txt'));
         $zip->close();
         $this->assertStringStartsWith('Evidence summaries - Audit', $file->get_filename());
+
+        // With validation records: the sample's validation, as a report with a list.
+        validation::create('Audit validation', $id);
+        $file = bulk::build(['sampleid' => $id, 'sourcetype' => 'course', 'sourceid' => 0, 'frameworkid' => 0,
+            'mode' => bulk::MODE_SUMMARIES, 'includefeedback' => 1, 'validationrecords' => 1]);
+        $file->copy_content_to($path);
+        $this->assertTrue($zip->open($path));
+        $this->assertNotFalse($zip->locateName('Validation records/Validation records.csv'));
+        $this->assertStringContainsString('Audit validation', $zip->getFromName('Validation records/Validation records.csv'));
+        $this->assertStringContainsString('Validation records:', $zip->getFromName('README.txt'));
+        $zip->close();
     }
 
     /**

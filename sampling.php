@@ -150,6 +150,7 @@ if (!$swapform && ($data = $downloadform->get_data())) {
         'competencyid' => 0,
         'mode' => $data->mode,
         'includefeedback' => (int) $data->includefeedback,
+        'validationrecords' => (int) $data->validationrecords,
         'redactname' => (int) $data->redactname,
         'redactusername' => (int) $data->redactusername,
         'redactstaff' => (int) $data->redactstaff,

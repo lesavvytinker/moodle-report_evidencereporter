@@ -50,6 +50,8 @@ class sample_download_form extends \moodleform {
         $mform->setDefault('mode', bulk::MODE_PACKS);
         $mform->addElement('advcheckbox', 'includefeedback', '', get_string('includefeedback', 'report_evidencereporter'));
         $mform->setDefault('includefeedback', 1);
+        $mform->addElement('advcheckbox', 'validationrecords', '', get_string('vrecordsinclude', 'report_evidencereporter'));
+        $mform->setDefault('validationrecords', 1);
         $redact = [];
         foreach (
             ['redactname' => 'redactlearnername', 'redactusername' => 'redactusername',

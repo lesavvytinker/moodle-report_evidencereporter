@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.0 (2027-01-04)
+- **Validation records in sample downloads**: a *Validation records* folder with the validation report (PDF) of each
+  validation made from the sample, the latest finalised validation of each sampled unit from other samples (learners
+  hidden), and the latest finalised pre-use review of each assessment tool for those units, plus a list showing what
+  each covers, its status, when it was finalised and whether its fingerprint still matches. Option *Include
+  validation records*, on by default.
+
 ## 0.53.0 (2027-01-03)
 - **Change history** (tamper evidence): beside each assessment in the evidence summary, staff who can see all grades
   open every change to the learner's grade and feedback (when, who, what changed, before and after), from the

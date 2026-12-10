@@ -151,6 +151,7 @@ Each sample is saved with its filters, the size of the eligible population, a **
 
 - **Sample register.csv:** every judgement, swaps included, with learner, unit, course, assessor, result, mark, date judged, group, how it was selected, status, its file, and blank **Validator findings** and **Judgement confirmed?** columns.
 - **Sampling record.txt:** who drew the sample and when, the filters, the population, the draw code and every swap with its reason.
+- **Validation records/** (tick *Include validation records*, on by default): the validation report (PDF) of each validation made from this sample, draft or finalised; the latest finalised validation of each sampled unit from other samples (their learners hidden); and the latest finalised pre-use review of each assessment tool for those units. **Validation records.csv** lists them with what each covers, its status, when it was finalised and whether its fingerprint still matches. Validators are named with their credentials, even when staff names are redacted.
 
 Uses the same capability as bulk downloads.
 

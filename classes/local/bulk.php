@@ -285,7 +285,7 @@ class bulk {
      * Build the bulk download as the current user and store it in their file area.
      *
      * @param array $options sourcetype, sourceid, frameworkid (0: each learner's learning plans), competencyid (one unit,
-     *     instead of a framework), mode, includefeedback,
+     *     instead of a framework), validationrecords (with a sample), mode, includefeedback,
      *     redactname, redactusername, redactstaff; groupfilter (course sources); and for one part of a bigger request
      *     (see {@see self::queue()}) userids, part, parts, first, total, requested
      * @return \stored_file
@@ -429,6 +429,7 @@ class bulk {
             $csv .= implode(',', array_map(fn($v) => '"' . str_replace('"', '""', (string) $v) . '"', $line)) . "\r\n";
         }
         $files['index.csv'] = [$csv];
+        $validationfiles = [];
         if ($sample) {
             $files[get_string('sampleregister', 'report_evidencereporter') . '.csv'] = [sampling::register_csv(
                 (int) $sample->id,
@@ -439,6 +440,10 @@ class bulk {
                 (int) $sample->id,
                 $redact
             )];
+            // The validations and pre-use reviews covering the sampled units.
+            $validationfiles = !empty($options['validationrecords'])
+                ? validation_records::files((int) $sample->id, !empty($redact['redactname'])) : [];
+            $files += $validationfiles;
         }
         $redactidentity = identity::from_flags((object) ['id' => 0], $redact);
         $files['README.txt'] = [implode("\r\n", array_filter([
@@ -458,6 +463,7 @@ class bulk {
                 'requested' => dates::datetime($requested, 'strftimedaydatetime'),
             ]) : null,
             $sample ? get_string('samplereadme', 'report_evidencereporter') : null,
+            $sample && !empty($validationfiles) ? get_string('vrecordsreadme', 'report_evidencereporter') : null,
             $redactidentity->redaction_note() ?: null,
             $redactidentity->is_redacted() ? get_string('redactionfilesnote', 'report_evidencereporter') : null,
             '',
