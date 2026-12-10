@@ -57,6 +57,9 @@ class evidence_pack {
     /** @var identity Learner identity and redaction choices. */
     private identity $identity;
 
+    /** @var string manifest.csv as built, for the export register. */
+    private string $manifestcsv = '';
+
     /** @var array Assessment folder => [name, competency names], for the index. */
     private array $assessmentfolders = [];
 
