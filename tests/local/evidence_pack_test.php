@@ -181,6 +181,8 @@ final class evidence_pack_test extends \advanced_testcase {
         [$framework, $student] = $this->setup_data();
         $this->setAdminUser();
 
+        // Change histories are covered by the redaction test below.
+        set_config('packchangehistory', 0, 'report_evidencereporter');
         $pack = new evidence_pack((int) $student->id, $framework->get('id'));
         $entries = $this->open_pack($pack);
         $reference = (new identity($student))->reference();
@@ -235,7 +237,8 @@ final class evidence_pack_test extends \advanced_testcase {
         $generated[] = $entries['README.txt'];
         $generated[] = implode("\n", array_keys($entries));
         $generated[] = $pack->get_filename();
-        $this->assertCount(9, $generated);
+        // Summary, four attempt records, prior learning, two change histories, README, file names and pack name.
+        $this->assertCount(11, $generated);
         foreach ($generated as $text) {
             foreach (['Sam Student', $student->username, $student->email, 'Mel Marker', 'Admin User'] as $term) {
                 $this->assertStringNotContainsString($term, $text);
