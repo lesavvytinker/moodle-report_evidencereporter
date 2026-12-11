@@ -860,7 +860,25 @@ $string['reccompare'] = 'Compare';
 $string['recdownload'] = 'Download every line (this session only)';
 $string['recexpired'] = 'Those results are no longer available. Run the comparison again.';
 $string['recfile'] = 'Results file from the SMS';
-$string['recfile_help'] = 'A CSV (or tab-separated) file exported from the student management system, one row per learner per unit, with a heading row. It needs the learner\'s ID, the unit code and the outcome code; a date is optional. AVETMISS NAT00120 exported as CSV works, as do VETtrak, aXcelerate and similar unit results exports. The file isn\'t kept: only its name and checksum are recorded.';
+$string['recfile_help'] = 'A CSV (or tab-separated) file with a heading row and one row per learner per unit: learner ID, unit code, outcome code and, optionally, a date. Make it with a custom report in your SMS (see How to get the file from your SMS). The file isn\'t kept: only its name and checksum are recorded.';
+$string['rechowto'] = 'How to get the file from your SMS';
+$string['rechowto_body'] = '<p>Set this up once in your SMS, then rerun it each time you reconcile.</p>
+<ol>
+<li><strong>Create a custom report</strong> in your SMS (its report builder, query tool or export) on unit or subject enrolments: one row per learner per unit.</li>
+<li><strong>Give it four columns, headed exactly:</strong>
+<ul>
+<li><strong>Learner ID</strong>: the SMS\'s ID for the learner (client identifier or student number). Moodle must hold the same value, in the field chosen under Match learners by (ID number by default).</li>
+<li><strong>Unit code</strong>: the unit\'s national code, the same as the competency\'s ID number in Moodle.</li>
+<li><strong>Outcome</strong>: the outcome code, in the same scheme as Moodle\'s reporting standard (Evidence Reporter settings, Unit results for SMS): AVETMISS outcome identifiers (20, 30, 40, 51, 70…), VET Information Standard status reasons, or your own codes. Leave it blank, or use 70, for units still in progress.</li>
+<li><strong>Date</strong> (optional): the outcome or activity end date.</li>
+</ul></li>
+<li><strong>Filter it</strong> to the qualification, intake or period you are checking. Keep units still in progress in the report, so they are counted.</li>
+<li><strong>Export as CSV</strong> (comma or tab separated) with the heading row, and save the report so you can rerun it.</li>
+</ol>
+<p><strong>Before the first run</strong>, check in Moodle that each learner\'s ID matches the SMS (upload users with their ID numbers if not), that unit ID numbers match the SMS\'s unit codes, and that the reporting standard matches the codes your SMS exports. If your SMS exports its own codes or words (for example C and NYC), choose Own codes in the reporting standard and enter them.</p>
+<p><strong>If your SMS can\'t rename columns</strong>, leave its headings as they are and type them under Columns in the file. Common headings such as Client Identifier, Student ID, Subject Identifier and Outcome Identifier - National are found automatically.</p>
+<p><strong>Each time:</strong> run the report, upload it here and Compare. Fix each difference in Moodle or the SMS, then run it again until only Matches remain. The log below records each run.</p>';
+$string['rechowtotemplate'] = 'Download a template file';
 $string['reclearnerid'] = 'Learner ID';
 $string['recline'] = 'Line in file';
 $string['recmatchfield'] = 'Match learners by';
@@ -872,7 +890,7 @@ $string['recnocolumnrole'] = 'Couldn\'t find the {$a}. Type its heading under Co
 $string['recnoheader'] = 'The file is empty or has no heading row.';
 $string['recnorows'] = 'The file has a heading row but no results.';
 $string['reconcile'] = 'SMS reconciliation';
-$string['reconcileintro'] = 'Upload a unit results file from your student management system to compare it with Moodle, learner by learner and unit by unit. Codes are compared under the reporting standard set for Unit results for SMS. Each run is logged below.';
+$string['reconcileintro'] = 'Upload a unit results file from your student management system to compare it with Moodle, learner by learner and unit by unit. It works with any SMS that can export a custom report as CSV. Codes are compared under the reporting standard set for Unit results for SMS. Each run is logged below.';
 $string['recrated'] = 'Rated in Moodle';
 $string['recread'] = 'Read {$a->rows} rows from {$a->file} ({$a->columns}).';
 $string['recresults'] = 'Results';

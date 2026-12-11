@@ -51,6 +51,14 @@ final class reconciliation_test extends \advanced_testcase {
         $this->assertSame('S1', $rows[0]->learner);
         $this->assertSame('U1', $rows[0]->unit);
 
+        // The headings the guidance and template recommend are found without typing them.
+        [$rows, $columns, $errors] = reconciliation::read_csv("Learner ID,Unit code,Outcome,Date\nS0001,CHCCCS007,20,\n");
+        $this->assertSame([], $errors);
+        $this->assertSame(
+            ['learner' => 'Learner ID', 'unit' => 'Unit code', 'outcome' => 'Outcome', 'date' => 'Date'],
+            $columns
+        );
+
         [, , $errors] = reconciliation::read_csv("Student ID,Unit code\nS1,U1\n");
         $this->assertCount(1, $errors, 'No outcome column');
         [, , $errors] = reconciliation::read_csv("Student ID,Unit code,Outcome\n", ['unit' => 'Module']);

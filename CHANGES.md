@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.57.1 (2027-01-07)
+- **SMS reconciliation guidance for any SMS**: *How to get the file from your SMS* on the page explains the custom
+  report to build in any student management system (Learner ID, Unit code, Outcome, Date), what to check before the
+  first run, and what to do if the SMS can't rename columns or uses its own codes; plus a template file to download.
+
 ## 0.57.0 (2027-01-07)
 - **SMS reconciliation** (Site administration > Reports > SMS reconciliation): upload a unit results file from the
   student management system (AVETMISS NAT00120 as CSV, VETtrak, aXcelerate and the like) and compare it with Moodle's

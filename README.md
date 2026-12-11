@@ -259,9 +259,22 @@ Needs `report/evidencereporter:improvements` (managers by default) at site level
 
 **Site administration → Reports → SMS reconciliation** (capability *Compare Moodle's unit results with the student management system*, managers by default) checks that the SMS and Moodle agree, before an auditor finds out they don't.
 
-1. Export unit results from the SMS as CSV (or tab-separated), one row per learner per unit, with a heading row: learner ID, unit code, outcome code and (optionally) a date. AVETMISS NAT00120 as CSV, VETtrak, aXcelerate and similar exports work. Columns are found from their headings (*Client Identifier*, *Student ID*, *Subject Identifier*, *Unit code*, *Outcome Identifier - National*, *Outcome*…), or type the headings yourself.
-2. Choose the Moodle courses to compare with (a category and its subcategories, or all), and the Moodle field that holds the SMS learner ID (ID number, username, email or a custom profile field).
-3. **Compare.** Codes are compared under the reporting standard set for Unit results for SMS (AVETMISS, VET Information Standard or your own codes); "20 - Competency achieved" counts as 20, and case and spaces in IDs and unit codes don't matter.
+It works with any SMS that can export a custom report as CSV. The page has the same guidance under *How to get the file from your SMS*, and a template file.
+
+**Set up once in your SMS.** Create a custom report (its report builder, query tool or export) on unit or subject enrolments, one row per learner per unit, with four columns headed exactly:
+
+| Heading | What goes in it |
+|---|---|
+| `Learner ID` | The SMS's ID for the learner (client identifier or student number). Moodle must hold the same value in the field you match on (ID number by default, or username, email or a custom profile field). |
+| `Unit code` | The unit's national code, the same as the competency's ID number in Moodle. |
+| `Outcome` | The outcome code, in the same scheme as Moodle's reporting standard (*Unit results for SMS* settings): AVETMISS outcome identifiers, VET Information Standard status reasons, or your own codes. Blank or 70 for units still in progress. |
+| `Date` | Optional: the outcome or activity end date. |
+
+Filter it to the qualification, intake or period you're checking, keep units still in progress in it, export as CSV (comma or tab separated) with the heading row, and save it to rerun.
+
+**Before the first run,** check that learner IDs and unit codes match between Moodle and the SMS, and that Moodle's reporting standard matches the codes your SMS exports. If the SMS exports its own codes or words (for example C and NYC), choose *Own codes* and enter them. If the SMS can't rename columns, type its headings under *Columns in the file*; common headings (Client Identifier, Student ID, Subject Identifier, Outcome Identifier - National and so on) are found automatically.
+
+**Each time:** run the report, upload it, choose the Moodle courses to compare with (a category and its subcategories, or all) and the learner field, and **Compare**. "20 - Competency achieved" counts as 20, and case and spaces in IDs and unit codes don't matter. Fix each difference in Moodle or the SMS and run it again until only matches remain.
 
 Each learner and unit gets a status, most serious first:
 

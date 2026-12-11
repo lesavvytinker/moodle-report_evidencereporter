@@ -30,6 +30,7 @@ use report_evidencereporter\local\dates;
 use report_evidencereporter\local\reconciliation;
 
 $download = optional_param('download', '', PARAM_ALPHA);
+$template = optional_param('template', 0, PARAM_BOOL);
 $runid = optional_param('run', 0, PARAM_INT);
 
 admin_externalpage_setup('report_evidencereporter_reconcile');
@@ -52,6 +53,21 @@ $cells = fn($line) => [
     $line->rated ? dates::datetime((int) $line->rated) : '',
     $line->smsline ?: '',
 ];
+
+// A template for the SMS's custom report: the headings found automatically, with an example row.
+if ($template) {
+    $code = \report_evidencereporter\local\sms_export::code('competent');
+    $continuing = \report_evidencereporter\local\sms_export::code('continuing');
+    send_file(
+        "Learner ID,Unit code,Outcome,Date\r\nS0001,CHCCCS007,{$code},2027-03-31\r\nS0001,CHCLEG001,{$continuing},\r\n",
+        clean_filename($str('reconcile') . ' template.csv'),
+        0,
+        0,
+        true,
+        true,
+        'text/csv'
+    );
+}
 
 // Download a run's results (kept for this session only).
 if ($download && $runid) {
@@ -149,6 +165,17 @@ if ($data = $form->get_data()) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading($str('reconcile'));
 echo html_writer::tag('p', $str('reconcileintro'));
+echo html_writer::tag(
+    'details',
+    html_writer::tag('summary', s($str('rechowto')), ['class' => 'fw-bold']) . html_writer::div(
+        $str('rechowto_body') . html_writer::tag('p', html_writer::link(
+            new moodle_url('/report/evidencereporter/reconcile.php', ['template' => 1]),
+            $str('rechowtotemplate')
+        )),
+        'mt-3'
+    ),
+    ['class' => 'border rounded p-3 my-3']
+);
 echo $output;
 echo html_writer::div('', 'my-4');
 $form->display();
