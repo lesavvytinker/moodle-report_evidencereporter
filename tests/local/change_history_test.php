@@ -114,13 +114,14 @@ final class change_history_test extends \advanced_testcase {
     public function test_after_signoff(): void {
         global $DB;
         $d = $this->setup_data();
-        $this->grade($d, 75, 'Meets the criteria', time() - 3000);
+        $now = time();
+        $this->grade($d, 75, 'Meets the criteria', $now - 3000);
         $this->setAdminUser();
         \core_competency\api::grade_competency_in_course($d->course, (int) $d->learner->id, (int) $d->unit->get('id'), 2);
-        $DB->set_field('competency_evidence', 'timecreated', time() - 2000);
-        $this->grade($d, 45, 'Changed later', time() - 1000);
+        $DB->set_field('competency_evidence', 'timecreated', $now - 2000);
+        $this->grade($d, 45, 'Changed later', $now - 1000);
 
-        $this->assertSame(time() - 2000, change_history::signed_off_time((int) $d->learner->id, $d->cm));
+        $this->assertSame($now - 2000, change_history::signed_off_time((int) $d->learner->id, $d->cm));
         $changes = change_history::grade_changes((int) $d->learner->id, $d->cm);
         $this->assertFalse($changes[0]->aftersignoff);
         $this->assertTrue($changes[1]->aftersignoff);
