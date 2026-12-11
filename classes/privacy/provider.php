@@ -106,6 +106,11 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'notedby' => 'privacy:metadata:exp:notedby',
             'timecreated' => 'privacy:metadata:exp:timecreated',
         ], 'privacy:metadata:exp');
+        $collection->add_database_table(\report_evidencereporter\local\reconciliation::TABLE, [
+            'userid' => 'privacy:metadata:rec:userid',
+            'filename' => 'privacy:metadata:rec:filename',
+            'timecreated' => 'privacy:metadata:rec:timecreated',
+        ], 'privacy:metadata:rec');
         $collection->add_database_table(validation::CHECKS, [
             'userid' => 'privacy:metadata:valc:userid',
             'notes' => 'privacy:metadata:valc:notes',
@@ -332,6 +337,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(validation::CHECKS);
             $DB->delete_records(\report_evidencereporter\local\improvements::TABLE);
             $DB->delete_records(\report_evidencereporter\local\exports::TABLE);
+            $DB->delete_records(\report_evidencereporter\local\reconciliation::TABLE);
             $DB->delete_records(\report_evidencereporter\local\validation_schedule::TABLE);
             $DB->delete_records(validation::VALIDATORS);
             $DB->delete_records(validation::FINDINGS);
@@ -608,6 +614,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $exports = \report_evidencereporter\local\exports::TABLE;
         $DB->set_field_select($exports, 'userid', 0, "userid $in", $params);
         $DB->set_field_select($exports, 'notedby', 0, "notedby $in", $params);
+        $DB->set_field_select(\report_evidencereporter\local\reconciliation::TABLE, 'userid', 0, "userid $in", $params);
         $DB->execute(
             "UPDATE {" . $exports . "} SET learnerid = 0, filename = :anon WHERE learnerid $in",
             ['anon' => get_string('privacy:anonymousexport', 'report_evidencereporter')] + $params
@@ -629,6 +636,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             validation::FINDINGS => ['ownerid', 'closedby', 'reviewedby'],
             \report_evidencereporter\local\improvements::TABLE => ['ownerid', 'createdby', 'closedby', 'reviewedby'],
             \report_evidencereporter\local\exports::TABLE => ['userid', 'notedby', 'learnerid'],
+            \report_evidencereporter\local\reconciliation::TABLE => ['userid'],
         ];
     }
 
@@ -713,6 +721,12 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 ['u1' => $userid, 'u2' => $userid, 'u3' => $userid],
                 'id'
             ))),
+            'reconciliations' => array_values(array_map(fn($r) => [
+                'file' => $r->filename,
+                'sha256' => $r->sha256,
+                'totals' => $r->totals,
+                'time' => $time((int) $r->timecreated),
+            ], $DB->get_records(\report_evidencereporter\local\reconciliation::TABLE, ['userid' => $userid], 'id'))),
             'validations' => array_values(array_map(
                 fn($v) => ['name' => format_string($v->name), 'started' => $time((int) $v->timecreated),
                     'finalised' => $time((int) $v->timefinalised)],

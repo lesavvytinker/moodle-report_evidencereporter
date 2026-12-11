@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.57.0 (2027-01-07)
+- **SMS reconciliation** (Site administration > Reports > SMS reconciliation): upload a unit results file from the
+  student management system (AVETMISS NAT00120 as CSV, VETtrak, aXcelerate and the like) and compare it with Moodle's
+  unit results, learner by learner and unit by unit. Flags results in the SMS without a Moodle rating, different
+  results, ratings not yet in the SMS, and learners or units Moodle doesn't know. Columns found from their headings;
+  learners matched by ID number, username, email or a custom profile field; codes compared under the site's reporting
+  standard. Each run logged (who, when, file checksum, totals). New capability report/evidencereporter:reconcile.
+
 ## 0.56.0 (2027-01-06)
 - **Export register** (Site administration > Reports > Export register): every evidence pack, bulk download and sample
   download is recorded as it's made, with who, when, what it covered, redaction and feedback choices, and the ZIP's

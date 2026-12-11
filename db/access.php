@@ -133,4 +133,13 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Compare Moodle's unit results with a results file from the student management system.
+    'report/evidencereporter:reconcile' => [
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'riskbitmask' => RISK_PERSONAL,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
 ];

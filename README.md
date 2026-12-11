@@ -255,6 +255,26 @@ overdue, closed but not yet reviewed, and closed. Download the register in any f
 
 Needs `report/evidencereporter:improvements` (managers by default) at site level.
 
+## SMS reconciliation
+
+**Site administration → Reports → SMS reconciliation** (capability *Compare Moodle's unit results with the student management system*, managers by default) checks that the SMS and Moodle agree, before an auditor finds out they don't.
+
+1. Export unit results from the SMS as CSV (or tab-separated), one row per learner per unit, with a heading row: learner ID, unit code, outcome code and (optionally) a date. AVETMISS NAT00120 as CSV, VETtrak, aXcelerate and similar exports work. Columns are found from their headings (*Client Identifier*, *Student ID*, *Subject Identifier*, *Unit code*, *Outcome Identifier - National*, *Outcome*…), or type the headings yourself.
+2. Choose the Moodle courses to compare with (a category and its subcategories, or all), and the Moodle field that holds the SMS learner ID (ID number, username, email or a custom profile field).
+3. **Compare.** Codes are compared under the reporting standard set for Unit results for SMS (AVETMISS, VET Information Standard or your own codes); "20 - Competency achieved" counts as 20, and case and spaces in IDs and unit codes don't matter.
+
+Each learner and unit gets a status, most serious first:
+
+| Status | Meaning |
+|---|---|
+| In the SMS without a Moodle rating | A final result in the SMS with no rating in Moodle behind it. Find the evidence or correct the SMS. |
+| Different result | Both have a result and they differ. |
+| Not yet in the SMS | Rated in Moodle, but missing or still in progress in the SMS file (for learners the file covers). |
+| Learner not in Moodle / Unit not in Moodle | The ID or unit code isn't in Moodle (fine for units delivered outside Moodle). |
+| Matches | Same result, or in progress in both. |
+
+Names link to the learner's evidence summary for the unit. Download every line (CSV, Excel and other formats) during the same session. The uploaded file isn't kept: each run is logged with who ran it, when, the file's name and SHA-256 checksum, and the totals, as a record that reconciliation is done.
+
 ## Export register
 
 **Site administration → Reports → Export register** (capability *See the export register*, managers by default) records every evidence pack, bulk download and sample download as it's made: when, who, the type, the learner (or how many learners), what it covered, the redaction and feedback choices, the file name and size, and the **SHA-256 checksum of the ZIP**, plus the checksum of the manifest inside it.
