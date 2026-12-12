@@ -97,7 +97,9 @@ class statuschange extends base {
             ->add_callback(static fn(?string $value): string =>
                 $value === null ? '' : get_string('vetisreason_' . $value, 'report_evidencereporter'));
         $columns[] = $this->column('assessmenttype', "{$s}.isrpl", column::TYPE_BOOLEAN)
-            ->add_callback(static fn($value): string => $value === null ? '' : sms_export::vetis_assessment_type((bool) $value));
+            ->add_field("{$s}.reason", 'reason')
+            ->add_callback(static fn($value, \stdClass $row): string => $value === null ? ''
+                : sms_export::vetis_assessment_type((bool) $value, (string) ($row->reason ?? '')));
         $columns[] = $this->column('activitydate', "{$s}.activitydate", column::TYPE_TIMESTAMP)
             ->add_callback([sms_export::class, 'date']);
         $columns[] = $this->column('qualificationcode', sms_export::qualification_code_sql("{$s}.competencyid"))

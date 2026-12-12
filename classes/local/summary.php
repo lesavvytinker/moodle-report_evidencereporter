@@ -196,6 +196,7 @@ class summary {
      *                  also per competency), adjustments (the adjustments alone), restricted (bool), scope
      */
     public static function build(int $userid, scope|int $scope, ?identity $identity = null): stdClass {
+        $credits = credit_transfer::for_user($userid);
         global $DB, $USER;
         if (is_int($scope)) {
             $scope = scope::for_framework($userid, $scope);
@@ -319,6 +320,7 @@ class summary {
                 'frozen' => isset($frozen[$comp->id]),
                 'currentrating' => $currentrating,
                 'proficient' => $isproficient,
+                'credittransfer' => isset($credits[(int) $comp->id]) ? credit_transfer::note($credits[(int) $comp->id]) : '',
                 'judgementdate' => $judgement ? $judgement->timecreated : null,
                 'judgementby' => $judgement ? $judgement->assessor : '',
                 'judgementrating' => $judgement ? $judgement->ratinggiven : '',

@@ -111,6 +111,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'filename' => 'privacy:metadata:rec:filename',
             'timecreated' => 'privacy:metadata:rec:timecreated',
         ], 'privacy:metadata:rec');
+        $collection->add_database_table(\report_evidencereporter\local\credit_transfer::TABLE, [
+            'userid' => 'privacy:metadata:ct:userid',
+            'issuer' => 'privacy:metadata:ct:issuer',
+            'achieved' => 'privacy:metadata:ct:achieved',
+            'note' => 'privacy:metadata:ct:note',
+            'recordedby' => 'privacy:metadata:ct:recordedby',
+        ], 'privacy:metadata:ct');
         $collection->add_database_table(validation::CHECKS, [
             'userid' => 'privacy:metadata:valc:userid',
             'notes' => 'privacy:metadata:valc:notes',
@@ -338,6 +345,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(\report_evidencereporter\local\improvements::TABLE);
             $DB->delete_records(\report_evidencereporter\local\exports::TABLE);
             $DB->delete_records(\report_evidencereporter\local\reconciliation::TABLE);
+            $DB->delete_records(\report_evidencereporter\local\credit_transfer::TABLE);
             $DB->delete_records(\report_evidencereporter\local\validation_schedule::TABLE);
             $DB->delete_records(validation::VALIDATORS);
             $DB->delete_records(validation::FINDINGS);
@@ -615,6 +623,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $DB->set_field_select($exports, 'userid', 0, "userid $in", $params);
         $DB->set_field_select($exports, 'notedby', 0, "notedby $in", $params);
         $DB->set_field_select(\report_evidencereporter\local\reconciliation::TABLE, 'userid', 0, "userid $in", $params);
+        $DB->delete_records_select(\report_evidencereporter\local\credit_transfer::TABLE, "userid $in", $params);
+        $DB->set_field_select(\report_evidencereporter\local\credit_transfer::TABLE, 'recordedby', 0, "recordedby $in", $params);
         $DB->execute(
             "UPDATE {" . $exports . "} SET learnerid = 0, filename = :anon WHERE learnerid $in",
             ['anon' => get_string('privacy:anonymousexport', 'report_evidencereporter')] + $params
@@ -637,6 +647,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             \report_evidencereporter\local\improvements::TABLE => ['ownerid', 'createdby', 'closedby', 'reviewedby'],
             \report_evidencereporter\local\exports::TABLE => ['userid', 'notedby', 'learnerid'],
             \report_evidencereporter\local\reconciliation::TABLE => ['userid'],
+            \report_evidencereporter\local\credit_transfer::TABLE => ['userid', 'recordedby'],
         ];
     }
 
@@ -719,6 +730,20 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 \report_evidencereporter\local\exports::TABLE,
                 'userid = :u1 OR learnerid = :u2 OR notedby = :u3',
                 ['u1' => $userid, 'u2' => $userid, 'u3' => $userid],
+                'id'
+            ))),
+            'credittransfers' => array_values(array_map(fn($c) => [
+                'unit' => (string) $DB->get_field('competency', 'idnumber', ['id' => $c->competencyid]),
+                'issuer' => $c->issuer,
+                'achieved' => $c->achieved ? $time((int) $c->achieved) : '',
+                'verified' => $c->verified,
+                'note' => $c->note,
+                'aboutyou' => \core_privacy\local\request\transform::yesno((int) $c->userid === $userid),
+                'time' => $time((int) $c->timecreated),
+            ], $DB->get_records_select(
+                \report_evidencereporter\local\credit_transfer::TABLE,
+                'userid = :cu1 OR recordedby = :cu2',
+                ['cu1' => $userid, 'cu2' => $userid],
                 'id'
             ))),
             'reconciliations' => array_values(array_map(fn($r) => [

@@ -39,11 +39,16 @@ use core_competency\evidence;
  */
 class sms_export {
     /** @var string[] Outcome keys, in the order they are worked out. */
-    public const OUTCOMES = ['rpl', 'competent', 'notyet', 'withdrawn', 'continuing'];
+    public const OUTCOMES = ['credit', 'rpl', 'rplnotgranted', 'competent', 'notyet', 'withdrawn', 'continuing'];
+
+    /** @var string[] Outcomes that are a result (the unit is rated). */
+    public const RATED = ['credit', 'rpl', 'rplnotgranted', 'competent', 'notyet'];
 
     /** @var string[] Default codes (AVETMISS outcome identifiers). */
     public const DEFAULT_CODES = [
+        'credit' => '60',
         'rpl' => '51',
+        'rplnotgranted' => '52',
         'competent' => '20',
         'notyet' => '30',
         'withdrawn' => '40',
@@ -178,8 +183,11 @@ class sms_export {
     public static function outcome_sql(string $ucc): string {
         $rpl = self::in_list(self::get_rpl_course_ids());
         $withdrawn = self::withdrawn_sql("{$ucc}.userid", "{$ucc}.courseid");
+        $credit = credit_transfer::exists_sql("{$ucc}.userid", "{$ucc}.competencyid");
         return "CASE
+                  WHEN {$ucc}.grade IS NOT NULL AND {$ucc}.proficiency = 1 AND {$credit} THEN 'credit'
                   WHEN {$ucc}.grade IS NOT NULL AND {$ucc}.proficiency = 1 AND {$ucc}.courseid {$rpl} THEN 'rpl'
+                  WHEN {$ucc}.grade IS NOT NULL AND {$ucc}.courseid {$rpl} THEN 'rplnotgranted'
                   WHEN {$ucc}.grade IS NOT NULL AND {$ucc}.proficiency = 1 THEN 'competent'
                   WHEN {$ucc}.grade IS NOT NULL THEN 'notyet'
                   WHEN ({$withdrawn}) = 1 THEN 'withdrawn'
@@ -322,7 +330,9 @@ class sms_export {
      */
     public static function vetis_status(string $outcome, bool $commenced): string {
         switch ($outcome) {
+            case 'credit':
             case 'rpl':
+            case 'rplnotgranted':
             case 'competent':
             case 'notyet':
                 $status = 'concluded';
@@ -348,7 +358,9 @@ class sms_export {
      */
     public static function vetis_reason(string $outcome, bool $commenced): string {
         $map = [
+            'credit' => 'credittransfer',
             'rpl' => 'successful',
+            'rplnotgranted' => 'unsuccessful',
             'competent' => 'successful',
             'notyet' => 'unsuccessful',
             'withdrawn' => $commenced ? 'formalwithdrawal' : 'notapplicable',
@@ -358,12 +370,17 @@ class sms_export {
     }
 
     /**
-     * VET Information Standard subject assessment type: Recognition of prior learning in an RPL course, else Standard.
+     * VET Information Standard subject assessment type: Not applicable for a credit transfer, Recognition of prior
+     * learning in an RPL course, else Standard.
      *
      * @param bool $isrpl
+     * @param string $outcome Outcome or status reason, when known
      * @return string
      */
-    public static function vetis_assessment_type(bool $isrpl): string {
+    public static function vetis_assessment_type(bool $isrpl, string $outcome = ''): string {
+        if ($outcome === 'credit' || $outcome === 'credittransfer') {
+            return get_string('vetisassessment_notapplicable', 'report_evidencereporter');
+        }
         return get_string($isrpl ? 'vetisassessment_rpl' : 'vetisassessment_standard', 'report_evidencereporter');
     }
 
@@ -377,7 +394,9 @@ class sms_export {
      */
     public static function activity_time(stdClass $row): int {
         switch ((string) ($row->outcome ?? '')) {
+            case 'credit':
             case 'rpl':
+            case 'rplnotgranted':
             case 'competent':
             case 'notyet':
                 return (int) $row->rated;

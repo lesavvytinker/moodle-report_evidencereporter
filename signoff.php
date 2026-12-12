@@ -101,6 +101,13 @@ if (in_array($action, ['review', 'confirm'], true)) {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading($str('signoffunits'));
+if ($any && has_capability('moodle/competency:competencygrade', $context)) {
+    echo html_writer::div($OUTPUT->single_button(
+        new moodle_url('/report/evidencereporter/credittransfer.php', ['courseid' => $course->id]),
+        $str('ct'),
+        'get'
+    ), 'mb-3');
+}
 if (groups_get_course_groupmode($course)) {
     echo groups_print_course_menu($course, $url, true);
 }

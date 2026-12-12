@@ -187,7 +187,7 @@ class unitresult extends base {
             ->set_is_sortable(false)
             ->set_disabled_aggregation_all()
             ->add_callback(static fn(?string $value, \stdClass $row): string =>
-                $value === null ? '' : sms_export::vetis_assessment_type(!empty($row->isrpl)));
+                $value === null ? '' : sms_export::vetis_assessment_type(!empty($row->isrpl), $value));
 
         $columns[] = $state($this->column('activitydate', $outcome))
             ->set_is_sortable(false)

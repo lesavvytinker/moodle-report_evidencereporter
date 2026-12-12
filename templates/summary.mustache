@@ -200,7 +200,8 @@
                     {{#declcomplete}}<br><span class="badge er-declcomplete" title="{{declmissingtext}}">{{#str}} declflagcomplete, report_evidencereporter {{/str}}</span>{{/declcomplete}}
                     {{#declmissing}}<br><span class="badge er-declflag" title="{{declmissingtext}}">{{#str}} declflagmissing, report_evidencereporter {{/str}}</span>{{/declmissing}}
                 </td>
-                <td>{{currentrating}}{{#proficient}} <span class="badge bg-success">{{terms.proficient}}</span>{{/proficient}}</td>
+                <td>{{currentrating}}{{#proficient}} <span class="badge bg-success">{{terms.proficient}}</span>{{/proficient}}
+                    {{#credittransfer}}<br><span class="badge bg-info text-dark">{{#str}} ctbadge, report_evidencereporter {{/str}}</span> <span class="small">{{.}}</span>{{/credittransfer}}</td>
                 <td>{{#judgementrating}}{{.}} &middot; {{/judgementrating}}{{judgementdate}}{{#judgementby}}<br><span class="small">{{.}}</span>{{/judgementby}}</td>
                 <td>{{#noevidence}}<span class="text-muted">{{#str}} noevidence, report_evidencereporter {{/str}}</span>{{/noevidence}}{{^noevidence}}{{evidencecount}}{{/noevidence}}</td>
                 <td>{{#attemptcount}}{{.}}{{/attemptcount}}</td>

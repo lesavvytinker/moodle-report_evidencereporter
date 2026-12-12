@@ -41,7 +41,7 @@ class status_log {
     public const STATUSES = ['registered', 'commenced', 'concluded', 'cancelled'];
 
     /** @var string[] Reasons. */
-    public const REASONS = ['successful', 'unsuccessful', 'formalwithdrawal', 'notapplicable'];
+    public const REASONS = ['successful', 'unsuccessful', 'formalwithdrawal', 'notapplicable', 'credittransfer'];
 
     /** @var array Units delivered by each course, cached for the request. */
     private static array $courseunits = [];
@@ -254,7 +254,8 @@ class status_log {
             $courseid,
             $competencyid,
             'concluded',
-            $proficient ? 'successful' : 'unsuccessful',
+            $proficient && credit_transfer::get($userid, $competencyid) ? 'credittransfer'
+                : ($proficient ? 'successful' : 'unsuccessful'),
             $time,
             $source,
             $sourceid

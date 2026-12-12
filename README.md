@@ -35,7 +35,9 @@ standard user, course and competency columns.
 
 | Outcome | AVETMISS 8 | VET Information Standard (status, reason, assessment type) | When |
 |---|---|---|---|
+| Credit transfer | 60 | Concluded, Credit transfer applied, Not applicable | Recorded on the **Credit transfer** page (rated proficient, with a credit transfer record) |
 | RPL granted | 51 | Concluded, Successful completion, Recognition of prior learning | Rated proficient in an RPL course |
+| RPL not granted | 52 | Concluded, Unsuccessful completion, Recognition of prior learning | Rated not proficient in an RPL course |
 | Competency achieved | 20 | Concluded, Successful completion, Standard | Rated proficient |
 | Competency not achieved | 30 | Concluded, Unsuccessful completion, Standard | Rated not proficient |
 | Withdrawn | 40 | Concluded, Formal withdrawal (Cancelled, Not applicable if they never started) | Not rated, enrolment or account suspended |
@@ -254,6 +256,12 @@ tell) and how you know, for example later feedback results or the next validatio
 overdue, closed but not yet reviewed, and closed. Download the register in any format for management review.
 
 Needs `report/evidencereporter:improvements` (managers by default) at site level.
+
+## Credit transfer
+
+For units a learner already holds from another RTO or an earlier enrolment, recognised without assessment. On **Sign off units**, staff who can sign off any learner (and rate competencies) open **Credit transfer**: choose the learner and units, who issued them, the date achieved, how it was verified (USI transcript, statement of attainment sighted, or other) and a note.
+
+Each unit is rated Competent in the course with those details as the rating's note, shows a *Credit transfer* badge with the details on the evidence summary and in packs, and is reported as credit transfer in Unit results for SMS (AVETMISS 60; VET Information Standard: Concluded, Credit transfer applied, assessment type Not applicable), in the status change log and in SMS reconciliation. Removing a record leaves the rating in place (it is then reported as Competency achieved); rate the unit again to change it.
 
 ## SMS reconciliation
 

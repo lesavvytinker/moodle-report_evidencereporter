@@ -629,7 +629,9 @@ class evidence_pack {
             }
             $html .= '<tr><td width="40%">' . str_repeat('&nbsp;&nbsp;&nbsp;', (int) $comp->depth)
                 . '<strong>' . s($comp->idnumber) . '</strong> ' . s($comp->name) . $flag . '</td>'
-                . '<td width="18%">' . s($comp->currentrating) . '</td>'
+                . '<td width="18%">' . s($comp->currentrating) . (($comp->credittransfer ?? '') !== ''
+                    ? '<br><small>' . s(get_string('ctbadge', 'report_evidencereporter') . ': ' . $comp->credittransfer)
+                    . '</small>' : '') . '</td>'
                 . '<td width="22%">' . s($judgement) . '</td>'
                 . '<td width="10%">' . (count($comp->evidence) ?: '-') . '</td>'
                 . '<td width="10%">' . (count($comp->attempts) ?: '-') . '</td></tr>';

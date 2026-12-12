@@ -178,10 +178,10 @@ class reconciliation {
             }
             $rated = $r->rated ? (int) $r->rated : 0;
             $key = $learnerkey . '|' . $unitcode;
-            $israted = in_array($r->outcome, ['rpl', 'competent', 'notyet'], true);
+            $israted = in_array($r->outcome, sms_export::RATED, true);
             if (isset($results[$key])) {
                 $existing = $results[$key];
-                $existingrated = in_array($existing->outcome, ['rpl', 'competent', 'notyet'], true);
+                $existingrated = in_array($existing->outcome, sms_export::RATED, true);
                 if ($existingrated && (!$israted || $existing->rated >= $rated)) {
                     continue;
                 }
@@ -240,13 +240,13 @@ class reconciliation {
             $seen[$key] = true;
             $smsfinal = !self::is_continuing($row->outcome);
             if ($m) {
-                $moodlefinal = in_array($m->outcome, ['rpl', 'competent', 'notyet', 'withdrawn'], true);
+                $moodlefinal = in_array($m->outcome, array_merge(sms_export::RATED, ['withdrawn']), true);
                 if (self::same_code($row->outcome, $m->code) || (!$moodlefinal && !$smsfinal)) {
                     $status = self::MATCH;
                 } else if ($moodlefinal && !$smsfinal) {
                     $status = self::NOTINSMS;
                 } else if (
-                    !in_array($m->outcome, ['rpl', 'competent', 'notyet'], true) && $smsfinal
+                    !in_array($m->outcome, sms_export::RATED, true) && $smsfinal
                         && $m->outcome !== 'withdrawn'
                 ) {
                     $status = self::SMSONLY;
@@ -271,7 +271,7 @@ class reconciliation {
             if (isset($seen[$key]) || !isset($filelearners[$m->learnerkey])) {
                 continue;
             }
-            if (in_array($m->outcome, ['rpl', 'competent', 'notyet'], true)) {
+            if (in_array($m->outcome, sms_export::RATED, true)) {
                 $result[] = self::line(self::NOTINSMS, $m->learnerkey, $m->unitcode, null, $m, null);
             }
         }

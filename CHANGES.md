@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.58.0 (2027-01-08)
+- **RPL not granted** (AVETMISS 52): a unit rated not competent in an RPL course was reported as 30; it's now 52
+  (VET Information Standard: Unsuccessful completion, Recognition of prior learning).
+- **Credit transfer** (AVETMISS 60): new *Credit transfer* page, from Sign off units. Record units a learner already
+  holds (issuer, date achieved, how verified, note); each is rated Competent with the details as its note, shows on the
+  evidence summary and in packs, and is reported as credit transfer in Unit results for SMS (VET Information Standard:
+  Credit transfer applied, assessment type Not applicable), the status change log and SMS reconciliation.
+- Own codes: set codes for Credit transfer and RPL not granted too.
+
 ## 0.57.1 (2027-01-07)
 - **SMS reconciliation guidance for any SMS**: *How to get the file from your SMS* on the page explains the custom
   report to build in any student management system (Learner ID, Unit code, Outcome, Date), what to check before the
