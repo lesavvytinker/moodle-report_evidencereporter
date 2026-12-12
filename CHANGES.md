@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.61.0 (2027-01-11)
+- **Learner progress for learners** (`\report_evidencereporter\local\learner_progress`): each unit of a course with
+  a plain status (Resubmit, Not started, In progress, Being marked, Not yet competent, Competent) and the assessments
+  behind it, for the new *My progress* block. Results the learner can't see yet (held, hidden or not released) show
+  as Being marked, never as a pass or fail.
+
 ## 0.60.0 (2027-01-10)
 - **Learner progress** report source: one row per learner and course with units achieved, time elapsed, last evidence
   and last visit, and a progress status (Overdue, Not started, Inactive, Behind, On track, Complete) to filter and
