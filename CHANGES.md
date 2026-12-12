@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.61.1 (2027-01-11)
+- Learner progress: a unit only reads "Being marked" once every linked task is submitted; with tasks still to do it
+  reads In progress. Unit names no longer repeat the unit code when the competency short name starts with it.
+
 ## 0.61.0 (2027-01-11)
 - **Learner progress for learners** (`\report_evidencereporter\local\learner_progress`): each unit of a course with
   a plain status (Resubmit, Not started, In progress, Being marked, Not yet competent, Competent) and the assessments

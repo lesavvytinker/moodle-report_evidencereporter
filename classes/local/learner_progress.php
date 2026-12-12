@@ -106,14 +106,8 @@ class learner_progress {
                 } else if ($status === 'competent' && $isrpl) {
                     $note = get_string('smsoutcome_rpl', 'report_evidencereporter');
                 }
-            } else if (in_array('resubmit', $states, true)) {
-                $status = 'resubmit';
-            } else if (in_array('marking', $states, true)) {
-                $status = 'marking';
-            } else if (array_intersect(['done', 'started'], $states)) {
-                $status = 'inprogress';
             } else {
-                $status = 'notstarted';
+                $status = self::unit_status($states);
             }
             if ($status === 'competent') {
                 $result->achieved++;
@@ -122,7 +116,7 @@ class learner_progress {
             $result->units[] = (object) [
                 'id' => (int) $unitid,
                 'code' => (string) $record->idnumber,
-                'name' => format_string($record->shortname),
+                'name' => self::unit_name((string) $record->idnumber, format_string($record->shortname)),
                 'status' => $status,
                 'label' => get_string('mp_' . $status, 'report_evidencereporter'),
                 'note' => $note,
@@ -147,6 +141,44 @@ class learner_progress {
             $result[] = self::for_course((int) $course->id, $userid);
         }
         return $result;
+    }
+
+    /**
+     * A unit's status from the states of its assessments, before the unit is rated.
+     *
+     * Resubmit comes first. "Being marked" only shows once nothing is left to do, so a unit with tasks still
+     * to do reads In progress, even when another task is waiting for marking.
+     *
+     * @param string[] $states Assessment states from {@see assessment_state()}
+     * @return string resubmit, notstarted, inprogress or marking
+     */
+    public static function unit_status(array $states): string {
+        if (in_array('resubmit', $states, true)) {
+            return 'resubmit';
+        }
+        if (!$states || !array_diff($states, ['notstarted'])) {
+            return 'notstarted';
+        }
+        if (array_intersect(['notstarted', 'started'], $states)) {
+            return 'inprogress';
+        }
+        // Everything submitted: waiting for marking or for the unit to be signed off.
+        return 'marking';
+    }
+
+    /**
+     * A unit's name without its code in front, for competencies whose short name starts with the code.
+     *
+     * @param string $code Unit code (competency ID number)
+     * @param string $name Competency short name
+     * @return string
+     */
+    public static function unit_name(string $code, string $name): string {
+        if ($code !== '' && stripos($name, $code) === 0) {
+            $rest = trim(preg_replace('/^[\s:\-\x{2013}\x{2014}]+/u', '', substr($name, strlen($code))));
+            return $rest !== '' ? $rest : $name;
+        }
+        return $name;
     }
 
     /**

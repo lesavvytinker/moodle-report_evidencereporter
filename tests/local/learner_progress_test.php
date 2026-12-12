@@ -117,4 +117,29 @@ final class learner_progress_test extends \advanced_testcase {
         $this->assertSame('marking', $state(marking::STATUS_NOTSATISFACTORY));
         $this->assertSame('marking', $state(marking::STATUS_SATISFACTORY));
     }
+
+    /**
+     * A unit only reads "Being marked" once nothing is left to do.
+     */
+    public function test_unit_status(): void {
+        $this->assertSame('notstarted', learner_progress::unit_status([]));
+        $this->assertSame('notstarted', learner_progress::unit_status(['notstarted', 'notstarted']));
+        $this->assertSame('resubmit', learner_progress::unit_status(['resubmit', 'marking', 'notstarted']));
+        $this->assertSame('inprogress', learner_progress::unit_status(['marking', 'notstarted', 'done']));
+        $this->assertSame('inprogress', learner_progress::unit_status(['started', 'done']));
+        $this->assertSame('marking', learner_progress::unit_status(['marking', 'done']));
+        $this->assertSame('marking', learner_progress::unit_status(['done', 'done']));
+    }
+
+    /**
+     * The unit code is not repeated when the short name starts with it.
+     */
+    public function test_unit_name(): void {
+        $name = 'CUADES413 Develop and extend design skills and practice';
+        $this->assertSame('Develop and extend design skills and practice', learner_progress::unit_name('CUADES413', $name));
+        $name = 'CHCDIV001 - Work with diverse people';
+        $this->assertSame('Work with diverse people', learner_progress::unit_name('CHCDIV001', $name));
+        $this->assertSame('Work with diverse people', learner_progress::unit_name('CHCDIV001', 'Work with diverse people'));
+        $this->assertSame('CHCDIV001', learner_progress::unit_name('CHCDIV001', 'CHCDIV001'));
+    }
 }
