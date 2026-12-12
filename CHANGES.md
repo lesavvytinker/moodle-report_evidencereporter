@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.60.0 (2027-01-10)
+- **Learner progress** report source: one row per learner and course with units achieved, time elapsed, last evidence
+  and last visit, and a progress status (Overdue, Not started, Inactive, Behind, On track, Complete) to filter and
+  schedule. Settings: days before Inactive (30), points before Behind (25).
+
 ## 0.59.0 (2027-01-09)
 - **Mapping matrix** (course navigation): per unit, every element and criterion against every assessment task, from
   activity competency links and Question competencies' question mappings (Q3, Q7…). Gaps (criteria no task assesses)

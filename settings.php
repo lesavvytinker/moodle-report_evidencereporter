@@ -480,6 +480,29 @@ if ($hassiteconfig && $settings) {
         ));
     }
 
+    // Learner progress report.
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/progressheading',
+        get_string('settings_progress', 'report_evidencereporter'),
+        get_string('settings_progress_desc', 'report_evidencereporter')
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/progressinactivedays',
+        get_string('settings_progressinactivedays', 'report_evidencereporter'),
+        get_string('settings_progressinactivedays_desc', 'report_evidencereporter'),
+        30,
+        PARAM_INT,
+        4
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/progressbehind',
+        get_string('settings_progressbehind', 'report_evidencereporter'),
+        get_string('settings_progressbehind_desc', 'report_evidencereporter'),
+        25,
+        PARAM_INT,
+        4
+    ));
+
     // Evidence sources found on this site.
     if ($ADMIN->fulltree) {
         $items = [];

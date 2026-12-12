@@ -257,6 +257,21 @@ overdue, closed but not yet reviewed, and closed. Download the register in any f
 
 Needs `report/evidencereporter:improvements` (managers by default) at site level.
 
+## Learner progress
+
+The **Learner progress** report source (*Report builder → New report → Learner progress*) gives one row per learner and course (learners being users with a gradebook role, in courses that deliver units): units achieved against units in the course, the share of the enrolment period gone by, last evidence, last visit, and a **progress status** for following up:
+
+| Status | Meaning |
+|---|---|
+| Overdue | Past the enrolment's end date (or the course's) with units not yet achieved |
+| Not started | No evidence and no visit since enrolling, for longer than the inactive period |
+| Inactive | No new evidence or visit for the inactive period (default 30 days) |
+| Behind | Units achieved trail the time gone by by at least 25 percentage points (setting) |
+| On track | None of the above |
+| Complete | Every unit achieved |
+
+Filter by category and status, and schedule it to email support staff each week. The inactive period and how far behind counts are in the plugin's settings under *Learner progress*. Dates come from the enrolment, else the course's start and end dates.
+
 ## Mapping matrix
 
 **Mapping matrix** (course navigation, for course builders and assessors) shows, for each unit the course delivers, every element and criterion down the side (and performance or knowledge evidence, if set up as competencies), every assessment task across the top, and where each is assessed. It's built from the competencies linked in each activity's settings, and, with Question competencies, from each quiz question (shown as Q3, Q7…), so nothing extra needs typing in.
