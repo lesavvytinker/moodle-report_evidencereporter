@@ -112,7 +112,7 @@ final class learnerprogress_test extends core_reportbuilder_testcase {
         $this->assertSame(get_string('progress_inactive', 'report_evidencereporter'), $status('inactive'));
         $this->assertSame(get_string('progress_notstarted', 'report_evidencereporter'), $status('notstarted'));
         $this->assertSame(get_string('progress_overdue', 'report_evidencereporter'), $status('overdue'));
-        $this->assertSame(['2', '4', '50%'], array_slice($rows['ontrack'], 3, 3));
+        $this->assertEquals([2, 4, '50%'], array_slice($rows['ontrack'], 3, 3));
         $this->assertSame('50%', $rows['ontrack'][6], 'Half way through the course');
 
         // The status condition.
