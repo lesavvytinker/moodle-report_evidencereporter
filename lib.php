@@ -179,6 +179,16 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
             new pix_icon('i/grades', '')
         );
     }
+    if (\core_competency\api::is_enabled() && \report_evidencereporter\local\mapping_matrix::can_view($context)) {
+        $navigation->add(
+            get_string('mmtitle', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/mapping.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereportermapping',
+            new pix_icon('i/report', '')
+        );
+    }
     if (\report_evidencereporter\local\signoff::can_sign_off($context) && \core_competency\api::is_enabled()) {
         $navigation->add(
             get_string('signoffunits', 'report_evidencereporter'),

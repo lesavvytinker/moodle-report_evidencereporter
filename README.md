@@ -257,6 +257,17 @@ overdue, closed but not yet reviewed, and closed. Download the register in any f
 
 Needs `report/evidencereporter:improvements` (managers by default) at site level.
 
+## Mapping matrix
+
+**Mapping matrix** (course navigation, for course builders and assessors) shows, for each unit the course delivers, every element and criterion down the side (and performance or knowledge evidence, if set up as competencies), every assessment task across the top, and where each is assessed. It's built from the competencies linked in each activity's settings, and, with Question competencies, from each quiz question (shown as Q3, Q7…), so nothing extra needs typing in.
+
+- ✓ means linked directly; *via unit* means the activity is linked to the whole unit or a level above, not to that row.
+- Criteria no task assesses are highlighted and counted as **gaps**; a unit or element counts as assessed when anything under it is.
+- Each task's tool version heads its column, and an **Assessment tasks** table lists each task's type, version, instructions for the assessor and assessment conditions (from Assessment tool details).
+- Download as a landscape PDF, or as CSV, Excel and other formats.
+
+Tip: make each assessment task its own activity. Moodle links competencies to a whole activity, so an assignment with Part A and Part B can't show which part covers which criterion.
+
 ## Credit transfer
 
 For units a learner already holds from another RTO or an earlier enrolment, recognised without assessment. On **Sign off units**, staff who can sign off any learner (and rate competencies) open **Credit transfer**: choose the learner and units, who issued them, the date achieved, how it was verified (USI transcript, statement of attainment sighted, or other) and a note.

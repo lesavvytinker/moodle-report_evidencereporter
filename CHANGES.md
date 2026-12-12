@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.59.0 (2027-01-09)
+- **Mapping matrix** (course navigation): per unit, every element and criterion against every assessment task, from
+  activity competency links and Question competencies' question mappings (Q3, Q7…). Gaps (criteria no task assesses)
+  highlighted and counted; tool versions in the column headings; an Assessment tasks table with each task's
+  instructions and conditions. Download as landscape PDF, CSV, Excel and more.
+
 ## 0.58.0 (2027-01-08)
 - **RPL not granted** (AVETMISS 52): a unit rated not competent in an RPL course was reported as 30; it's now 52
   (VET Information Standard: Unsuccessful completion, Recognition of prior learning).

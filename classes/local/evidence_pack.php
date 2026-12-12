@@ -950,12 +950,13 @@ class evidence_pack {
      *
      * @param string $title
      * @param string $html
+     * @param string $orientation P (portrait) or L (landscape)
      * @return string PDF bytes
      */
-    public static function render_pdf(string $title, string $html): string {
+    public static function render_pdf(string $title, string $html, string $orientation = 'P'): string {
         global $CFG;
         require_once($CFG->libdir . '/pdflib.php');
-        $pdf = new \pdf();
+        $pdf = new \pdf($orientation === 'L' ? 'L' : 'P');
         $pdf->SetTitle($title);
         $pdf->SetAuthor(branding::get_orgname());
         $pdf->setPrintHeader(false);
