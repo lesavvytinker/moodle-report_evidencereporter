@@ -369,7 +369,7 @@ class mapping_matrix {
         $out .= $gap . \html_writer::tag('h3', $str('mmtasks'));
         $tasks = new \html_table();
         $tasks->attributes['class'] = 'table table-sm table-bordered';
-        $tasks->head = [$str('mmtask'), get_string('type', 'moodle'), get_string('toolversion', 'report_evidencereporter'),
+        $tasks->head = [$str('mmtask'), $str('mmtype'), get_string('toolversion', 'report_evidencereporter'),
             get_string('toolinstructions', 'report_evidencereporter'), get_string('toolconditions', 'report_evidencereporter')];
         if ($forpdf) {
             $tasks->size = ['22%', '12%', '10%', '30%', '26%'];

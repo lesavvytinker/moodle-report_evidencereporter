@@ -623,6 +623,7 @@ $string['mmsummary'] = '{$a->rows} rows, {$a->tasks} assessment task(s), {$a->ga
 $string['mmtask'] = 'Task';
 $string['mmtasks'] = 'Assessment tasks';
 $string['mmtitle'] = 'Mapping matrix';
+$string['mmtype'] = 'Activity type';
 $string['modelanswer'] = 'Model answer';
 $string['noattempts'] = 'No attempts';
 $string['noevidence'] = 'No evidence recorded';
