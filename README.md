@@ -438,6 +438,14 @@ The printable summary then shows, under each competency, a **Supporting evidence
 
 Question results are supporting evidence only. They never rate a competency or count as evidence on their own. The same access and release rules apply as for attempts: marks and results stay hidden until the quiz would show them. Questions drawn at random are included for the learners who got them. A question counts as passed with full marks, or with the share of its marks set in Question competencies' settings when that plugin is installed. The section follows the **Assessment attempts** summary setting, and the evidence pack's summary PDF includes it.
 
+## Competency rules
+
+Moodle sets every competency added to a course, and every activity linked to a competency, to **Attach evidence**: when the learner completes the course or activity, a "course completed" or "activity completed" note is added to their evidence for each one. With the assessor making every judgement, those notes are clutter.
+
+- **Competency rules** (course menu, or a category's menu for all its courses and subcategories) shows how many links have each rule and sets them all to **Do nothing**, with activity links as an option. Send for review and Complete competency are changed too. Needs `moodle/competency:coursecompetencyconfigure`.
+- **New competency rules** (Evidence Reporter settings; default course competencies and activity links): new links are set to Do nothing within about 5 minutes. A link someone changes on purpose afterwards is left alone, and so are links made before the setting was turned on.
+- Sign off units already adds a missing unit to the course with Do nothing.
+
 ## Adding to a competency framework
 
 Moodle's **Import competency framework** always makes a new framework. Once a framework is linked to courses, activities and learning plan templates, it can't simply be replaced, so a new elective or a training package update has to be added to the framework in use. **Site administration > Competencies > Add to a competency framework** does this: choose the framework, upload a CSV in the Import competency framework format (the same file you'd import, or one exported from Moodle), and preview what would change before anything is saved.

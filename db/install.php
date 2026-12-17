@@ -30,6 +30,7 @@
  */
 function xmldb_report_evidencereporter_install() {
     \report_evidencereporter\local\release_hold::exempt_graded();
+    set_config('newrulesfrom', time(), 'report_evidencereporter');
     \core\task\manager::queue_adhoc_task(new \report_evidencereporter\task\backfill_status_log(), true);
     return true;
 }

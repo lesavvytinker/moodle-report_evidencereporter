@@ -262,6 +262,16 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
             new pix_icon('i/report', '')
         );
     }
+    if (\report_evidencereporter\local\rule_outcomes::can_manage($context)) {
+        $navigation->add(
+            get_string('rules_title', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/rules.php', ['contextid' => $context->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterrules',
+            new pix_icon('i/competencies', '')
+        );
+    }
 }
 
 /**
@@ -292,6 +302,16 @@ function report_evidencereporter_extend_navigation_category_settings($navigation
             new pix_icon('i/report', '')
         );
     }
+    if (\report_evidencereporter\local\rule_outcomes::can_manage($context)) {
+        $navigation->add(
+            get_string('rules_title', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/rules.php', ['contextid' => $context->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterrules',
+            new pix_icon('i/competencies', '')
+        );
+    }
 }
 
 /**
@@ -302,6 +322,13 @@ function report_evidencereporter_releasehold_updated(): void {
     if (\report_evidencereporter\local\release_hold::enabled()) {
         \report_evidencereporter\local\release_hold::exempt_graded();
     }
+}
+
+/**
+ * The "New competency rules" setting changed: links are counted from now.
+ */
+function report_evidencereporter_newrules_updated(): void {
+    \report_evidencereporter\local\rule_outcomes::setting_changed();
 }
 
 /**

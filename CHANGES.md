@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.67.0 (2027-01-17)
+- Competency rules (course and category menus; moodle/competency:coursecompetencyconfigure): counts of course
+  competency and activity link rules by outcome, and "Set all to Do nothing" for the course, or every course in the
+  category and its subcategories, with activity links as an option. Moodle makes every link Attach evidence, which
+  adds a "course completed" or "activity completed" note to learners' evidence; the assessor makes the judgements here.
+- New setting New competency rules (default: course competencies and activity links): a task every 5 minutes sets
+  links added since the setting was turned on to Do nothing. Links changed on purpose after they were made, and links
+  made before, are left alone.
+
 ## 0.66.0 (2027-01-16)
 - Add to a competency framework (Site administration > Competencies): upload a framework CSV in the Import competency
   framework format and add only the competencies the chosen framework doesn't have yet, matched by ID number. For a

@@ -89,6 +89,15 @@ if ($hassiteconfig && $settings) {
     );
     $setting->set_updatedcallback('report_evidencereporter_releasehold_updated');
     $settings->add($setting);
+    $setting = new admin_setting_configselect(
+        'report_evidencereporter/newrules',
+        get_string('settings_newrules', 'report_evidencereporter'),
+        get_string('settings_newrules_desc', 'report_evidencereporter'),
+        \report_evidencereporter\local\rule_outcomes::NEW_ALL,
+        \report_evidencereporter\local\rule_outcomes::setting_choices()
+    );
+    $setting->set_updatedcallback('report_evidencereporter_newrules_updated');
+    $settings->add($setting);
 
     $settings->add(new \report_evidencereporter\admin\setting_frameworkprofiles());
 
