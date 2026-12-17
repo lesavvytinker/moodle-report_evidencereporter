@@ -326,7 +326,8 @@ final class sampling_test extends \advanced_testcase {
         $filters = \report_evidencereporter\form\sample_form::to_filters((object) ['sourcetype' => 'category',
             'courseid' => 5, 'categoryid' => 3, 'subcategories' => 0, 'covering' => 'unit-9', 'from' => 0, 'to' => 100,
             'result' => 'proficient', 'marks' => 'borderline', 'markmin' => '', 'markmax' => '', 'spread' => 'markband',
-            'size' => 8, 'pergroup' => 1]);
+            'size' => 8, 'pergroup' => 1, 'cover' => ['assessor' => 1, 'attempts' => 0, 'rpl' => 1]]);
+        $this->assertEquals(['assessor', 'rpl'], $filters['cover']);
         $this->assertEquals(0, $filters['courseid']);
         $this->assertEquals(3, $filters['categoryid']);
         $this->assertEquals(9, $filters['unitid']);
@@ -336,5 +337,62 @@ final class sampling_test extends \advanced_testcase {
             'markmin' => '40', 'markmax' => '', 'spread' => 'none', 'size' => 8]);
         $this->assertEquals([5, 2, 40.0, null], [$custom['courseid'], $custom['frameworkid'], $custom['markmin'],
             $custom['markmax']]);
+    }
+
+    /**
+     * A sample made to include every assessor and every result grows to fit, says what each judgement was drawn to
+     * cover, reports what the judgements have none of, reproduces from its draw code, and a swap keeps the coverage.
+     */
+    public function test_coverage(): void {
+        $this->resetAfterTest();
+        $d = $this->setup_data();
+        $this->setAdminUser();
+        $filters = ['courseid' => $d['c1']->id, 'unitid' => $d['u1']->get('id'), 'spread' => 'none', 'size' => 1,
+            'cover' => ['assessor', 'result', 'attempts', 'rpl', 'group', 'nonsense']];
+        $this->assertSame(
+            ['assessor', 'result', 'attempts', 'rpl', 'group'],
+            sampling::normalise_filters($filters)['cover']
+        );
+
+        $id = sampling::draw('Coverage', $filters, 4242);
+        $items = sampling::get_items($id);
+        // Alex, Bo and the unassessed sub-competency rating; Competent and Not yet competent.
+        $this->assertGreaterThan(1, count($items));
+        $assessors = array_unique(array_map(fn($i) => (int) $i->assessorid, $items));
+        sort($assessors);
+        $this->assertEquals([0, (int) $d['alex']->id, (int) $d['bo']->id], $assessors);
+        $this->assertEqualsCanonicalizing([0, 1], array_unique(array_map(fn($i) => (int) $i->proficiency, $items)));
+        foreach ($items as $item) {
+            $this->assertNotSame('', sampling::covers_text($item));
+        }
+
+        $sample = $GLOBALS['DB']->get_record(sampling::TABLE, ['id' => $id]);
+        $lines = sampling::coverage_lines($sample);
+        $this->assertStringContainsString('grew from 1 to ' . count($items), implode(' ', $lines));
+        $this->assertStringContainsString(get_string(
+            'samplecovernone',
+            'report_evidencereporter',
+            get_string('samplecover_attempts_more', 'report_evidencereporter')
+        ), $lines['Attempts']);
+        $this->assertStringContainsString('RPL', $lines['RPL or delivery']);
+        $this->assertSame(get_string('samplecover_nogroup', 'report_evidencereporter'), $lines['Group']);
+        $this->assertStringContainsString('Make sure the sample includes: Assessor, Result', sampling::record_text($id));
+        $this->assertStringContainsString('drawn to cover', sampling::register_csv($id));
+
+        // The same draw code gives the same sample.
+        $again = sampling::get_items(sampling::draw('Again', $filters, 4242));
+        $key = fn($i) => $i->userid . '-' . $i->competencyid . '-' . $i->courseid;
+        $this->assertSame(array_map($key, $items), array_map($key, $again));
+
+        // Swapping out the judgement that covers Bo brings in another of Bo's.
+        $bos = array_values(array_filter($items, fn($i) => (int) $i->assessorid === (int) $d['bo']->id));
+        $replacement = sampling::swap((int) $bos[0]->id, 'Learner withdrew');
+        $this->assertEquals($d['bo']->id, $replacement->assessorid);
+        $this->assertStringContainsString('Bo Assessor', sampling::covers_text($replacement));
+
+        // A size bigger than coverage needs: the rest is drawn as usual.
+        $big = sampling::get_items(sampling::draw('Big', ['size' => 8] + $filters, 99));
+        $this->assertCount(8, $big);
+        $this->assertGreaterThan(0, count(array_filter($big, fn($i) => sampling::covers_text($i) === '')));
     }
 }

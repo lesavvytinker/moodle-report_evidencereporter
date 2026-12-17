@@ -41,6 +41,8 @@ class sampling {
     public const MAX_SIZE = 200;
     /** Ways to spread a sample. */
     public const SPREADS = ['none', 'assessor', 'result', 'markband', 'course'];
+    /** Things a sample can be made to include every value of, at least once each. */
+    public const COVERS = ['assessor', 'result', 'markband', 'course', 'attempts', 'support', 'rpl', 'group'];
     /** Mark bands for spreading: lowest percentage in the band => name, highest band first. */
     public const MARK_BANDS = [80 => 'band80', 65 => 'band65', 50 => 'band50', 0 => 'band0'];
 
@@ -69,6 +71,7 @@ class sampling {
             'spread' => $spread,
             'size' => max(1, min(self::MAX_SIZE, (int) ($filters['size'] ?? 10))),
             'pergroup' => (int) ($spread !== 'none' && !empty($filters['pergroup'])),
+            'cover' => array_values(array_intersect(self::COVERS, (array) ($filters['cover'] ?? []))),
         ];
     }
 
@@ -376,7 +379,113 @@ class sampling {
      * @return array key => group label
      */
     public static function choose(array $population, array $filters, int $seed): array {
+        return self::choose_full($population, $filters, $seed)->chosen;
+    }
+
+    /**
+     * Draw the sample: first a judgement for every value of each thing the sample must include (preferring judgements
+     * that cover several at once), then the rest at random or spread as asked. The sample grows when covering
+     * everything needs more than the size asked for.
+     *
+     * @param stdClass[] $population
+     * @param array $filters Normalised
+     * @param int $seed
+     * @return stdClass {chosen: key => group label, covers: key => [[factor, value]], coverage: array for the record}
+     */
+    public static function choose_full(array $population, array $filters, int $seed): stdClass {
         mt_srand($seed, MT_RAND_MT19937);
+        $result = (object) ['chosen' => [], 'covers' => [], 'coverage' => []];
+        $cover = $filters['cover'] ?? [];
+        if ($cover) {
+            [$picked, $result->coverage] = self::cover_population($population, $cover);
+            foreach ($picked as $key => $covers) {
+                $result->chosen[$key] = $filters['spread'] === 'none' ? '' : self::group_label(
+                    $filters['spread'],
+                    $population[$key]
+                );
+                $result->covers[$key] = $covers;
+            }
+            $result->coverage['size'] = $filters['size'];
+            $result->coverage['covered'] = count($picked);
+        }
+        $rest = array_diff_key($population, $result->chosen);
+        $remaining = $filters['pergroup'] ? $filters['size'] : max(0, $filters['size'] - count($result->chosen));
+        if ($remaining && $rest) {
+            $result->chosen += self::fill($rest, ['size' => $remaining] + $filters);
+        }
+        return $result;
+    }
+
+    /**
+     * Pick judgements until every value of each factor in the population appears at least once. At each step the
+     * judgement covering the most values still missing is taken; ties go to the earliest in a seeded random order.
+     *
+     * @param stdClass[] $population
+     * @param string[] $factors
+     * @return array [key => [[factor, value]], coverage: factor => [values present], missing => [factor => values]]
+     */
+    private static function cover_population(array $population, array $factors): array {
+        $values = [];
+        $need = [];
+        foreach ($population as $key => $pair) {
+            foreach ($factors as $factor) {
+                $id = $factor . "\t" . self::cover_value($factor, $pair);
+                $values[$key][] = $id;
+                $need[$id] = true;
+            }
+        }
+        $present = [];
+        foreach (array_keys($need) as $id) {
+            [$factor, $value] = explode("\t", $id, 2);
+            $present[$factor][] = $value;
+        }
+        foreach ($present as &$list) {
+            sort($list, SORT_NATURAL | SORT_FLAG_CASE);
+        }
+        unset($list);
+        $order = self::pick(array_keys($population), count($population));
+        $picked = [];
+        while ($need) {
+            $best = null;
+            $bestmatch = [];
+            foreach ($order as $key) {
+                if (isset($picked[$key])) {
+                    continue;
+                }
+                $match = array_values(array_filter($values[$key], fn($id) => isset($need[$id])));
+                if (count($match) > count($bestmatch)) {
+                    [$best, $bestmatch] = [$key, $match];
+                }
+            }
+            if ($best === null) {
+                break;
+            }
+            $picked[$best] = array_map(fn($id) => explode("\t", $id, 2), $bestmatch);
+            foreach ($bestmatch as $id) {
+                unset($need[$id]);
+            }
+        }
+        // Two-valued factors: say when the population has none of one value (e.g. no RPL judgements).
+        $missing = [];
+        foreach ($factors as $factor) {
+            foreach (self::cover_both($factor) as $value) {
+                if (!in_array($value, $present[$factor] ?? [], true)) {
+                    $missing[$factor][] = $value;
+                }
+            }
+        }
+        return [$picked, ['present' => $present, 'missing' => $missing]];
+    }
+
+    /**
+     * The rest of the sample: at random, or spread across groups (a set number from each, or the total shared across
+     * them in turn).
+     *
+     * @param stdClass[] $population
+     * @param array $filters
+     * @return array key => group label
+     */
+    private static function fill(array $population, array $filters): array {
         if ($filters['spread'] === 'none') {
             return array_fill_keys(self::pick(array_keys($population), $filters['size']), '');
         }
@@ -416,6 +525,159 @@ class sampling {
     }
 
     /**
+     * The two values of a yes-or-no factor, to report one that's missing from the population; [] for other factors.
+     *
+     * @param string $factor
+     * @return string[]
+     */
+    public static function cover_both(string $factor): array {
+        $str = fn($id) => get_string($id, 'report_evidencereporter');
+        return match ($factor) {
+            'attempts' => [$str('samplecover_attempts_one'), $str('samplecover_attempts_more')],
+            'support' => [$str('samplecover_support_none'), $str('samplecover_support_yes')],
+            'rpl' => [$str('samplecover_rpl_delivery'), $str('samplecover_rpl_rpl')],
+            default => [],
+        };
+    }
+
+    /**
+     * A judgement's value for something the sample must include, worked out once per judgement.
+     *
+     * @param string $factor One of {@see COVERS}
+     * @param stdClass $pair A judgement from {@see get_population()}
+     * @return string
+     */
+    public static function cover_value(string $factor, stdClass $pair): string {
+        global $DB;
+        $pair->covervalues ??= [];
+        if (isset($pair->covervalues[$factor])) {
+            return $pair->covervalues[$factor];
+        }
+        $str = fn($id) => get_string($id, 'report_evidencereporter');
+        switch ($factor) {
+            case 'assessor':
+            case 'result':
+            case 'markband':
+            case 'course':
+                $value = self::group_label($factor, $pair);
+                break;
+            case 'attempts':
+                $more = false;
+                foreach (attempts::get_for_user((int) $pair->userid, self::linked_cmids($pair)) as $rows) {
+                    $more = $more || count($rows) > 1;
+                }
+                $value = $str($more ? 'samplecover_attempts_more' : 'samplecover_attempts_one');
+                break;
+            case 'support':
+                $value = $str(self::has_support($pair) ? 'samplecover_support_yes' : 'samplecover_support_none');
+                break;
+            case 'rpl':
+                $value = $str(in_array((int) $pair->courseid, sms_export::get_rpl_course_ids(), true)
+                    ? 'samplecover_rpl_rpl' : 'samplecover_rpl_delivery');
+                break;
+            case 'group':
+                $names = [];
+                foreach (groups_get_user_groups((int) $pair->courseid, (int) $pair->userid)[0] ?? [] as $groupid) {
+                    $names[] = format_string((string) $DB->get_field('groups', 'name', ['id' => $groupid]));
+                }
+                sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+                $value = $names ? implode(', ', $names) : $str('samplecover_nogroup');
+                break;
+            default:
+                $value = '';
+        }
+        return $pair->covervalues[$factor] = $value;
+    }
+
+    /**
+     * Activities in the judgement's course linked to its unit or anything below it.
+     *
+     * @param stdClass $pair
+     * @return int[]
+     */
+    private static function linked_cmids(stdClass $pair): array {
+        global $DB;
+        return array_map('intval', $DB->get_fieldset_sql(
+            "SELECT DISTINCT mc.cmid
+               FROM {competency_modulecomp} mc
+               JOIN {competency} c ON c.id = mc.competencyid
+               JOIN {course_modules} cm ON cm.id = mc.cmid AND cm.course = :courseid
+              WHERE cm.deletioninprogress = 0 AND (c.id = :unitid OR " . $DB->sql_like('c.path', ':path') . ")",
+            ['courseid' => $pair->courseid, 'unitid' => $pair->competencyid, 'path' => '%/' . $pair->competencyid . '/%']
+        ));
+    }
+
+    /**
+     * Whether the learner had a reasonable adjustment or LLN support in any assessment linked to the unit.
+     *
+     * @param stdClass $pair
+     * @return bool
+     */
+    private static function has_support(stdClass $pair): bool {
+        $declared = declarations::for_judgement((int) $pair->userid, (int) $pair->courseid, (int) $pair->competencyid);
+        if ($declared->ra) {
+            return true;
+        }
+        $none = [declarations::lln_none_text(), get_string('declnotrecorded', 'report_evidencereporter')];
+        foreach (array_filter(explode("\n", $declared->lln)) as $line) {
+            $text = trim((string) substr($line, (int) strrpos($line, ': ') + 2));
+            if ($text !== '' && !in_array($text, $none, true)) {
+                return true;
+            }
+        }
+        $ra = reasonable_adjustments::for_judgement(
+            (int) $pair->userid,
+            (int) $pair->courseid,
+            (int) $pair->competencyid
+        );
+        return !in_array(
+            $ra,
+            ['', declarations::ra_none_text(), get_string('declnotrecorded', 'report_evidencereporter')],
+            true
+        );
+    }
+
+    /**
+     * What a sampled judgement was drawn to cover, in words, e.g. "Assessor: Ben Assessor; Attempts: More than one".
+     *
+     * @param stdClass $item Sample item
+     * @return string '' when it wasn't drawn to cover anything
+     */
+    public static function covers_text(stdClass $item): string {
+        $covers = json_decode((string) ($item->covers ?? ''), true) ?: [];
+        return implode('; ', array_map(fn($c) => get_string('samplecover_' . $c[0], 'report_evidencereporter') . ': '
+            . $c[1], $covers));
+    }
+
+    /**
+     * What the sample was made to include, for the sampling record: each factor's values, any a two-valued factor
+     * had none of, and whether the sample grew to cover everything.
+     *
+     * @param stdClass $sample
+     * @return string[] label => text
+     */
+    public static function coverage_lines(stdClass $sample): array {
+        $coverage = json_decode((string) ($sample->coverage ?? ''), true);
+        if (!$coverage) {
+            return [];
+        }
+        $str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+        $lines = [];
+        foreach ($coverage['present'] ?? [] as $factor => $values) {
+            $text = implode(', ', $values);
+            if (!empty($coverage['missing'][$factor])) {
+                $text .= ' — ' . $str('samplecovernone', implode(', ', $coverage['missing'][$factor]));
+            }
+            $lines[$str('samplecover_' . $factor)] = $text;
+        }
+        if (($coverage['covered'] ?? 0) > ($coverage['size'] ?? 0)) {
+            $lines[$str('samplecovergrewlabel')] = $str('samplecovergrew', (object) ['size' => $coverage['size'],
+                'covered' => $coverage['covered']]);
+        }
+        return $lines;
+    }
+
+    /**
      * Draw and save a sample.
      *
      * @param string $name
@@ -428,7 +690,8 @@ class sampling {
         $filters = self::normalise_filters($filters);
         $seed = $seed ?: random_int(100000, 999999999);
         $population = self::get_population($filters);
-        $chosen = self::choose($population, $filters, $seed);
+        $draw = self::choose_full($population, $filters, $seed);
+        $chosen = $draw->chosen;
         mt_srand();
         $now = time();
         $sampleid = $DB->insert_record(self::TABLE, [
@@ -441,13 +704,14 @@ class sampling {
             'seed' => $seed,
             'population' => count($population),
             'populationhash' => sha1(implode(',', array_keys($population))),
+            'coverage' => $draw->coverage ? json_encode($draw->coverage, JSON_UNESCAPED_UNICODE) : null,
             'createdby' => $USER->id,
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
         // In the order they were drawn, so the register reads the way the draw went.
         foreach ($chosen as $key => $label) {
-            self::insert_item($sampleid, $population[$key], $label, 'drawn', 0);
+            self::insert_item($sampleid, $population[$key], $label, 'drawn', 0, $draw->covers[$key] ?? []);
         }
         \report_evidencereporter\event\sample_created::create([
             'context' => \context_system::instance(),
@@ -465,9 +729,17 @@ class sampling {
      * @param string $group
      * @param string $reason
      * @param int $replacesid
+     * @param array $covers What it was drawn to cover: [[factor, value]]
      * @return int
      */
-    private static function insert_item(int $sampleid, stdClass $pair, string $group, string $reason, int $replacesid): int {
+    private static function insert_item(
+        int $sampleid,
+        stdClass $pair,
+        string $group,
+        string $reason,
+        int $replacesid,
+        array $covers = []
+    ): int {
         global $DB;
         return $DB->insert_record(self::ITEMS, [
             'sampleid' => $sampleid,
@@ -483,6 +755,7 @@ class sampling {
             'reason' => $reason,
             'replacesid' => $replacesid,
             'removed' => 0,
+            'covers' => $covers ? json_encode($covers, JSON_UNESCAPED_UNICODE) : null,
             'timecreated' => time(),
         ]);
     }
@@ -512,6 +785,19 @@ class sampling {
         $candidates = array_diff_key(self::get_population($filters), $used);
         $same = array_filter($candidates, fn($pair) => self::group_label($filters['spread'], $pair) === $item->groupkey);
         $pool = $same ?: $candidates;
+        // A judgement drawn to cover something is replaced by one covering as much of the same as possible.
+        $covers = json_decode((string) ($item->covers ?? ''), true) ?: [];
+        $newcovers = [];
+        if ($covers && $candidates) {
+            $overlap = [];
+            foreach ($candidates as $key => $pair) {
+                $overlap[$key] = array_values(array_filter($covers, fn($c) => self::cover_value($c[0], $pair) === $c[1]));
+            }
+            $most = max(array_map('count', $overlap));
+            if ($most) {
+                $pool = array_intersect_key($candidates, array_filter($overlap, fn($o) => count($o) === $most));
+            }
+        }
         $replacement = null;
         if ($pool) {
             // Seeded from the draw code and how many judgements the sample already has, so replaying the same swaps in
@@ -521,7 +807,10 @@ class sampling {
             $pair = $pool[$keys[mt_rand(0, count($keys) - 1)]];
             mt_srand();
             $label = self::group_label($filters['spread'], $pair);
-            $newid = self::insert_item($sample->id, $pair, $label, 'replacement', $item->id);
+            if ($covers) {
+                $newcovers = array_values(array_filter($covers, fn($c) => self::cover_value($c[0], $pair) === $c[1]));
+            }
+            $newid = self::insert_item($sample->id, $pair, $label, 'replacement', $item->id, $newcovers);
             $replacement = $DB->get_record(self::ITEMS, ['id' => $newid]);
         }
         $DB->set_field(self::TABLE, 'timemodified', time(), ['id' => $sample->id]);
@@ -615,6 +904,9 @@ class sampling {
         $rows[$str('samplespread')] = $str('samplespread_' . $filters['spread']);
         $rows[$str('samplesize')] = $filters['pergroup']
             ? $str('samplesizepergroup', $filters['size']) : (string) $filters['size'];
+        if (!empty($filters['cover'])) {
+            $rows[$str('samplecover')] = implode(', ', array_map(fn($f) => $str('samplecover_' . $f), $filters['cover']));
+        }
         return $rows;
     }
 
@@ -654,6 +946,9 @@ class sampling {
             $remover = $item->removedby ? \core_user::get_user($item->removedby) : null;
             $how = $item->reason === 'replacement'
                 ? $str('samplehowreplacement', $number[(int) $item->replacesid] ?? '?') : $str('samplehowdrawn');
+            if (($covers = self::covers_text($item)) !== '') {
+                $how .= ' — ' . $str('samplehowcovers', $covers);
+            }
             $status = $item->removed
                 ? $str('samplestatusswapped', ['reason' => (string) $item->removedreason,
                     'by' => $remover ? $identity->staff(fullname($remover)) : '', 'date' => $date((int) $item->timeremoved)])
@@ -719,7 +1014,7 @@ class sampling {
                 'date' => dates::datetime((int) $sample->timecreated, 'strftimedaydatetime')]),
             '',
         ];
-        foreach (self::describe_filters($filters) as $label => $value) {
+        foreach (self::describe_filters($filters) + self::coverage_lines($sample) as $label => $value) {
             $lines[] = $label . ': ' . $value;
         }
         $lines[] = '';

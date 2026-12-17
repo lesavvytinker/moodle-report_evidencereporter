@@ -119,6 +119,14 @@ class sample_form extends \moodleform {
         $mform->addElement('advcheckbox', 'pergroup', '', $str('samplepergroup'));
         $mform->hideIf('pergroup', 'spread', 'eq', 'none');
 
+        // Make sure the sample includes every value of these, at least once each.
+        $boxes = [];
+        foreach (sampling::COVERS as $factor) {
+            $boxes[] = $mform->createElement('advcheckbox', $factor, '', $str('samplecoverbox_' . $factor));
+        }
+        $mform->addGroup($boxes, 'cover', $str('samplecover'), \html_writer::empty_tag('br'), true);
+        $mform->addHelpButton('cover', 'samplecover', 'report_evidencereporter');
+
         $mform->addElement('text', 'seed', $str('sampledrawcodefield'), ['size' => 12]);
         $mform->setType('seed', PARAM_INT);
         $mform->addHelpButton('seed', 'sampledrawcodefield', 'report_evidencereporter');
@@ -187,6 +195,7 @@ class sample_form extends \moodleform {
             'spread' => $data->spread,
             'size' => (int) $data->size,
             'pergroup' => (int) !empty($data->pergroup),
+            'cover' => array_keys(array_filter((array) ($data->cover ?? []))),
         ];
     }
 }

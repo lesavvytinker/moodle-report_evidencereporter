@@ -183,7 +183,7 @@ $record = [
     $str('sampledrawnbylabel') => ($creator ? fullname($creator) : '-') . ', '
         . dates::datetime((int) $sample->timecreated, 'strftimedaydatetime'),
 ];
-$record += sampling::describe_filters($filters);
+$record += sampling::describe_filters($filters) + sampling::coverage_lines($sample);
 $record[$str('samplepopulationcol')] = $str('samplepopulation', ['size' => count($active),
     'population' => (int) $sample->population]);
 $record[$str('sampledrawcodefield')] = $str('sampledrawcode', ['code' => $sample->seed,
@@ -226,6 +226,9 @@ foreach ($items as $item) {
         $status = $item->reason === 'replacement'
             ? html_writer::span($str('samplehowreplacement', $number[(int) $item->replacesid] ?? '?'), 'badge bg-info')
             : html_writer::span($str('samplehowdrawn'), 'badge bg-light text-dark');
+        if (($covers = sampling::covers_text($item)) !== '') {
+            $status .= html_writer::div($str('samplehowcovers', s($covers)), 'small text-muted');
+        }
         $actions = html_writer::link(
             new moodle_url($url, ['action' => 'swap', 'itemid' => $item->id]),
             $str('sampleswap'),

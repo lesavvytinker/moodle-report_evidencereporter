@@ -602,6 +602,32 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         }
         [$in, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
         $DB->delete_records_select(sampling::ITEMS, "userid $in", $params);
+        // What samples were made to cover names assessors: take those names out.
+        $names = [];
+        foreach ($userids as $userid) {
+            if ($user = \core_user::get_user($userid)) {
+                $names[] = fullname($user);
+            }
+        }
+        if ($names) {
+            $anon = get_string('privacy:anonymousperson', 'report_evidencereporter');
+            foreach ($DB->get_records_select(sampling::TABLE, 'coverage IS NOT NULL', [], '', 'id, coverage') as $s) {
+                $DB->set_field(
+                    sampling::TABLE,
+                    'coverage',
+                    self::replace_names((string) $s->coverage, $names, $anon),
+                    ['id' => $s->id]
+                );
+            }
+            foreach ($DB->get_records_select(sampling::ITEMS, 'covers IS NOT NULL', [], '', 'id, covers') as $i) {
+                $DB->set_field(
+                    sampling::ITEMS,
+                    'covers',
+                    self::replace_names((string) $i->covers, $names, $anon),
+                    ['id' => $i->id]
+                );
+            }
+        }
         $DB->set_field_select(sampling::ITEMS, 'assessorid', 0, "assessorid $in", $params);
         $DB->set_field_select(sampling::ITEMS, 'removedby', 0, "removedby $in", $params);
         $DB->set_field_select(sampling::TABLE, 'createdby', 0, "createdby $in", $params);
@@ -634,6 +660,27 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             "UPDATE {" . $exports . "} SET learnerid = 0, filename = :anon WHERE learnerid $in",
             ['anon' => get_string('privacy:anonymousexport', 'report_evidencereporter')] + $params
         );
+    }
+
+    /**
+     * Replace people's names inside a JSON list of values (a sample's coverage, or what an item covers).
+     *
+     * @param string $json
+     * @param string[] $names
+     * @param string $anon
+     * @return string
+     */
+    protected static function replace_names(string $json, array $names, string $anon): string {
+        $data = json_decode($json, true);
+        if (!is_array($data)) {
+            return $json;
+        }
+        array_walk_recursive($data, function (&$value) use ($names, $anon) {
+            if (is_string($value) && in_array($value, $names, true)) {
+                $value = $anon;
+            }
+        });
+        return json_encode($data, JSON_UNESCAPED_UNICODE);
     }
 
     /**

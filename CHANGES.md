@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.64.0 (2027-01-14)
+- Validation sampling: "Make sure the sample includes" every assessor, every result, every mark band, every course,
+  single and multiple attempts (first-time and resubmitted), judgements with and without reasonable adjustments or
+  LLN support, both RPL and delivery, and every group of learners. One judgement is picked at random for each value,
+  preferring judgements that cover several at once; the rest of the sample is drawn as before. If covering
+  everything needs more than the size asked for, the sample grows, and the sampling record says so. The record lists
+  each value covered and anything the judgements have none of (e.g. no RPL); the register's How drawn column says
+  what each judgement was drawn to cover. Still reproducible from the draw code.
+- A swap replaces a judgement drawn to cover something with one covering as much of the same as possible.
+- Tables: samp.coverage and sitem.covers (upgrade 2027011400). Privacy: assessor names in them are anonymised.
+
 ## 0.63.1 (2027-01-13)
 - Download sample register (CSV) on a validation, with or without learner names: the same file as in the sample
   download, for a validator who reviews the evidence in Moodle or needs a fresh copy. Logged in the export register.

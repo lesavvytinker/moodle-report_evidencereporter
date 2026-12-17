@@ -570,5 +570,20 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027011200, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027011400) {
+        // Samples made to include every assessor, mark band, attempt pattern and so on.
+        $table = new xmldb_table('report_evidencereporter_samp');
+        $field = new xmldb_field('coverage', XMLDB_TYPE_TEXT, null, null, null, null, null, 'populationhash');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $table = new xmldb_table('report_evidencereporter_sitem');
+        $field = new xmldb_field('covers', XMLDB_TYPE_TEXT, null, null, null, null, null, 'reason');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2027011400, 'report', 'evidencereporter');
+    }
+
     return true;
 }
