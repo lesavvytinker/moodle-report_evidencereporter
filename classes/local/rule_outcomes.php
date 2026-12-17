@@ -151,17 +151,17 @@ class rule_outcomes {
         foreach (array_chunk($courseids, 500) as $chunk) {
             [$in, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
             $params['none'] = course_competency::OUTCOME_NONE;
-            $set = ['now' => $now, 'user' => $USER->id];
+            $set = ['setnone' => course_competency::OUTCOME_NONE, 'now' => $now, 'user' => $USER->id];
             $where = "courseid $in AND ruleoutcome <> :none";
             $result->course += $DB->count_records_select('competency_coursecomp', $where, $params);
             $DB->execute("UPDATE {competency_coursecomp}
-                             SET ruleoutcome = :none, timemodified = :now, usermodified = :user
+                             SET ruleoutcome = :setnone, timemodified = :now, usermodified = :user
                            WHERE $where", $params + $set);
             if ($activities) {
                 $where = "ruleoutcome <> :none AND cmid IN (SELECT id FROM {course_modules} WHERE course $in)";
                 $result->activity += $DB->count_records_select('competency_modulecomp', $where, $params);
                 $DB->execute("UPDATE {competency_modulecomp}
-                                 SET ruleoutcome = :none, timemodified = :now, usermodified = :user
+                                 SET ruleoutcome = :setnone, timemodified = :now, usermodified = :user
                                WHERE $where", $params + $set);
             }
         }
