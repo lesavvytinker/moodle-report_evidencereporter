@@ -197,7 +197,7 @@ so the review is about the tool rather than a generic checklist:
 | Sufficiency | Criteria only this tool covers in the course; pass mark |
 | Authenticity | Submission statement required; submission types |
 | Currency | Tool version; last review (tool details); when the activity last changed |
-| Reliability | Assessor instructions; the assessor guide's list of what's missing (quizzes); marking workflow |
+| Reliability | Assessor instructions; the assessor guide's list of what's missing; marking workflow |
 | Fairness | Reasonable adjustment guidance; whether RA and LLN are recorded for each learner |
 | Flexibility | Attempts allowed; resources |
 | Assessment conditions | Conditions and resources (tool details) |
@@ -440,9 +440,9 @@ Question results are supporting evidence only. They never rate a competency or c
 
 ## Assessor guides (blank assessment tools)
 
-For quizzes, Evidence Reporter builds the **blank assessor guide**: the assessment tool as an assessor uses it, with no learner in it. Use it for review before use, validation and audits. Download it from **Assessment tool details → Download the assessor guide (PDF)** in the quiz's settings, or at `/report/evidencereporter/assessorguide.php?cmid=…`. Teachers, editing teachers and managers can download it (capability `report/evidencereporter:assessorguide`).
+Every activity Evidence Reporter reads evidence from (assignments, quizzes, forums, checklists, workshops, databases, H5P, SCORM and attendance) gets a **blank assessor guide**: the assessment tool as an assessor uses it, with no learner in it. Use it for review before use, validation and audits. Download it from **Assessment tool details → Download the assessor guide (PDF)** in the activity's settings, from the activity's More menu, or at `/report/evidencereporter/assessorguide.php?cmid=…`. Teachers, editing teachers and managers can download it (capability `report/evidencereporter:assessorguide`).
 
-The PDF contains:
+For a quiz, the PDF contains:
 
 - **Tool details**: course, activity, tool version, review date and reviewer.
 - **Units** covered: the top-level competencies of everything the quiz and its questions are linked to.
@@ -456,13 +456,25 @@ The PDF contains:
 
 Images in questions are shown as a note to see the question in Moodle.
 
+For any other activity, the PDF has the same tool details, units, learner details, reasonable adjustment and sign-off sections, and:
+
+- **Instructions and conditions** with the activity's own settings: its description, submission types (assignments), dates (due, cut-off, open and close), attempts allowed (assignments) and the grade to pass, or the scale and the first satisfactory value.
+- How it's judged, depending on how it's marked:
+  - **PC matrix** (assignments with PC matrix feedback on): each linked criterion with Met / Not yet boxes and room for the evidence and comment. This replaces the criteria table.
+  - **Rubric**: every criterion with its levels and scores to tick, and room for a remark. **Marking guide**: each criterion with its notes for markers, the maximum score and room for the score and remark (assignments and whole-forum grading).
+  - **Checklist items** with Satisfactory / Not satisfactory boxes; headings stay as headings and optional items are marked.
+  - The workshop's **assessment form**: each aspect with its maximum score, the error statements, or the rubric levels.
+  - **Criteria assessed**: every competency the activity is linked to, with Satisfactory / Not satisfactory boxes and a comment column.
+- **Evidence collected**: room to note what was submitted or observed.
+- **Review notes**: also flags an activity with no grade, a PC matrix with no linked competencies and a checklist with no items.
+
 ### Assessment tool details
 
 Activities Evidence Reporter reads get an **Assessment tool details** section in their settings: tool version, reviewed before use on, reviewed by, assessment conditions, resources allowed, instructions for the assessor and reasonable adjustment guidance. Moodle doesn't hold these anywhere else. They're removed when the activity is deleted. They aren't copied by backup and restore or course copy yet.
 
 ### In evidence packs
 
-With **Include blank assessor guides in evidence packs** on (the default), each quiz's folder in the pack gets its blank guide: the tool the learner was assessed with.
+With **Include blank assessor guides in evidence packs** on (the default), each activity's folder in the pack gets its blank guide: the tool the learner was assessed with.
 
 ## Marking page
 

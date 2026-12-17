@@ -174,7 +174,7 @@ class tool_review {
             reasonable_adjustments::available($cm)
         );
 
-        // The assessor guide's notes on what's missing (quizzes).
+        // The assessor guide's notes on what's missing.
         $notes = [];
         if (assessor_guide::supports($cm->modname)) {
             $guide = new assessor_guide($cm);

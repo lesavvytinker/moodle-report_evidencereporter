@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.65.0 (2027-01-15)
+- Blank assessor guides for every activity Evidence Reporter reads evidence from, not just quizzes: assignments,
+  forums, checklists, workshops, databases, H5P, SCORM and attendance. Each has the tool details, units, blank learner
+  details, instructions with the activity's own settings (submission types, dates, attempts, grade to pass or scale),
+  reasonable adjustment, then how it's judged: the PC matrix with Met / Not yet boxes (assignments with PC matrix on),
+  the rubric or marking guide, the checklist items or the workshop assessment form, and the linked criteria with
+  Satisfactory / Not satisfactory boxes. Then evidence collected, an outcome row per attempt, feedback and sign-off.
+- The guide's review notes, the download link in Assessment tool details, the activity's More menu, pre-use review and
+  evidence packs now cover these activities too. New review notes: no grade, empty PC matrix, checklist with no items.
+
 ## 0.64.0 (2027-01-14)
 - Validation sampling: "Make sure the sample includes" every assessor, every result, every mark band, every course,
   single and multiple attempts (first-time and resubmitted), judgements with and without reasonable adjustments or

@@ -220,7 +220,7 @@ final class assessor_guide_test extends \advanced_testcase {
     }
 
     /**
-     * Only staff with the capability may download it; only quizzes are supported.
+     * Only staff with the capability may download it; only activities Evidence Reporter reads evidence from.
      */
     public function test_access(): void {
         [$course, $quiz] = $this->setup_quiz();
@@ -235,10 +235,12 @@ final class assessor_guide_test extends \advanced_testcase {
         $this->setUser($student);
         $this->assertFalse(assessor_guide::can_view($cm));
 
-        $assign = $gen->create_module('assign', ['course' => $course->id]);
-        $this->assertFalse(assessor_guide::supports('assign'));
+        $this->assertTrue(assessor_guide::supports('assign'));
+        $this->assertTrue(assessor_guide::supports('forum'));
+        $page = $gen->create_module('page', ['course' => $course->id]);
+        $this->assertFalse(assessor_guide::supports('page'));
         $this->expectException(\coding_exception::class);
-        new assessor_guide(get_fast_modinfo($course)->get_cm((int) $assign->cmid));
+        new assessor_guide(get_fast_modinfo($course)->get_cm((int) $page->cmid));
     }
 
     /**

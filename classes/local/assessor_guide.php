@@ -34,6 +34,8 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class assessor_guide {
+    use guide_parts;
+
     /** @var int Most questions listed from one random pool. */
     public const MAXPOOL = 50;
 
@@ -49,25 +51,25 @@ class assessor_guide {
     /**
      * Constructor.
      *
-     * @param cm_info $cm A quiz
+     * @param cm_info $cm An activity of a supported type
      */
     public function __construct(
         /** @var cm_info The activity. */
         private cm_info $cm
     ) {
         if (!self::supports($cm->modname)) {
-            throw new \coding_exception('Assessor guides are only available for quizzes.');
+            throw new \coding_exception('Assessor guides are only available for activities Evidence Reporter reads evidence from.');
         }
     }
 
     /**
-     * Can an assessor guide be built for this kind of activity?
+     * Can an assessor guide be built for this kind of activity? Every type Evidence Reporter reads evidence from.
      *
      * @param string $modname
      * @return bool
      */
     public static function supports(string $modname): bool {
-        return $modname === 'quiz';
+        return in_array($modname, tool_details::get_modnames(), true);
     }
 
     /**
@@ -122,6 +124,21 @@ class assessor_guide {
      * @return string
      */
     public function build_html(): string {
+        if ($this->cm->modname !== 'quiz') {
+            $tool = new assessment_tool($this->cm);
+            $this->html = $tool->build_html();
+            $this->reviewnotes = $tool->get_review_notes();
+            return $this->html;
+        }
+        return $this->build_quiz_html();
+    }
+
+    /**
+     * The quiz guide: questions with model answers, then the mapping matrix.
+     *
+     * @return string
+     */
+    private function build_quiz_html(): string {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/quiz/locallib.php');
         require_once($CFG->libdir . '/questionlib.php');
@@ -533,38 +550,6 @@ class assessor_guide {
     }
 
     /**
-     * The units (top-level competencies) the given competencies belong to, with their frameworks.
-     *
-     * @param int[] $competencyids
-     * @return string[]
-     */
-    private function units(array $competencyids): array {
-        global $DB;
-        $competencyids = array_values(array_unique($competencyids));
-        if (!$competencyids) {
-            return [];
-        }
-        $roots = [];
-        foreach ($DB->get_records_list('competency', 'id', $competencyids, '', 'id, path') as $competency) {
-            $path = array_values(array_filter(explode('/', (string) $competency->path), fn($id) => (int) $id > 0));
-            $roots[] = $path ? (int) $path[0] : (int) $competency->id;
-        }
-        $roots = array_values(array_unique($roots));
-        $sql = "SELECT c.id, c.idnumber, c.shortname, cf.shortname AS framework
-                  FROM {competency} c
-                  JOIN {competency_framework} cf ON cf.id = c.competencyframeworkid
-                 WHERE c.id IN (" . implode(',', $roots) . ")
-              ORDER BY cf.shortname, c.sortorder, c.idnumber";
-        $units = [];
-        foreach ($DB->get_records_sql($sql) as $unit) {
-            $name = format_string($unit->shortname, true, ['escape' => false]);
-            $units[] = (trim((string) $unit->idnumber) !== '' && $unit->idnumber !== $name ? $unit->idnumber . ' ' : '')
-                . $name . ' (' . format_string($unit->framework, true, ['escape' => false]) . ')';
-        }
-        return $units;
-    }
-
-    /**
      * Mapping matrix: each competency, the questions mapped to it, and whether the quiz is linked to it.
      *
      * @param int[] $quizcompetencies
@@ -617,90 +602,5 @@ class assessor_guide {
             return $this->notset();
         }
         return s(format_float((float) $item->gradepass, 2) . ' / ' . format_float((float) $item->grademax, 2));
-    }
-
-    /**
-     * A label and value row.
-     *
-     * @param string $label
-     * @param string|int $valuehtml
-     * @return string
-     */
-    private function row(string $label, $valuehtml): string {
-        return '<tr><td width="30%" style="background-color:#f2f4f7;"><strong>' . s($label) . '</strong></td>'
-            . '<td width="70%">' . $valuehtml . '</td></tr>';
-    }
-
-    /**
-     * A signature row: declaration, name, signature, date.
-     *
-     * @param string $declaration
-     * @return string
-     */
-    private function signature_row(string $declaration): string {
-        return '<tr><td colspan="3" width="100%"><small>' . s($declaration) . '</small></td></tr>'
-            . '<tr><td width="40%">' . s(get_string('name')) . ':<br><br></td>'
-            . '<td width="40%">' . s(get_string('signature', 'report_evidencereporter')) . ':<br><br></td>'
-            . '<td width="20%">' . s(get_string('date')) . ':<br><br></td></tr>';
-    }
-
-    /**
-     * Tick boxes for the two results.
-     *
-     * @param string $sat
-     * @param string $nys
-     * @param string $separator
-     * @return string
-     */
-    private function boxes(string $sat, string $nys, string $separator = '&nbsp;&nbsp;&nbsp;'): string {
-        $box = '<span style="font-size:11pt;">&#9633;</span> ';
-        return $box . s($sat) . $separator . $box . s($nys);
-    }
-
-    /**
-     * A plain-text value, or "Not set".
-     *
-     * @param string $value
-     * @return string HTML
-     */
-    private function value(string $value): string {
-        return $value !== '' ? s($value) : $this->notset();
-    }
-
-    /**
-     * Several lines of plain text, or "Not set".
-     *
-     * @param string $value
-     * @return string HTML
-     */
-    private function text(string $value): string {
-        return $value !== '' ? nl2br(s($value)) : $this->notset();
-    }
-
-    /**
-     * "Not set", greyed.
-     *
-     * @return string HTML
-     */
-    private function notset(): string {
-        return '<span style="color:#999999;">' . s(get_string('notset', 'report_evidencereporter')) . '</span>';
-    }
-
-    /**
-     * HTML that the PDF renderer copes with: images become a note, scripts and media go.
-     *
-     * @param string $html
-     * @return string
-     */
-    private function clean(string $html): string {
-        $html = preg_replace(
-            '/<img[^>]*>/i',
-            '<em>[' . s(get_string('imagenote', 'report_evidencereporter')) . ']</em>',
-            $html
-        );
-        $html = preg_replace('#<(script|style|video|audio|iframe|object)\b[^>]*>.*?</\1>#is', '', $html);
-        // Paragraph margins leave large gaps in table cells: use line breaks instead.
-        $html = preg_replace(['#<p\b[^>]*>#i', '#</p>#i'], ['', '<br>'], $html);
-        return preg_replace('#^(\s*<br\s*/?>)+|(<br\s*/?>\s*)+$#i', '', trim($html));
     }
 }
