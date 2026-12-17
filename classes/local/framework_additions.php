@@ -121,6 +121,7 @@ class framework_additions {
 
         $seen = [];
         $rows = [];
+        $byidnumber = [];
         foreach ($lines as $i => $line) {
             if (!array_filter($line, fn($v) => trim((string) $v) !== '')) {
                 continue;
@@ -153,8 +154,11 @@ class framework_additions {
             } else if (\core_text::strlen($row->shortname) > self::MAXNAME) {
                 [$row->status, $row->note] = [self::ERROR, $str('toolong', self::MAXNAME)];
             }
-            $seen[$row->idnumber] = $row->line;
-            $rows[$row->idnumber !== '' ? $row->idnumber : 'line' . $row->line] = $row;
+            if (!isset($seen[$row->idnumber])) {
+                $seen[$row->idnumber] = $row->line;
+                $byidnumber[$row->idnumber] = $row;
+            }
+            $rows[] = $row;
         }
 
         // A new competency needs a parent that's in the framework or added from the file.
@@ -164,7 +168,7 @@ class framework_additions {
                 if ($row->status !== self::ADD || $row->parent === '' || isset($existing[$row->parent])) {
                     continue;
                 }
-                $parent = $rows[$row->parent] ?? null;
+                $parent = $byidnumber[$row->parent] ?? null;
                 if (!$parent) {
                     [$row->status, $row->note] = [self::ERROR, $str('noparent', $row->parent)];
                     $changed = true;
@@ -178,7 +182,7 @@ class framework_additions {
         foreach ($rows as $row) {
             $result->counts[$row->status]++;
         }
-        $result->rows = array_values($rows);
+        $result->rows = $rows;
         return $result;
     }
 
