@@ -1026,6 +1026,12 @@ class validation {
             );
         }
         $DB->delete_records(self::VALIDATORS, ['validationid' => $validationid]);
+        get_file_storage()->delete_area_files(
+            \context_system::instance()->id,
+            'report_evidencereporter',
+            findings_import::FILEAREA,
+            $validationid
+        );
         $DB->delete_records(self::FINDINGS, ['validationid' => $validationid]);
         $DB->delete_records(self::TABLE, ['id' => $validationid]);
     }

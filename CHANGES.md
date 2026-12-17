@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.63.0 (2027-01-13)
+- Import validator findings: upload the sample register from a sample download after the validator has filled in
+  Validator findings and Judgement confirmed? (Y/N). Rows are matched by their number in the register and checked
+  against the unit. Y becomes Agree (Agree with notes when there's a finding); N becomes Disagree and needs a finding.
+  A preview shows what each row will add or change, and why any row can't be imported, before anything is saved.
+  Comma, semicolon or tab separated; with or without a BOM. The imported file is kept with the validation.
+- Importing changes the judgements, so validators who already confirmed confirm again.
+
 ## 0.62.0 (2027-01-12)
 - Validators confirm the validation log themselves: "I confirm that I took part in this validation and that the record
   is accurate", saved with their name and the date and time. Validators with an account are notified and confirm on

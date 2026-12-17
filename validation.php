@@ -28,6 +28,7 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\dates;
+use report_evidencereporter\local\findings_import;
 use report_evidencereporter\local\sampling;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\terms;
@@ -195,8 +196,19 @@ if ($action === 'report') {
 }
 
 // Simple actions (with sesskey).
-if (in_array($action, ['removevalidator', 'removefinding', 'finalise', 'delete', 'closeaction'], true)) {
+if (
+    in_array($action, ['removevalidator', 'removefinding', 'finalise', 'delete', 'closeaction', 'confirmimport',
+        'cancelimport'], true)
+) {
     require_sesskey();
+    if ($action === 'confirmimport') {
+        $count = findings_import::import_pending($validation);
+        redirect($url, $str('importfindingsdone', $count), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    if ($action === 'cancelimport') {
+        findings_import::clear_pending($id);
+        redirect($url);
+    }
     if ($action === 'removevalidator') {
         validation::remove_validator($id, required_param('validatorid', PARAM_INT));
         redirect($url);
@@ -257,7 +269,7 @@ $facts = $preuse ? validation::get_facts($validation) : [];
 $checks = $preuse ? validation::get_checks($id) : [];
 
 // Forms (draft only).
-$validatorform = $judgeform = $findingform = $checksform = $confirmform = null;
+$validatorform = $judgeform = $findingform = $checksform = $confirmform = $importform = null;
 if (!$final) {
     $validatorform = new \report_evidencereporter\form\validation_validator_form($url);
     $validatorform->set_data(['id' => $id]);
@@ -340,6 +352,16 @@ if (!$final) {
         }
         validation::set_summary($id, trim((string) $data->summary));
         redirect($url, $str('validationsaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+
+    // Import a validator's findings from the sample register they filled in.
+    if (!$preuse) {
+        $importform = new \report_evidencereporter\form\findings_import_form($url);
+        $importform->set_data(['id' => $id]);
+        if ($action === 'importfindings' && ($data = $importform->get_data())) {
+            findings_import::set_pending($id, (int) $data->register);
+            redirect(new moodle_url($url, ['action' => 'previewimport']));
+        }
     }
 
     $findingform = new \report_evidencereporter\form\validation_finding_form($url);
@@ -535,6 +557,61 @@ if ($preuse) {
 }
 if (!$preuse) {
     echo $OUTPUT->heading($str('validationjudgements'), 3);
+    // A validator's findings: preview an upload, or offer to import one; the registers already imported.
+    $pending = $final ? null : findings_import::pending_file($id);
+    if ($action === 'previewimport' && $pending) {
+        $preview = findings_import::preview($pending->get_content(), $validation);
+        echo $OUTPUT->heading($str('importfindingspreviewof', s($pending->get_filename())), 4);
+        if ($preview->error !== '') {
+            echo $OUTPUT->notification($preview->error, \core\output\notification::NOTIFY_ERROR);
+        } else {
+            $table = new html_table();
+            $table->head = [$str('importfindingsnumber'), terms::get('unit'), $str('importfindingscurrent'),
+                $str('importfindingsnew'), $str('validationnotes'), $str('importfindingsstatus')];
+            $counts = [];
+            foreach ($preview->rows as $row) {
+                $counts[$row->status] = ($counts[$row->status] ?? 0) + 1;
+                $decision = fn($j) => $j === '' ? '-' : $str('validationjudgement_' . $j);
+                $badge = ['new' => 'bg-success', 'changed' => 'bg-warning text-dark', 'same' => 'bg-secondary',
+                    'skip' => 'bg-light text-dark', 'error' => 'bg-danger'][$row->status];
+                $table->data[] = [s($row->number), s($row->unit), $decision($row->current),
+                    $row->status === findings_import::ERROR || $row->status === findings_import::SKIP ? '-'
+                        : $decision($row->judgement), s($row->comment),
+                    html_writer::span($str('importfindingsstatus_' . $row->status), 'badge ' . $badge)
+                        . ($row->message !== '' ? html_writer::div(s($row->message), 'small') : '')];
+            }
+            echo html_writer::table($table);
+            $saving = ($counts['new'] ?? 0) + ($counts['changed'] ?? 0);
+            echo html_writer::tag('p', $str('importfindingssummary', (object) ['saving' => $saving,
+                'errors' => $counts['error'] ?? 0]));
+            if ($saving) {
+                echo $OUTPUT->render(new single_button(new moodle_url($url, ['action' => 'confirmimport',
+                    'sesskey' => sesskey()]), $str('importfindingsimport', $saving), 'post', single_button::BUTTON_PRIMARY));
+            }
+        }
+        echo $OUTPUT->single_button(
+            new moodle_url($url, ['action' => 'cancelimport', 'sesskey' => sesskey()]),
+            get_string('cancel'),
+            'post'
+        );
+    } else if ($importform) {
+        echo html_writer::start_tag('details', ['class' => 'mb-3']);
+        echo html_writer::tag('summary', $str('importfindings'));
+        $importform->display();
+        echo html_writer::end_tag('details');
+    }
+    if ($imported = findings_import::imported_files($id)) {
+        $links = array_map(fn($file) => html_writer::link(moodle_url::make_pluginfile_url(
+            $file->get_contextid(),
+            $file->get_component(),
+            $file->get_filearea(),
+            $file->get_itemid(),
+            $file->get_filepath(),
+            $file->get_filename(),
+            true
+        ), s($file->get_filename())), $imported);
+        echo html_writer::div($str('importfindingsfiles') . ' ' . implode(', ', $links), 'small mb-3');
+    }
 }
 if (!$preuse && $judgeform) {
     $judgeform->display();
