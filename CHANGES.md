@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.63.1 (2027-01-13)
+- Download sample register (CSV) on a validation, with or without learner names: the same file as in the sample
+  download, for a validator who reviews the evidence in Moodle or needs a fresh copy. Logged in the export register.
+
 ## 0.63.0 (2027-01-13)
 - Import validator findings: upload the sample register from a sample download after the validator has filled in
   Validator findings and Judgement confirmed? (Y/N). Rows are matched by their number in the register and checked

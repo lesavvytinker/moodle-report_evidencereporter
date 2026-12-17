@@ -189,6 +189,28 @@ $PAGE->set_url($url);
 $PAGE->navbar->add(format_string($validation->name), $url);
 $final = validation::is_final($validation);
 
+// The sample register to fill in (the same file as in the sample download), logged in the export register.
+if ($action === 'register' && !validation::is_preuse($validation)) {
+    $sample = $DB->get_record(sampling::TABLE, ['id' => $validation->sampleid], '*', MUST_EXIST);
+    $hide = optional_param('redact', 0, PARAM_BOOL);
+    $redact = ['redactname' => (int) $hide, 'redactusername' => (int) $hide];
+    $csv = sampling::register_csv((int) $sample->id, $redact);
+    $filename = clean_filename($str('sampleregister') . ' - ' . format_string($sample->name) . '.csv');
+    $path = make_request_directory() . '/register.csv';
+    file_put_contents($path, $csv);
+    \report_evidencereporter\local\exports::log(
+        \report_evidencereporter\local\exports::TYPE_SAMPLE,
+        $path,
+        $filename,
+        $redact + ['sampleid' => (int) $sample->id, 'learners' => count(sampling::get_items((int) $sample->id)),
+        'description' => $str(
+            'sampleregisterdownload',
+            format_string($sample->name)
+        )]
+    );
+    send_file($csv, $filename, 0, 0, true, true, 'text/csv');
+}
+
 // The report, as a PDF.
 if ($action === 'report') {
     $report = new \report_evidencereporter\local\validation_report($validation, optional_param('redact', 0, PARAM_BOOL));
@@ -597,6 +619,12 @@ if (!$preuse) {
     } else if ($importform) {
         echo html_writer::start_tag('details', ['class' => 'mb-3']);
         echo html_writer::tag('summary', $str('importfindings'));
+        echo html_writer::tag('p', $str('sampleregisterget') . ' '
+            . html_writer::link(new moodle_url($url, ['action' => 'register']), $str('sampleregisterdownloadlink')) . ' · '
+            . html_writer::link(
+                new moodle_url($url, ['action' => 'register', 'redact' => 1]),
+                $str('sampleregisterdownloadredacted')
+            ));
         $importform->display();
         echo html_writer::end_tag('details');
     }
