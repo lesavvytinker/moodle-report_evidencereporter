@@ -83,6 +83,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'name' => 'privacy:metadata:valr:name',
             'credentials' => 'privacy:metadata:valr:credentials',
             'declared' => 'privacy:metadata:valr:declared',
+            'confirmed' => 'privacy:metadata:valr:confirmed',
+            'timeconfirmed' => 'privacy:metadata:valr:timeconfirmed',
+            'confirmedby' => 'privacy:metadata:valr:confirmedby',
+            'confirmnote' => 'privacy:metadata:valr:confirmnote',
         ], 'privacy:metadata:valr');
         $collection->add_database_table(validation::JUDGEMENTS, [
             'userid' => 'privacy:metadata:valj:userid',
@@ -608,6 +612,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             "UPDATE {" . validation::VALIDATORS . "} SET userid = 0, name = :anon, credentials = '' WHERE userid $in",
             ['anon' => get_string('privacy:anonymousvalidator', 'report_evidencereporter')] + $params
         );
+        $DB->set_field_select(validation::VALIDATORS, 'confirmedby', 0, "confirmedby $in", $params);
         $DB->set_field_select(validation::JUDGEMENTS, 'userid', 0, "userid $in", $params);
         $DB->set_field_select(validation::CHECKS, 'userid', 0, "userid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'reviewedby', 0, "reviewedby $in", $params);
@@ -639,7 +644,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
     protected static function validation_user_fields(): array {
         return [
             validation::TABLE => ['createdby', 'finalisedby'],
-            validation::VALIDATORS => ['userid'],
+            validation::VALIDATORS => ['userid', 'confirmedby'],
             validation::JUDGEMENTS => ['userid'],
             validation::CHECKS => ['userid'],
             \report_evidencereporter\local\validation_schedule::TABLE => ['userid'],
@@ -671,7 +676,20 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 'delivered' => \core_privacy\local\request\transform::yesno($v->delivered),
                 'independent' => \core_privacy\local\request\transform::yesno($v->independent),
                 'declared' => $time((int) $v->timedeclared),
+                'confirmed' => $time((int) $v->timeconfirmed),
+                'confirmnote' => $v->confirmnote,
             ], $DB->get_records(validation::VALIDATORS, ['userid' => $userid], 'id'))),
+            'confirmationsrecorded' => array_values(array_map(fn($v) => [
+                'validation' => $name($v->validationid),
+                'validator' => $v->name,
+                'note' => $v->confirmnote,
+                'time' => $time((int) $v->timeconfirmed),
+            ], $DB->get_records_select(
+                validation::VALIDATORS,
+                'confirmedby = :userid AND userid <> :same',
+                ['userid' => $userid, 'same' => $userid],
+                'id'
+            ))),
             'judgementsrecorded' => array_values(array_map(fn($j) => [
                 'validation' => $name($j->validationid),
                 'judgement' => $j->judgement,

@@ -35,6 +35,16 @@ function report_evidencereporter_myprofile_navigation(core_user\output\myprofile
     if (!\core_competency\api::is_enabled() || isguestuser($user) || !isloggedin()) {
         return;
     }
+    // Validations this person is a validator on, for them to confirm.
+    if ($iscurrentuser && \report_evidencereporter\local\validation::for_validator((int) $user->id)) {
+        $tree->add_node(new core_user\output\myprofile\node(
+            'reports',
+            'evidencereportermyvalidations',
+            get_string('myvalidations', 'report_evidencereporter'),
+            null,
+            new moodle_url('/report/evidencereporter/myvalidations.php')
+        ));
+    }
     if (!\report_evidencereporter\local\summary::has_visible_evidence((int) $user->id)) {
         return;
     }
@@ -74,6 +84,26 @@ function report_evidencereporter_pluginfile($course, $cm, $context, $filearea, $
             return false;
         }
         send_stored_file($file, DAYSECS, 0, false, $options);
+    }
+    // Files kept with a validator's confirmation: for people who record validations, and the validator themselves.
+    if ($context->contextlevel == CONTEXT_SYSTEM && $filearea === \report_evidencereporter\local\validation::CONFIRM_FILEAREA) {
+        global $DB;
+        require_login(null, false);
+        $itemid = (int) array_shift($args);
+        $validator = $DB->get_record(\report_evidencereporter\local\validation::VALIDATORS, ['id' => $itemid]);
+        if (
+            !$validator || (!has_capability(\report_evidencereporter\local\validation::CAPABILITY, $context)
+                && (int) $validator->userid !== (int) $USER->id)
+        ) {
+            return false;
+        }
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        $file = get_file_storage()->get_file($context->id, 'report_evidencereporter', $filearea, $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        send_stored_file($file, 0, 0, true, $options);
     }
     if ($context->contextlevel != CONTEXT_USER || $filearea !== \report_evidencereporter\local\bulk::FILEAREA) {
         return false;

@@ -133,24 +133,30 @@ class validation_report {
         $validators = validation::get_validators($id);
         if ($validators) {
             $html .= '<table border="1" cellpadding="5" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
-                . '<td width="22%">' . s($str('validatorname')) . '</td>'
-                . '<td width="18%">' . s($str('validatororganisation')) . '</td>'
-                . '<td width="30%">' . s($str('validatorcredentials')) . '</td>'
-                . '<td width="14%">' . s($str('validatorroles')) . '</td>'
-                . '<td width="16%">' . s($str('validatordeclaration')) . '</td></tr>';
+                . '<td width="17%">' . s($str('validatorname')) . '</td>'
+                . '<td width="14%">' . s($str('validatororganisation')) . '</td>'
+                . '<td width="24%">' . s($str('validatorcredentials')) . '</td>'
+                . '<td width="11%">' . s($str('validatorroles')) . '</td>'
+                . '<td width="13%">' . s($str('validatordeclaration')) . '</td>'
+                . '<td width="21%">' . s($str('validatorconfirmation')) . '</td></tr>';
+            $reviewed = validation::reviewed_hash($v);
             foreach ($validators as $r) {
                 $roles = array_filter([
                     $r->designed ? $str('validatordesignedshort') : '',
                     $r->delivered ? $str('validatordeliveredshort') : '',
                     $r->independent ? $str('validatorindependentshort') : '',
                 ]);
-                $html .= '<tr><td width="22%">' . s($r->name) . ($r->userid ? '' : '<br><small>'
+                $files = array_map(fn($f) => $f->get_filename(), validation::confirmation_files((int) $r->id));
+                $html .= '<tr><td width="17%">' . s($r->name) . ($r->userid ? '' : '<br><small>'
                     . s($str('validatorexternalshort')) . '</small>') . '</td>'
-                    . '<td width="18%">' . s((string) $r->organisation) . '</td>'
-                    . '<td width="30%">' . nl2br(s((string) $r->credentials)) . '</td>'
-                    . '<td width="14%">' . s(implode(', ', $roles)) . '</td>'
-                    . '<td width="16%">' . s($r->declared ? $str('validatordeclaredon', dates::date((int) $r->timedeclared))
-                        : $str('validatornotdeclared')) . '</td></tr>';
+                    . '<td width="14%">' . s((string) $r->organisation) . '</td>'
+                    . '<td width="24%">' . nl2br(s((string) $r->credentials)) . '</td>'
+                    . '<td width="11%">' . s(implode(', ', $roles)) . '</td>'
+                    . '<td width="13%">' . s($r->declared ? $str('validatordeclaredon', dates::date((int) $r->timedeclared))
+                        : $str('validatornotdeclared')) . '</td>'
+                    . '<td width="21%">' . s(validation::confirmation_text($r, $reviewed))
+                    . ($files ? '<br><small>' . s($str('validatorconfirmfileslist', implode(', ', $files))) . '</small>' : '')
+                    . '</td></tr>';
             }
             $html .= '</table>';
         } else {

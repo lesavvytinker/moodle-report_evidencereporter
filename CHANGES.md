@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.62.0 (2027-01-12)
+- Validators confirm the validation log themselves: "I confirm that I took part in this validation and that the record
+  is accurate", saved with their name and the date and time. Validators with an account are notified and confirm on
+  the new My validations page (from their profile), which shows the full record; they don't need to be able to record
+  validations. For an external validator, someone who records validations records the confirmation for them with a
+  note saying how they confirmed and any file, such as a signed report.
+- A change to the judgements, checks, findings, actions or summary after a validator confirmed means they confirm
+  again. Another validator joining, declaring or confirming doesn't.
+- Finalise waits until every validator has confirmed. Confirmations are part of the finalised fingerprint and are
+  shown in the validators table and the validation report PDF.
+- Table report_evidencereporter_valr: confirmed, timeconfirmed, confirmedby, confirmhash, confirmnote (upgrade
+  2027011200). Privacy: confirmations exported and anonymised.
+
 ## 0.61.1 (2027-01-11)
 - Learner progress: a unit only reads "Being marked" once every linked task is submitted; with tasks still to do it
   reads In progress. Unit names no longer repeat the unit code when the competency short name starts with it.

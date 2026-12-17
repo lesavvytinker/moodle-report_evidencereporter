@@ -120,6 +120,10 @@ final class validation_test extends \advanced_testcase {
             'action' => 'Add a benchmark answer', 'ownerid' => $ben->id, 'duedate' => time() + WEEKSECS]);
         validation::set_summary($id, 'Two judgements reviewed.');
 
+        foreach (validation::get_validators($id) as $validator) {
+            validation::confirm((int) $validator->id, 'Signed validation report received');
+        }
+
         $this->assertSame([], validation::finalise($id));
         $validation = validation::get($id);
         $this->assertTrue(validation::is_final($validation));
@@ -177,5 +181,112 @@ final class validation_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists(validation::VALIDATORS, ['validationid' => $id]));
         $this->assertFalse($DB->record_exists(validation::JUDGEMENTS, ['validationid' => $id]));
         $this->assertTrue($DB->record_exists(sampling::TABLE, ['id' => $sampleid]));
+    }
+
+    /**
+     * A validator confirms the record themselves, with the date and time; a change to the record means confirming
+     * again, but another validator's declaration or confirmation doesn't; finalising waits for every confirmation.
+     */
+    public function test_validator_confirms(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$sampleid, , , , $itemids] = $this->setup_sample();
+        $vera = $this->getDataGenerator()->create_user(['firstname' => 'Vera', 'lastname' => 'Validator']);
+        $id = validation::create('T1 validation', $sampleid);
+        $sink = $this->redirectMessages();
+        $veraid = validation::add_validator($id, (object) ['userid' => $vera->id, 'declared' => 1]);
+        $messages = $sink->get_messages();
+        $sink->close();
+        $this->assertCount(1, $messages);
+        $this->assertSame('validationconfirm', $messages[0]->eventtype);
+        $this->assertEquals($vera->id, $messages[0]->useridto);
+        validation::set_judgement($id, $itemids[0], 'agree', '');
+        validation::set_judgement($id, $itemids[1], 'agree', '');
+
+        $this->assertContains(
+            get_string('validationmissingconfirmation', 'report_evidencereporter', 'Vera Validator'),
+            validation::missing(validation::get($id))
+        );
+        $this->assertCount(1, validation::for_validator((int) $vera->id));
+
+        // Vera confirms: her name, the date and time.
+        $this->setUser($vera);
+        validation::confirm($veraid);
+        $record = $DB->get_record(validation::VALIDATORS, ['id' => $veraid]);
+        $this->assertEquals(1, $record->confirmed);
+        $this->assertEquals($vera->id, $record->confirmedby);
+        $this->assertGreaterThan(0, (int) $record->timeconfirmed);
+        $this->assertSame(validation::CONFIRM_DONE, validation::confirmation_state($record));
+        $this->assertStringStartsWith('Confirmed ', validation::confirmation_text(
+            $record,
+            validation::reviewed_hash(validation::get($id))
+        ));
+        $this->setAdminUser();
+        $this->assertSame([], validation::missing(validation::get($id)));
+
+        // Another validator joining and declaring doesn't undo Vera's confirmation.
+        $irisid = validation::add_validator($id, (object) ['userid' => 0, 'name' => 'Iris Independent', 'independent' => 1,
+            'declared' => 1]);
+        $this->assertSame(
+            validation::CONFIRM_DONE,
+            validation::confirmation_state($DB->get_record(validation::VALIDATORS, ['id' => $veraid]))
+        );
+        $this->assertSame(
+            [get_string('validationmissingconfirmation', 'report_evidencereporter', 'Iris Independent')],
+            validation::missing(validation::get($id))
+        );
+
+        // A change to the record: Vera needs to confirm again, and finalising waits.
+        validation::set_summary($id, 'Both judgements agreed.');
+        $record = $DB->get_record(validation::VALIDATORS, ['id' => $veraid]);
+        $this->assertSame(validation::CONFIRM_STALE, validation::confirmation_state($record));
+        validation::confirm($irisid, 'Signed validation report received by email');
+        $this->assertSame(
+            [get_string('validationstaleconfirmation', 'report_evidencereporter', 'Vera Validator')],
+            validation::finalise($id)
+        );
+        $this->setUser($vera);
+        validation::confirm($veraid);
+        $this->setAdminUser();
+        $this->assertSame([], validation::finalise($id));
+
+        // The confirmations are part of the fingerprinted record.
+        $validation = validation::get($id);
+        $this->assertTrue(validation::verify($validation));
+        $DB->set_field(validation::VALIDATORS, 'confirmnote', 'Changed later', ['id' => $irisid]);
+        $this->assertFalse(validation::verify($validation));
+    }
+
+    /**
+     * Recording a confirmation for a validator needs a note saying how, and the right to record validations.
+     */
+    public function test_confirm_for_someone(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$sampleid, , $asha] = $this->setup_sample();
+        $id = validation::create('T1 validation', $sampleid);
+        $irisid = validation::add_validator($id, (object) ['userid' => 0, 'name' => 'Iris Independent', 'declared' => 1]);
+
+        try {
+            validation::confirm($irisid, '  ');
+            $this->fail('A note is needed');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('validatorconfirmnoteneeded', $e->errorcode);
+        }
+        $this->setUser($asha);
+        try {
+            validation::confirm($irisid, 'Signed report received');
+            $this->fail('Asha cannot record validations');
+        } catch (\required_capability_exception $e) {
+            $this->assertStringContainsString('report/evidencereporter:validate', $e->getMessage());
+        }
+        $this->setAdminUser();
+        validation::confirm($irisid, 'Signed report received');
+        $record = $DB->get_record(validation::VALIDATORS, ['id' => $irisid]);
+        $text = validation::confirmation_text($record, validation::reviewed_hash(validation::get($id)));
+        $this->assertStringContainsString('Recorded by Admin User', $text);
+        $this->assertStringContainsString('Signed report received', $text);
     }
 }

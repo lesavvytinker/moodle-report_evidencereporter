@@ -130,8 +130,17 @@ final class tool_review_test extends \advanced_testcase {
             validation::set_check($id, $check, $check === 'validity' ? 'no' : 'yes', '');
         }
         $missing = validation::missing(validation::get($id));
-        $this->assertSame([get_string('preusemissingnonotes', 'report_evidencereporter')], $missing);
+        $this->assertContains(get_string('preusemissingnonotes', 'report_evidencereporter'), $missing);
+        $this->assertContains(
+            get_string('validationmissingconfirmation', 'report_evidencereporter', 'Vera Validator'),
+            $missing
+        );
         validation::set_check($id, 'validity', 'no', 'Criterion 3 is not assessed anywhere in the course.');
+
+        // Vera confirms the record herself.
+        $this->setUser($vera);
+        validation::confirm((int) validation::get_validators($id)[0]->id);
+        $this->setAdminUser();
         $this->assertSame([], validation::missing(validation::get($id)));
 
         $this->assertSame([], validation::finalise($id));
@@ -185,6 +194,9 @@ final class tool_review_test extends \advanced_testcase {
             'declared' => 1, 'independent' => 1]);
         foreach (array_keys(tool_review::CHECKS) as $check) {
             validation::set_check($id, $check, 'yes', '');
+        }
+        foreach (validation::get_validators($id) as $validator) {
+            validation::confirm((int) $validator->id, 'Signed validation report received');
         }
         $this->assertSame([], validation::finalise($id));
         $status = validation::tool_status((int) $d->taska->cmid);

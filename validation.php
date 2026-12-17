@@ -257,13 +257,44 @@ $facts = $preuse ? validation::get_facts($validation) : [];
 $checks = $preuse ? validation::get_checks($id) : [];
 
 // Forms (draft only).
-$validatorform = $judgeform = $findingform = $checksform = null;
+$validatorform = $judgeform = $findingform = $checksform = $confirmform = null;
 if (!$final) {
     $validatorform = new \report_evidencereporter\form\validation_validator_form($url);
     $validatorform->set_data(['id' => $id]);
     if ($action === 'addvalidator' && ($data = $validatorform->get_data())) {
         validation::add_validator($id, $data);
         redirect($url, $str('validatoradded'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+
+    // Record a validator's confirmation for them.
+    $confirmform = null;
+    if ($action === 'recordconfirm') {
+        $validatorid = required_param('validatorid', PARAM_INT);
+        $validator = $DB->get_record(validation::VALIDATORS, ['id' => $validatorid, 'validationid' => $id], '*', MUST_EXIST);
+        $confirmform = new \report_evidencereporter\form\validation_confirm_form($url, ['name' => $validator->name]);
+        $draftitemid = file_get_submitted_draft_itemid('files');
+        file_prepare_draft_area(
+            $draftitemid,
+            $context->id,
+            'report_evidencereporter',
+            validation::CONFIRM_FILEAREA,
+            $validatorid,
+            ['subdirs' => 0, 'maxfiles' => 5]
+        );
+        $confirmform->set_data(['id' => $id, 'validatorid' => $validatorid, 'files' => $draftitemid,
+            'note' => $validator->confirmnote]);
+        if ($confirmform->is_cancelled()) {
+            redirect($url);
+        }
+        if ($data = $confirmform->get_data()) {
+            validation::confirm($validatorid, (string) $data->note, (int) $data->files);
+            redirect(
+                $url,
+                $str('validatorconfirmrecorded', $validator->name),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
+        }
     }
 
     if ($preuse) {
@@ -424,8 +455,33 @@ $validators = validation::get_validators($id);
 if ($validators) {
     $table = new html_table();
     $table->head = [$str('validatorname'), $str('validatororganisation'), $str('validatorcredentials'),
-        $str('validatorroles'), $str('validatordeclaration'), ''];
+        $str('validatorroles'), $str('validatordeclaration'), $str('validatorconfirmation'), ''];
+    $reviewed = validation::reviewed_hash($validation);
     foreach ($validators as $v) {
+        // Confirmation: when, or who recorded it and how, with any files; a draft offers to confirm.
+        $confirm = s(validation::confirmation_text($v, $reviewed));
+        foreach (validation::confirmation_files((int) $v->id) as $file) {
+            $confirm .= html_writer::div(html_writer::link(moodle_url::make_pluginfile_url(
+                $file->get_contextid(),
+                $file->get_component(),
+                $file->get_filearea(),
+                $file->get_itemid(),
+                $file->get_filepath(),
+                $file->get_filename(),
+                true
+            ), s($file->get_filename())), 'small');
+        }
+        if (!$final && validation::confirmation_state($v, $reviewed) !== validation::CONFIRM_DONE) {
+            $confirm .= html_writer::div(validation::is_self($v)
+                ? html_writer::link(
+                    new moodle_url('/report/evidencereporter/myvalidations.php', ['id' => $id]),
+                    $str('validatorconfirmnow')
+                )
+                : html_writer::link(
+                    new moodle_url($url, ['action' => 'recordconfirm', 'validatorid' => $v->id]),
+                    $str('validatorconfirmrecord')
+                ), 'small');
+        }
         $roles = array_filter([
             $v->designed ? $str('validatordesignedshort') : '',
             $v->delivered ? $str('validatordeliveredshort') : '',
@@ -437,13 +493,17 @@ if ($validators) {
             s($v->credentials),
             implode(', ', $roles),
             $v->declared ? $str('validatordeclaredon', dates::date((int) $v->timedeclared)) : $str('validatornotdeclared'),
+            $confirm,
             $final ? '' : html_writer::link(new moodle_url($url, ['action' => 'removevalidator', 'validatorid' => $v->id,
                 'sesskey' => sesskey()]), get_string('remove')),
         ];
     }
     echo html_writer::table($table);
 }
-if ($validatorform) {
+if (!empty($confirmform)) {
+    echo $OUTPUT->heading($str('validatorconfirmrecord'), 4);
+    $confirmform->display();
+} else if ($validatorform) {
     $validatorform->display();
 }
 

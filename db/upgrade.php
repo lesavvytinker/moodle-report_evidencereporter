@@ -552,5 +552,23 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027010800, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027011200) {
+        // Validators confirm the record of a validation.
+        $table = new xmldb_table('report_evidencereporter_valr');
+        $fields = [
+            new xmldb_field('confirmed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'timecreated'),
+            new xmldb_field('timeconfirmed', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'confirmed'),
+            new xmldb_field('confirmedby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timeconfirmed'),
+            new xmldb_field('confirmhash', XMLDB_TYPE_CHAR, '64', null, null, null, null, 'confirmedby'),
+            new xmldb_field('confirmnote', XMLDB_TYPE_TEXT, null, null, null, null, null, 'confirmhash'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2027011200, 'report', 'evidencereporter');
+    }
+
     return true;
 }

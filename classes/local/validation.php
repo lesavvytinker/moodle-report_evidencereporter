@@ -54,6 +54,15 @@ class validation {
     /** @var string Finalised (locked) status. */
     public const FINAL = 'final';
 
+
+    /** @var string A validator hasn't confirmed the record. */
+    public const CONFIRM_NONE = 'none';
+    /** @var string A validator confirmed the record as it is now. */
+    public const CONFIRM_DONE = 'confirmed';
+    /** @var string A validator confirmed the record, and it has changed since. */
+    public const CONFIRM_STALE = 'stale';
+    /** @var string File area for a validator's confirmation recorded for them (e.g. a signed report). */
+    public const CONFIRM_FILEAREA = 'validatorconfirm';
     /** @var string[] Validator judgements of a sampled judgement. */
     public const JUDGEMENT_OPTIONS = ['agree', 'agreenotes', 'disagree'];
 
@@ -388,6 +397,9 @@ class validation {
             'timecreated' => time(),
         ]);
         self::touch($validationid);
+        if ($userid) {
+            self::notify_validator($validationid, $userid);
+        }
         return $id;
     }
 
@@ -400,6 +412,14 @@ class validation {
     public static function remove_validator(int $validationid, int $validatorid): void {
         global $DB;
         self::require_draft($validationid);
+        if ($DB->record_exists(self::VALIDATORS, ['id' => $validatorid, 'validationid' => $validationid])) {
+            get_file_storage()->delete_area_files(
+                \context_system::instance()->id,
+                'report_evidencereporter',
+                self::CONFIRM_FILEAREA,
+                $validatorid
+            );
+        }
         $DB->delete_records(self::VALIDATORS, ['id' => $validatorid, 'validationid' => $validationid]);
         self::touch($validationid);
     }
@@ -630,9 +650,16 @@ class validation {
         if (!$validators) {
             $missing[] = get_string('validationmissingvalidator', 'report_evidencereporter');
         }
+        $reviewed = self::reviewed_hash($validation);
         foreach ($validators as $validator) {
             if (!$validator->declared) {
                 $missing[] = get_string('validationmissingdeclaration', 'report_evidencereporter', $validator->name);
+            }
+            $state = self::confirmation_state($validator, $reviewed);
+            if ($state === self::CONFIRM_NONE) {
+                $missing[] = get_string('validationmissingconfirmation', 'report_evidencereporter', $validator->name);
+            } else if ($state === self::CONFIRM_STALE) {
+                $missing[] = get_string('validationstaleconfirmation', 'report_evidencereporter', $validator->name);
             }
         }
         if (self::is_preuse($validation)) {
@@ -711,6 +738,11 @@ class validation {
             'independent' => (int) $v->independent,
             'declared' => (int) $v->declared,
             'timedeclared' => (int) $v->timedeclared,
+            'confirmed' => (int) $v->confirmed,
+            'timeconfirmed' => (int) $v->timeconfirmed,
+            'confirmedby' => (int) $v->confirmedby,
+            'confirmhash' => (string) $v->confirmhash,
+            'confirmnote' => (string) $v->confirmnote,
         ], self::get_validators((int) $validation->id));
         $findings = array_map(fn($f) => [
             'type' => (string) $f->type,
@@ -803,6 +835,179 @@ class validation {
     }
 
     /**
+     * Fingerprint of what the validators confirm: the record's content without the validators themselves, so one
+     * validator's declaration or confirmation doesn't undo another's.
+     *
+     * @param stdClass $validation
+     * @return string SHA-256, hex
+     */
+    public static function reviewed_hash(stdClass $validation): string {
+        $content = self::content($validation);
+        unset($content['validators'], $content['snapshot']);
+        return hash('sha256', json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * Whether a validator has confirmed the record as it is now.
+     *
+     * @param stdClass $validator Validator record
+     * @param string|null $reviewed {@see reviewed_hash()} of the validation, worked out when not given
+     * @return string One of the CONFIRM_ constants
+     */
+    public static function confirmation_state(stdClass $validator, ?string $reviewed = null): string {
+        if (empty($validator->confirmed)) {
+            return self::CONFIRM_NONE;
+        }
+        $reviewed = $reviewed ?? self::reviewed_hash(self::get((int) $validator->validationid));
+        return hash_equals((string) $validator->confirmhash, $reviewed) ? self::CONFIRM_DONE : self::CONFIRM_STALE;
+    }
+
+    /**
+     * A validator's confirmation in words: when they confirmed, or who recorded it for them and how, or that it's
+     * still to come or needs doing again.
+     *
+     * @param stdClass $validator
+     * @param string $reviewed {@see reviewed_hash()} of the validation as it is now
+     * @return string
+     */
+    public static function confirmation_text(stdClass $validator, string $reviewed): string {
+        $state = self::confirmation_state($validator, $reviewed);
+        if ($state === self::CONFIRM_NONE) {
+            return get_string('validatornotconfirmed', 'report_evidencereporter');
+        }
+        $when = dates::datetime((int) $validator->timeconfirmed);
+        if ((int) $validator->confirmedby && (int) $validator->confirmedby !== (int) $validator->userid) {
+            $by = \core_user::get_user((int) $validator->confirmedby);
+            $text = get_string('validatorconfirmedfor', 'report_evidencereporter', [
+                'by' => $by ? fullname($by) : '-', 'when' => $when, 'note' => (string) $validator->confirmnote]);
+        } else {
+            $text = get_string('validatorconfirmedon', 'report_evidencereporter', $when);
+        }
+        if ($state === self::CONFIRM_STALE) {
+            $text .= ' ' . get_string('validatorconfirmstale', 'report_evidencereporter');
+        }
+        return $text;
+    }
+
+    /**
+     * Whether the current user may confirm for a validator: the validator themselves, or (with a note saying how they
+     * confirmed) someone who records validations.
+     *
+     * @param stdClass $validator
+     * @return bool True when it is the validator themselves
+     */
+    public static function is_self(stdClass $validator): bool {
+        global $USER;
+        return !empty($validator->userid) && (int) $validator->userid === (int) $USER->id;
+    }
+
+    /**
+     * Confirm the record of a validation: by the validator themselves, or recorded for them by someone who records
+     * validations, with a note saying how they confirmed (and any file, such as a signed report).
+     *
+     * @param int $validatorid
+     * @param string $note Required when recording for someone else
+     * @param int $draftitemid Draft file area with the files to keep, when recording for someone else
+     */
+    public static function confirm(int $validatorid, string $note = '', int $draftitemid = 0): void {
+        global $DB, $USER;
+        $validator = $DB->get_record(self::VALIDATORS, ['id' => $validatorid], '*', MUST_EXIST);
+        $validationid = (int) $validator->validationid;
+        self::require_draft($validationid);
+        $self = self::is_self($validator);
+        $note = trim($note);
+        if (!$self) {
+            require_capability(self::CAPABILITY, \context_system::instance());
+            if ($note === '') {
+                throw new \moodle_exception('validatorconfirmnoteneeded', 'report_evidencereporter');
+            }
+        }
+        $DB->update_record(self::VALIDATORS, (object) [
+            'id' => $validatorid,
+            'confirmed' => 1,
+            'timeconfirmed' => time(),
+            'confirmedby' => (int) $USER->id,
+            'confirmhash' => self::reviewed_hash(self::get($validationid)),
+            'confirmnote' => $self ? '' : $note,
+        ]);
+        if (!$self && $draftitemid) {
+            file_save_draft_area_files(
+                $draftitemid,
+                \context_system::instance()->id,
+                'report_evidencereporter',
+                self::CONFIRM_FILEAREA,
+                $validatorid,
+                ['subdirs' => 0, 'maxfiles' => 5]
+            );
+        }
+        self::touch($validationid);
+    }
+
+    /**
+     * Files kept with a validator's confirmation (for example a signed report).
+     *
+     * @param int $validatorid
+     * @return \stored_file[]
+     */
+    public static function confirmation_files(int $validatorid): array {
+        $fs = get_file_storage();
+        return array_values($fs->get_area_files(
+            \context_system::instance()->id,
+            'report_evidencereporter',
+            self::CONFIRM_FILEAREA,
+            $validatorid,
+            'filename',
+            false
+        ));
+    }
+
+    /**
+     * Validations the user is a validator on, newest first.
+     *
+     * @param int $userid
+     * @return stdClass[] Validation records, each with validatorid
+     */
+    public static function for_validator(int $userid): array {
+        global $DB;
+        return array_values($DB->get_records_sql(
+            "SELECT v.*, r.id AS validatorid
+               FROM {" . self::TABLE . "} v
+               JOIN {" . self::VALIDATORS . "} r ON r.validationid = v.id
+              WHERE r.userid = :userid
+           ORDER BY v.timecreated DESC, v.id DESC",
+            ['userid' => $userid]
+        ));
+    }
+
+    /**
+     * Let a validator with a Moodle account know they've been asked to confirm a validation.
+     *
+     * @param int $validationid
+     * @param int $userid
+     */
+    private static function notify_validator(int $validationid, int $userid): void {
+        global $USER;
+        $validation = self::get($validationid);
+        $url = new \moodle_url('/report/evidencereporter/myvalidations.php', ['id' => $validationid]);
+        $a = ['name' => format_string($validation->name), 'url' => $url->out(false)];
+        $message = new \core\message\message();
+        $message->component = 'report_evidencereporter';
+        $message->name = 'validationconfirm';
+        $message->userfrom = \core_user::get_noreply_user();
+        $message->userto = $userid;
+        $message->subject = get_string('validationconfirmsubject', 'report_evidencereporter', $a);
+        $message->fullmessage = get_string('validationconfirmbody', 'report_evidencereporter', $a);
+        $message->fullmessageformat = FORMAT_PLAIN;
+        $message->fullmessagehtml = '';
+        $message->smallmessage = get_string('validationconfirmsubject', 'report_evidencereporter', $a);
+        $message->notification = 1;
+        $message->contexturl = $url->out(false);
+        $message->contexturlname = get_string('myvalidations', 'report_evidencereporter');
+        message_send($message);
+    }
+
+
+    /**
      * Delete a draft validation and everything on it.
      *
      * @param int $validationid
@@ -812,6 +1017,14 @@ class validation {
         self::require_draft($validationid);
         $DB->delete_records(self::JUDGEMENTS, ['validationid' => $validationid]);
         $DB->delete_records(self::CHECKS, ['validationid' => $validationid]);
+        foreach (self::get_validators($validationid) as $validator) {
+            get_file_storage()->delete_area_files(
+                \context_system::instance()->id,
+                'report_evidencereporter',
+                self::CONFIRM_FILEAREA,
+                (int) $validator->id
+            );
+        }
         $DB->delete_records(self::VALIDATORS, ['validationid' => $validationid]);
         $DB->delete_records(self::FINDINGS, ['validationid' => $validationid]);
         $DB->delete_records(self::TABLE, ['id' => $validationid]);

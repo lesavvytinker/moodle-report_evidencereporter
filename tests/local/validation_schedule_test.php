@@ -99,6 +99,9 @@ final class validation_schedule_test extends \advanced_testcase {
             validation::set_judgement($id, (int) $itemid, $n < $disagree ? 'disagree' : 'agree', $n < $disagree ? 'Why' : '');
         }
         validation::add_validator($id, (object) ['userid' => 0, 'name' => 'Vera', 'declared' => 1, 'independent' => 1]);
+        foreach (validation::get_validators($id) as $validator) {
+            validation::confirm((int) $validator->id, 'Signed validation report received');
+        }
         $this->assertSame([], validation::finalise($id));
         $DB->set_field(validation::TABLE, 'timefinalised', $time, ['id' => $id]);
     }
