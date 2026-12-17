@@ -280,7 +280,7 @@ final class validation_test extends \advanced_testcase {
             validation::confirm($irisid, 'Signed report received');
             $this->fail('Asha cannot record validations');
         } catch (\required_capability_exception $e) {
-            $this->assertStringContainsString('report/evidencereporter:validate', $e->getMessage());
+            $this->assertSame('nopermissions', $e->errorcode);
         }
         $this->setAdminUser();
         validation::confirm($irisid, 'Signed report received');
