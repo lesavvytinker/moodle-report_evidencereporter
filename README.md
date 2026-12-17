@@ -438,6 +438,17 @@ The printable summary then shows, under each competency, a **Supporting evidence
 
 Question results are supporting evidence only. They never rate a competency or count as evidence on their own. The same access and release rules apply as for attempts: marks and results stay hidden until the quiz would show them. Questions drawn at random are included for the learners who got them. A question counts as passed with full marks, or with the share of its marks set in Question competencies' settings when that plugin is installed. The section follows the **Assessment attempts** summary setting, and the evidence pack's summary PDF includes it.
 
+## Adding to a competency framework
+
+Moodle's **Import competency framework** always makes a new framework. Once a framework is linked to courses, activities and learning plan templates, it can't simply be replaced, so a new elective or a training package update has to be added to the framework in use. **Site administration > Competencies > Add to a competency framework** does this: choose the framework, upload a CSV in the Import competency framework format (the same file you'd import, or one exported from Moodle), and preview what would change before anything is saved.
+
+- Competencies are matched by **ID number**. Ones already in the framework are left exactly as they are: never renamed, moved or deleted. The preview lists any whose name or parent differs in the file.
+- New competencies go under their parent, which can already be in the framework or be added from the same file. They're added at the end of their parent's list.
+- Rows that can't be added (no ID number, a parent that isn't anywhere, a duplicate ID number) are listed and skipped. A file whose framework row names a different framework is refused.
+- Rules, scales and cross-references in the file aren't imported.
+
+Needs `moodle/competency:competencymanage` on the framework.
+
 ## Assessor guides (blank assessment tools)
 
 Every activity Evidence Reporter reads evidence from (assignments, quizzes, forums, checklists, workshops, databases, H5P, SCORM and attendance) gets a **blank assessor guide**: the assessment tool as an assessor uses it, with no learner in it. Use it for review before use, validation and audits. Download it from **Assessment tool details → Download the assessor guide (PDF)** in the activity's settings, from the activity's More menu, or at `/report/evidencereporter/assessorguide.php?cmid=…`. Teachers, editing teachers and managers can download it (capability `report/evidencereporter:assessorguide`).

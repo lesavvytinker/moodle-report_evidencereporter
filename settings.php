@@ -524,3 +524,11 @@ if ($hassiteconfig && $settings) {
         ));
     }
 }
+if ($ADMIN->locate('competencies') && get_config('core_competency', 'enabled')) {
+    $ADMIN->add('competencies', new admin_externalpage(
+        'report_evidencereporter_frameworkadd',
+        get_string('fwadd_title', 'report_evidencereporter'),
+        new moodle_url('/report/evidencereporter/frameworkadd.php'),
+        'moodle/competency:competencymanage'
+    ));
+}

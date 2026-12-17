@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.66.0 (2027-01-16)
+- Add to a competency framework (Site administration > Competencies): upload a framework CSV in the Import competency
+  framework format and add only the competencies the chosen framework doesn't have yet, matched by ID number. For a
+  new elective or a training package update when the framework is already linked to courses, activities and learning
+  plan templates (Moodle's own import always makes a new framework). A preview shows what will be added, what's
+  already there, what's there under a different name or parent (left as it is) and what can't be added (no parent,
+  duplicate ID number, wrong framework). Parents are added before their children whatever the file's order. Nothing
+  already in the framework is changed, moved or deleted. Needs moodle/competency:competencymanage.
+
 ## 0.65.0 (2027-01-15)
 - Blank assessor guides for every activity Evidence Reporter reads evidence from, not just quizzes: assignments,
   forums, checklists, workshops, databases, H5P, SCORM and attendance. Each has the tool details, units, blank learner
