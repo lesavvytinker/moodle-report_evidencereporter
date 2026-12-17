@@ -97,7 +97,7 @@ if ($notnone('course') || $notnone('activity')) {
     echo $OUTPUT->notification($str('rules_allnone'), 'success');
 }
 
-$setting = get_config('report_evidencereporter', 'newrules') ?: rule_outcomes::NEW_ALL;
+$setting = get_config('report_evidencereporter', 'newrules') ?: rule_outcomes::NEW_COURSE;
 echo html_writer::tag(
     'p',
     s($str('rules_newnote', rule_outcomes::setting_choices()[$setting] ?? '')),

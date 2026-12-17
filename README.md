@@ -442,8 +442,8 @@ Question results are supporting evidence only. They never rate a competency or c
 
 Moodle sets every competency added to a course, and every activity linked to a competency, to **Attach evidence**: when the learner completes the course or activity, a "course completed" or "activity completed" note is added to their evidence for each one. With the assessor making every judgement, those notes are clutter.
 
-- **Competency rules** (course menu, or a category's menu for all its courses and subcategories) shows how many links have each rule and sets them all to **Do nothing**, with activity links as an option. Send for review and Complete competency are changed too. Needs `moodle/competency:coursecompetencyconfigure`.
-- **New competency rules** (Evidence Reporter settings; default course competencies and activity links): new links are set to Do nothing within about 5 minutes. A link someone changes on purpose afterwards is left alone, and so are links made before the setting was turned on.
+- **Competency rules** (course menu, or a category's menu for all its courses and subcategories) shows how many links have each rule and sets them all to **Do nothing**, with activity links as an option (off by default: an activity's Attach evidence records that the learner completed it). Send for review and Complete competency are changed too. Needs `moodle/competency:coursecompetencyconfigure`.
+- **New competency rules** (Evidence Reporter settings; default course competencies only, or course competencies and activity links): new links are set to Do nothing within about 5 minutes. A link someone changes on purpose afterwards is left alone, and so are links made before the setting was turned on.
 - Sign off units already adds a missing unit to the course with Do nothing.
 
 ## Adding to a competency framework

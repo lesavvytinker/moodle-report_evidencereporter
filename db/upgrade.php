@@ -586,8 +586,8 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
     }
 
     if ($oldversion < 2027011700) {
-        // New competency links set to Do nothing from now on (links already made are changed from the Competency rules page).
-        set_config('newrules', 'all', 'report_evidencereporter');
+        // New course competencies set to Do nothing from now on (links already made are changed from the Competency rules page).
+        set_config('newrules', 'course', 'report_evidencereporter');
         set_config('newrulesfrom', time(), 'report_evidencereporter');
         upgrade_plugin_savepoint(true, 2027011700, 'report', 'evidencereporter');
     }

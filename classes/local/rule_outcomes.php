@@ -52,8 +52,8 @@ class rule_outcomes {
      */
     public static function setting_choices(): array {
         return [
-            self::NEW_ALL => get_string('rules_new_all', 'report_evidencereporter'),
             self::NEW_COURSE => get_string('rules_new_course', 'report_evidencereporter'),
+            self::NEW_ALL => get_string('rules_new_all', 'report_evidencereporter'),
             self::NEW_OFF => get_string('rules_new_off', 'report_evidencereporter'),
         ];
     }
@@ -179,7 +179,7 @@ class rule_outcomes {
     public static function apply_new(): stdClass {
         global $DB;
         $result = (object) ['course' => 0, 'activity' => 0];
-        $setting = get_config('report_evidencereporter', 'newrules') ?: self::NEW_ALL;
+        $setting = get_config('report_evidencereporter', 'newrules') ?: self::NEW_COURSE;
         if ($setting === self::NEW_OFF) {
             return $result;
         }
