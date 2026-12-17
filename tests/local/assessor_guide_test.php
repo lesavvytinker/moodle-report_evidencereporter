@@ -320,13 +320,13 @@ final class assessor_guide_test extends \advanced_testcase {
         $this->assertTrue($mform->elementExists('ertool_guide'));
         $this->assertTrue(tool_details::is_example($mform->getElement('ertool_conditions')->getValue()));
 
-        // Other activity types read by Evidence Reporter get the section but no quiz examples or button.
+        // Other activity types read by Evidence Reporter get the examples and the button too.
         $assign = $this->getDataGenerator()->create_module('assign', ['course' => $course->id]);
         $mform = new \MoodleQuickForm('assign', 'post', '');
         tool_details::add_form_elements($mform, 'assign', (int) $assign->cmid);
         $this->assertTrue($mform->elementExists('ertool_conditions'));
-        $this->assertFalse($mform->elementExists('ertool_examples'));
-        $this->assertFalse($mform->elementExists('ertool_guide'));
+        $this->assertTrue($mform->elementExists('ertool_examples'));
+        $this->assertTrue($mform->elementExists('ertool_guide'));
 
         // Students don't get the button (they can't see the form anyway, but the check is the guide's own).
         $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'student'));

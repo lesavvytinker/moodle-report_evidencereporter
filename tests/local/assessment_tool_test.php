@@ -79,7 +79,8 @@ final class assessment_tool_test extends \advanced_testcase {
         [$course, $pc1, $pc2] = $this->setup_course();
         $assign = $this->getDataGenerator()->create_module('assign', ['course' => $course->id, 'name' => 'Case study',
             'intro' => '<p>Read the case and answer the questions.</p>', 'grade' => 100, 'gradepass' => 50,
-            'assignsubmission_file_enabled' => 1, 'assignsubmission_onlinetext_enabled' => 0,
+            'assignsubmission_file_enabled' => 1, 'assignsubmission_file_maxfiles' => 3,
+            'assignsubmission_file_maxsizebytes' => 0, 'assignsubmission_onlinetext_enabled' => 0,
             'attemptreopenmethod' => 'untilpass', 'maxattempts' => 2, 'duedate' => time() + WEEKSECS]);
         $cmid = (int) $assign->cmid;
         $this->link($cmid, [$pc1, $pc2]);

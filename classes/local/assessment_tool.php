@@ -237,8 +237,13 @@ class assessment_tool {
         $rows = '';
         if ($this->cm->modname === 'assign') {
             $types = [];
-            $configs = $DB->get_records('assign_plugin_config', ['assignment' => $instance->id,
-                'subtype' => 'assignsubmission', 'name' => 'enabled', 'value' => '1'], 'plugin');
+            $configs = $DB->get_records_select(
+                'assign_plugin_config',
+                "assignment = :assignment AND subtype = 'assignsubmission' AND name = 'enabled' AND "
+                    . $DB->sql_compare_text('value') . " = '1'",
+                ['assignment' => $instance->id],
+                'plugin'
+            );
             foreach ($configs as $config) {
                 if (get_string_manager()->string_exists('pluginname', 'assignsubmission_' . $config->plugin)) {
                     $types[] = get_string('pluginname', 'assignsubmission_' . $config->plugin);
@@ -334,8 +339,12 @@ class assessment_tool {
         global $DB;
         return $this->cm->modname === 'assign'
             && \core_component::get_component_directory('assignfeedback_pcmatrix') !== null
-            && $DB->record_exists('assign_plugin_config', ['assignment' => $instance->id, 'plugin' => 'pcmatrix',
-                'subtype' => 'assignfeedback', 'name' => 'enabled', 'value' => '1']);
+            && $DB->record_exists_select(
+                'assign_plugin_config',
+                "assignment = :assignment AND plugin = 'pcmatrix' AND subtype = 'assignfeedback' AND name = 'enabled' AND "
+                    . $DB->sql_compare_text('value') . " = '1'",
+                ['assignment' => $instance->id]
+            );
     }
 
     /**
