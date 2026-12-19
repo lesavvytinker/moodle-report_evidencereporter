@@ -57,7 +57,7 @@ class tool_details {
         $record = $DB->get_record(self::TABLE, ['cmid' => $cmid]);
         if (!$record) {
             $record = (object) ['cmid' => $cmid, 'toolversion' => '', 'reviewdate' => 0, 'reviewedby' => '',
-                'timemodified' => 0];
+                'timemodified' => 0, 'reviewrequested' => 0, 'reviewrequestedby' => 0];
             foreach (self::TEXTFIELDS as $field) {
                 $record->$field = '';
             }
@@ -66,6 +66,8 @@ class tool_details {
             $record->$field = (string) ($record->$field ?? '');
         }
         $record->reviewdate = (int) $record->reviewdate;
+        $record->reviewrequested = (int) ($record->reviewrequested ?? 0);
+        $record->reviewrequestedby = (int) ($record->reviewrequestedby ?? 0);
         return $record;
     }
 
@@ -258,6 +260,24 @@ class tool_details {
             );
         }
 
+        // Ready for review: the compliance managers are told.
+        $mform->addElement(
+            'advcheckbox',
+            $p . 'requestreview',
+            get_string('toolrequestreview', 'report_evidencereporter'),
+            get_string('toolrequestreview_label', 'report_evidencereporter')
+        );
+        $mform->addHelpButton($p . 'requestreview', 'toolrequestreview', 'report_evidencereporter');
+        if ($cmid && self::exists($cmid) && ($pending = self::review_request($cmid))) {
+            $mform->insertElementBefore(
+                $mform->createElement('static', $p . 'requested', '', \html_writer::div(
+                    s(get_string('toolreviewrequested', 'report_evidencereporter', $pending)),
+                    'alert alert-info'
+                )),
+                $p . 'requestreview'
+            );
+        }
+
         if ($cmid && assessor_guide::supports($modname)) {
             [, $cm] = get_course_and_cm_from_cmid($cmid);
             if (assessor_guide::can_view($cm)) {
@@ -297,5 +317,24 @@ class tool_details {
             $values->$field = $data->{$p . $field} ?? '';
         }
         self::save((int) $data->coursemodule, $values);
+        if (!empty($data->{$p . 'requestreview'})) {
+            [, $cm] = get_course_and_cm_from_cmid((int) $data->coursemodule);
+            notifications::review_requested($cm);
+        }
+    }
+
+    /**
+     * A pre-use review asked for and not done yet.
+     *
+     * @param int $cmid
+     * @return stdClass|null date, name
+     */
+    public static function review_request(int $cmid): ?stdClass {
+        $details = self::get($cmid);
+        if (empty($details->reviewrequested)) {
+            return null;
+        }
+        $user = $details->reviewrequestedby ? \core_user::get_user((int) $details->reviewrequestedby) : null;
+        return (object) ['date' => dates::date((int) $details->reviewrequested), 'name' => $user ? fullname($user) : '-'];
     }
 }

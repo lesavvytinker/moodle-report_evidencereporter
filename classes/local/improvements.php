@@ -51,7 +51,7 @@ class improvements {
         global $DB, $USER;
         $source = in_array($data->source ?? '', self::SOURCES, true) ? $data->source : 'other';
         $now = time();
-        return (int) $DB->insert_record(self::TABLE, (object) [
+        $id = (int) $DB->insert_record(self::TABLE, (object) [
             'source' => $source,
             'courseid' => (int) ($data->courseid ?? 0),
             'cmid' => (int) ($data->cmid ?? 0),
@@ -71,6 +71,16 @@ class improvements {
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
+        if (!empty($data->ownerid)) {
+            notifications::action_assigned(
+                'c' . $id,
+                (int) $data->ownerid,
+                trim((string) ($data->action ?? '')) ?: trim((string) $data->finding),
+                (int) ($data->duedate ?? 0),
+                get_string('ciregister', 'report_evidencereporter')
+            );
+        }
+        return $id;
     }
 
     /**

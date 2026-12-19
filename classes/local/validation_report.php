@@ -113,6 +113,9 @@ class validation_report {
             if (validation::is_stale($v)) {
                 $rows[$str('preusestale')] = $str('vreportstale', tool_details::get((int) $v->cmid)->toolversion);
             }
+            if ($changed = validation::changed_parts($v)) {
+                $rows[$str('preusechanged')] = tool_fingerprint::describe($changed);
+            }
         } else {
             $sample = $DB->get_record(sampling::TABLE, ['id' => $v->sampleid]);
             $rows[$str('validationsample')] = $sample ? format_string($sample->name) . ' — ' . $str(

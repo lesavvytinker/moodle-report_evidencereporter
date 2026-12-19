@@ -170,6 +170,21 @@ class validation {
     }
 
     /**
+     * Parts of a finalised pre-use review's tool that changed since it was finalised (instructions, grade, rubric or
+     * marking guide, competencies). Reviews finalised before fingerprints were kept have none.
+     *
+     * @param stdClass $validation
+     * @return string[] See {@see tool_fingerprint::PARTS}
+     */
+    public static function changed_parts(stdClass $validation): array {
+        if (!self::is_preuse($validation) || !self::is_final($validation) || empty($validation->toolhashes)) {
+            return [];
+        }
+        $cm = self::get_tool($validation);
+        return $cm ? tool_fingerprint::changed($cm, json_decode((string) $validation->toolhashes, true) ?: []) : [];
+    }
+
+    /**
      * The latest finalised pre-use review of a tool.
      *
      * @param int $cmid
@@ -212,9 +227,17 @@ class validation {
         $result->date = dates::date((int) $review->timefinalised);
         $result->reviewers = implode(', ', array_unique($names));
         $result->status = self::is_stale($review) ? 'stale' : 'reviewed';
+        $result->changed = $result->status === 'reviewed' ? self::changed_parts($review) : [];
         $a = (object) ['date' => $result->date, 'reviewers' => $result->reviewers,
-            'version' => $result->reviewedversion !== '' ? $result->reviewedversion : '-', 'now' => $now !== '' ? $now : '-'];
-        $result->line = get_string('toolstatus_' . $result->status, 'report_evidencereporter', $a);
+            'version' => $result->reviewedversion !== '' ? $result->reviewedversion : '-', 'now' => $now !== '' ? $now : '-',
+            'parts' => tool_fingerprint::describe($result->changed)];
+        if ($result->changed) {
+            // Changed since the review without a new version: not a current review.
+            $result->status = 'stale';
+            $result->line = get_string('toolstatus_changed', 'report_evidencereporter', $a);
+        } else {
+            $result->line = get_string('toolstatus_' . $result->status, 'report_evidencereporter', $a);
+        }
         return $result;
     }
 
@@ -807,8 +830,10 @@ class validation {
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
             );
             $validation->toolversion = tool_details::get((int) $validation->cmid)->toolversion;
+            $tool = self::get_tool($validation);
+            $hashes = $tool ? json_encode(tool_fingerprint::parts($tool)) : null;
             $DB->update_record(self::TABLE, (object) ['id' => $validationid, 'snapshot' => $validation->snapshot,
-                'toolversion' => $validation->toolversion]);
+                'toolversion' => $validation->toolversion, 'toolhashes' => $hashes]);
         }
         $DB->update_record(self::TABLE, (object) [
             'id' => $validationid,
@@ -818,6 +843,7 @@ class validation {
             'timemodified' => time(),
             'contenthash' => self::fingerprint($validation),
         ]);
+        notifications::validation_finalised(self::get($validationid));
         return [];
     }
 
@@ -941,6 +967,7 @@ class validation {
             );
         }
         self::touch($validationid);
+        notifications::validator_confirmed($validationid);
     }
 
     /**

@@ -1,0 +1,46 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace report_evidencereporter\task;
+
+/**
+ * Scheduled task: look for assessment tools changed since their pre-use review.
+ *
+ * @package    report_evidencereporter
+ * @copyright  2026 Daniel Maloney
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class watch_tools extends \core\task\scheduled_task {
+    /**
+     * Name.
+     *
+     * @return string
+     */
+    public function get_name() {
+        return get_string('taskwatchtools', 'report_evidencereporter');
+    }
+
+    /**
+     * Run it.
+     */
+    public function execute() {
+        if (!\core_competency\api::is_enabled()) {
+            return;
+        }
+        $count = \report_evidencereporter\local\notifications::watch_tools();
+        mtrace('Evidence Reporter: ' . $count . ' sent.');
+    }
+}

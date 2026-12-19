@@ -175,6 +175,14 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'usermodified' => 'privacy:metadata:ddef:usermodified',
             'timemodified' => 'privacy:metadata:ddef:timemodified',
         ], 'privacy:metadata:ddef');
+        $collection->add_database_table(\report_evidencereporter\local\tool_details::TABLE, [
+            'reviewrequestedby' => 'privacy:metadata:tool:reviewrequestedby',
+        ], 'privacy:metadata:tool');
+        $collection->add_database_table(\report_evidencereporter\local\notifications::LOG, [
+            'userid' => 'privacy:metadata:nlog:userid',
+            'kind' => 'privacy:metadata:nlog:kind',
+            'timesent' => 'privacy:metadata:nlog:timesent',
+        ], 'privacy:metadata:nlog');
         $collection->add_database_table(release_hold::TABLE, [
             'userid' => 'privacy:metadata:hold:userid',
         ], 'privacy:metadata:hold');
@@ -350,6 +358,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(\report_evidencereporter\local\exports::TABLE);
             $DB->delete_records(\report_evidencereporter\local\reconciliation::TABLE);
             $DB->delete_records(\report_evidencereporter\local\credit_transfer::TABLE);
+            $DB->delete_records(\report_evidencereporter\local\notifications::LOG);
             $DB->delete_records(\report_evidencereporter\local\validation_schedule::TABLE);
             $DB->delete_records(validation::VALIDATORS);
             $DB->delete_records(validation::FINDINGS);
@@ -631,6 +640,14 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $DB->set_field_select(sampling::ITEMS, 'assessorid', 0, "assessorid $in", $params);
         $DB->set_field_select(sampling::ITEMS, 'removedby', 0, "removedby $in", $params);
         $DB->set_field_select(sampling::TABLE, 'createdby', 0, "createdby $in", $params);
+        $DB->delete_records_select(\report_evidencereporter\local\notifications::LOG, "userid $in", $params);
+        $DB->set_field_select(
+            \report_evidencereporter\local\tool_details::TABLE,
+            'reviewrequestedby',
+            0,
+            "reviewrequestedby $in",
+            $params
+        );
         // Validations stay as the RTO's record; the people in them are anonymised.
         $DB->set_field_select(validation::TABLE, 'createdby', 0, "createdby $in", $params);
         $DB->set_field_select(validation::TABLE, 'finalisedby', 0, "finalisedby $in", $params);
@@ -700,6 +717,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             \report_evidencereporter\local\exports::TABLE => ['userid', 'notedby', 'learnerid'],
             \report_evidencereporter\local\reconciliation::TABLE => ['userid'],
             \report_evidencereporter\local\credit_transfer::TABLE => ['userid', 'recordedby'],
+            \report_evidencereporter\local\notifications::LOG => ['userid'],
+            \report_evidencereporter\local\tool_details::TABLE => ['reviewrequestedby'],
         ];
     }
 

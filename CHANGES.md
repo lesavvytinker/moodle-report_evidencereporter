@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.68.0 (2027-01-18)
+- Changes after a pre-use review are noticed: finalising a review keeps fingerprints of the tool's instructions, grade
+  settings (type, scale, grade to pass), grading method with its rubric or marking guide, and linked competencies. If
+  any change without a new version, the tool's status becomes "changed since" (summaries, packs, the schedule's
+  unreviewed count, the review page and its PDF), and the compliance managers, the reviewers and the course's editing
+  teachers are emailed once per change, with who last saved the rubric or guide. An assessment added to a course that
+  has started, with no pre-use review, is emailed the same way.
+- Your-turn emails (sent straight away): "This tool is ready: ask for its pre-use review" in Assessment tool details
+  tells the compliance managers; finalising the review tells whoever asked and the course's editing teachers (approved,
+  or the checks not met); every validator confirmed tells whoever is recording the validation; an action given to
+  someone (finalised validation or pre-use review, or the improvement register) tells them.
+- Daily summary email, one per person: marking past the amber and red thresholds and units ready to sign off
+  (assessors), unit results recorded since the last summary (reconcile capability), tools without a current pre-use
+  review in courses starting within 30 days or running and units whose validation is overdue or due soon (compliance
+  managers), and actions due within a week or overdue (owners). Each line once per state; overdue ones weekly.
+- Three message providers (handoff, toolchanged, dailysummary), all on by default by email; people can change them in
+  their notification preferences.
+
 ## 0.67.0 (2027-01-17)
 - Competency rules (course and category menus; moodle/competency:coursecompetencyconfigure): counts of course
   competency and activity link rules by outcome, and "Set all to Do nothing" for the course, or every course in the

@@ -592,5 +592,36 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027011700, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027011800) {
+        $table = new xmldb_table('report_evidencereporter_tool');
+        foreach (['reviewrequested', 'reviewrequestedby'] as $name) {
+            $field = new xmldb_field($name, XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        $table = new xmldb_table('report_evidencereporter_val');
+        $field = new xmldb_field('toolhashes', XMLDB_TYPE_TEXT, null, null, null, null, null, 'snapshot');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $table = new xmldb_table('report_evidencereporter_nlog');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('kind', XMLDB_TYPE_CHAR, '30', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('itemkey', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('state', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('timesent', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        $table->add_index('kinditemuser', XMLDB_INDEX_NOTUNIQUE, ['kind', 'itemkey', 'userid']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        // Assessments added to running courses are watched from now on.
+        set_config('watchfrom', time(), 'report_evidencereporter');
+        upgrade_plugin_savepoint(true, 2027011800, 'report', 'evidencereporter');
+    }
+
     return true;
 }

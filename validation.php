@@ -461,6 +461,11 @@ if ($tool) {
     echo html_writer::div(html_writer::link($toolurl, $str('preuseopentool')) . ' · '
         . html_writer::link($editurl, $str('preuseedittool')));
 }
+if ($changedparts = validation::changed_parts($validation)) {
+    echo $OUTPUT->notification($str('preusechangedwarning', \report_evidencereporter\local\tool_fingerprint::describe(
+        $changedparts
+    )), \core\output\notification::NOTIFY_WARNING);
+}
 if (validation::is_stale($validation)) {
     echo $OUTPUT->notification($str('preusestalewarning', [
         'reviewed' => (string) $validation->toolversion,

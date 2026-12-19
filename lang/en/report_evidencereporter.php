@@ -680,6 +680,9 @@ $string['matrixlinked'] = 'Quiz linked';
 $string['matrixnote'] = 'Questions are supporting evidence. A competency counts towards an activity only when the quiz is linked to it in its settings.';
 $string['matrixquestions'] = 'Questions';
 $string['messageprovider:bulkready'] = 'Bulk evidence download is ready';
+$string['messageprovider:dailysummary'] = 'Daily summary: marking, sign-off, results for the SMS, validation schedule and actions due';
+$string['messageprovider:handoff'] = 'Your turn in the assessment process (pre-use reviews, validations to finalise, actions given to you)';
+$string['messageprovider:toolchanged'] = 'Assessment tools changed after their pre-use review';
 $string['messageprovider:toolgap'] = 'Assessment tool details missing (an assessor is about to mark)';
 $string['messageprovider:validationconfirm'] = 'Validations you\'re asked to confirm';
 $string['mmcode'] = 'Code';
@@ -726,6 +729,43 @@ $string['nopermissiontoviewevidence'] = 'There is no competency evidence for thi
 $string['note'] = 'Assessor note';
 $string['notreleased'] = 'Not released to student';
 $string['notset'] = 'Not set';
+$string['ntf_actionassigned_body'] = 'You\'re responsible for this action from {$a->from}:
+
+{$a->action}
+
+Due: {$a->due}. Close it in the continuous improvement register when it\'s done.';
+$string['ntf_actionassigned_subject'] = 'Action for you: {$a->from}';
+$string['ntf_allconfirmed_body'] = 'Every validator has confirmed the record of {$a->name}. It can now be finalised.';
+$string['ntf_allconfirmed_subject'] = 'Ready to finalise: {$a->name}';
+$string['ntf_nodue'] = 'no due date';
+$string['ntf_reviewapproved_body'] = '{$a->by} finalised the pre-use review of {$a->name} (version {$a->version}) in {$a->course}. Every check was met, so the tool can be used.
+
+The tool: {$a->url}';
+$string['ntf_reviewapproved_subject'] = 'Pre-use review finalised: {$a->name}';
+$string['ntf_reviewchanges_body'] = '{$a->by} finalised the pre-use review of {$a->name} (version {$a->version}) in {$a->course}. These checks weren\'t met: {$a->checks}.
+
+Make the changes, give the tool a new version and ask for a new review. The review\'s notes and actions are at the link below.
+
+The tool: {$a->url}';
+$string['ntf_reviewchanges_subject'] = 'Changes needed: {$a->name}';
+$string['ntf_reviewrequested_body'] = '{$a->by} says {$a->name} (version {$a->version}) in {$a->course} is ready for its pre-use review.
+
+The tool: {$a->url}
+Start the review from the link below.';
+$string['ntf_reviewrequested_subject'] = 'Pre-use review asked for: {$a->name}';
+$string['ntf_savedby'] = 'Last saved by {$a->name}, {$a->date}.';
+$string['ntf_toolchanged_body'] = '{$a->name} in {$a->course} has changed since its pre-use review on {$a->reviewed}, without a new version.
+
+What changed: {$a->parts}. {$a->saved}
+
+If the change was intended, give the tool a new version and ask for a new pre-use review. If not, put it back.
+
+The tool: {$a->url}';
+$string['ntf_toolchanged_subject'] = 'Changed after its pre-use review: {$a->name}';
+$string['ntf_unreviewed_body'] = '{$a->name} was added to {$a->course} after the course started and has no pre-use review. Review it before learners are assessed with it.
+
+The tool: {$a->url}';
+$string['ntf_unreviewed_subject'] = 'New assessment with no pre-use review: {$a->name}';
 $string['onthispage'] = 'On this page';
 $string['optional'] = 'optional';
 $string['outcome'] = 'Outcome';
@@ -781,6 +821,8 @@ $string['pcmet'] = 'Met';
 $string['pcnotyet'] = 'Not yet';
 $string['pendingrelease'] = 'Pending release';
 $string['pluginname'] = 'Evidence Reporter';
+$string['preusechanged'] = 'Changed since this review';
+$string['preusechangedwarning'] = 'The tool has changed since this review was finalised, with the same version: {$a}. Give it a new version and review it again, or put the change back.';
 $string['preusecheck_authenticity'] = 'Authenticity: the learner\'s own work';
 $string['preusecheck_authenticity_desc'] = 'The tool lets the assessor be confident the evidence is the learner\'s own (for example a submission statement, observation or questioning).';
 $string['preusecheck_conditions'] = 'Assessment conditions: meets the unit\'s conditions';
@@ -872,6 +914,10 @@ $string['privacy:metadata:exp:timecreated'] = 'When the file was exported.';
 $string['privacy:metadata:exp:userid'] = 'Who exported the file.';
 $string['privacy:metadata:hold'] = 'Learners whose grade is held until their RA and LLN are recorded.';
 $string['privacy:metadata:hold:userid'] = 'The learner whose grade is held.';
+$string['privacy:metadata:nlog'] = 'Notifications sent, so each is sent once';
+$string['privacy:metadata:nlog:kind'] = 'What it was about';
+$string['privacy:metadata:nlog:timesent'] = 'When it was sent';
+$string['privacy:metadata:nlog:userid'] = 'Who it was sent to';
 $string['privacy:metadata:ntf'] = 'Editing teachers told that an activity\'s assessment tool details are missing.';
 $string['privacy:metadata:ntf:timecreated'] = 'When they were told.';
 $string['privacy:metadata:ntf:userid'] = 'The assessor who told them.';
@@ -907,6 +953,8 @@ $string['privacy:metadata:snap:feedback'] = 'The feedback given on the attempt.'
 $string['privacy:metadata:snap:grade'] = 'The grade the attempt was given.';
 $string['privacy:metadata:snap:timemarked'] = 'When the attempt was marked.';
 $string['privacy:metadata:snap:userid'] = 'The learner whose attempt it was.';
+$string['privacy:metadata:tool'] = 'Assessment tool details';
+$string['privacy:metadata:tool:reviewrequestedby'] = 'Who asked for a tool\'s pre-use review';
 $string['privacy:metadata:ustat'] = 'A log of each change in a learner\'s status for a unit in a course, for reporting to a student management system.';
 $string['privacy:metadata:ustat:activitydate'] = 'When the learner entered the status.';
 $string['privacy:metadata:ustat:status'] = 'The status and reason (for example Concluded, Successful completion).';
@@ -1507,13 +1555,32 @@ $string['statuschange_studentstatus'] = 'Student status';
 $string['statuschangesource_backfill'] = 'From history';
 $string['statuschangesource_event'] = 'When it happened';
 $string['submissiontypes'] = 'Submission types';
+$string['sum_action_duesoon'] = 'Due {$a->due}: {$a->action}';
+$string['sum_action_overdue'] = 'Overdue since {$a->due}: {$a->action}';
+$string['sum_footer'] = 'You get this summary when something new is waiting, and once a week for anything still overdue. Change how it reaches you in your notification preferences.';
+$string['sum_intro'] = 'Here\'s what\'s waiting for you.';
+$string['sum_marking'] = '{$a->course}: {$a->red} waiting over {$a->reddays} days, {$a->amber} over {$a->amberdays} days';
+$string['sum_preuse'] = '{$a->course} (starts {$a->start}): {$a->count} without a current pre-use review: {$a->tools}';
+$string['sum_schedule_duesoon'] = '{$a->unit}: validation due {$a->due}';
+$string['sum_schedule_overdue'] = '{$a->unit}: validation overdue (was due {$a->due})';
+$string['sum_section_actions'] = 'Your actions';
+$string['sum_section_marking'] = 'Marking';
+$string['sum_section_preuse'] = 'Tools without a current pre-use review';
+$string['sum_section_schedule'] = 'Validation schedule';
+$string['sum_section_signoff'] = 'Ready to sign off';
+$string['sum_section_sms'] = 'Results for the SMS';
+$string['sum_signoff'] = '{$a->course}: {$a->count} units ready to sign off';
+$string['sum_sms'] = '{$a->course}: {$a->count} unit results recorded since the last summary';
+$string['sum_subject'] = 'Your daily summary: {$a} items';
 $string['summaryheading'] = 'Summary';
 $string['summarytitle'] = 'Competency evidence summary';
 $string['taskbulkdownload'] = 'Build bulk evidence download';
 $string['taskcleanupbulk'] = 'Delete expired bulk evidence downloads';
+$string['taskdailysummary'] = 'Send the daily summary';
 $string['tasknewrules'] = 'Set new competency rules to Do nothing';
 $string['taskoutcome'] = 'Outcome of this assessment task';
 $string['tasksyncholds'] = 'Check release holds for RA and LLN';
+$string['taskwatchtools'] = 'Look for assessment tools changed since their pre-use review';
 $string['term_assessor'] = 'Assessor';
 $string['term_assessor_highered'] = 'Marker';
 $string['term_competencies'] = 'competencies';
@@ -1609,12 +1676,21 @@ Please fill them in on the activity\'s settings page, under Assessment tool deta
 $string['toolgapsubject'] = 'Assessment tool details needed: {$a->activity}';
 $string['toolinstructions'] = 'Instructions for the assessor';
 $string['toolinstructions_help'] = 'How to set up, run and supervise this assessment. Shown in the assessor guide.';
+$string['toolpart_competencies'] = 'linked competencies';
+$string['toolpart_grade'] = 'grade type, scale or grade to pass';
+$string['toolpart_gradingform'] = 'grading method, rubric or marking guide';
+$string['toolpart_instructions'] = 'instructions';
+$string['toolrequestreview'] = 'Pre-use review';
+$string['toolrequestreview_help'] = 'Tick when the tool is finished. When you save, everyone who keeps the validation log (the compliance managers) is emailed that it\'s ready for its pre-use review. Whoever asked is emailed the outcome when the review is finalised.';
+$string['toolrequestreview_label'] = 'This tool is ready: ask for its pre-use review';
 $string['toolresources'] = 'Resources allowed';
 $string['toolresources_help'] = 'What learners may use during the assessment. Shown in the assessor guide.';
 $string['toolreviewdate'] = 'Reviewed before use on';
 $string['toolreviewedbeforeuse'] = 'Reviewed before use';
 $string['toolreviewedby'] = 'Reviewed by';
+$string['toolreviewrequested'] = 'Pre-use review asked for on {$a->date} by {$a->name}, not finalised yet.';
 $string['toolsheading'] = 'Assessment tools';
+$string['toolstatus_changed'] = '{$a->date}, by {$a->reviewers} (version {$a->version}); changed since: {$a->parts}';
 $string['toolstatus_none'] = 'No pre-use review recorded';
 $string['toolstatus_reviewed'] = '{$a->date}, by {$a->reviewers} (version {$a->version})';
 $string['toolstatus_stale'] = 'Version {$a->version} reviewed {$a->date}, by {$a->reviewers}; version {$a->now} not yet reviewed';

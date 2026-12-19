@@ -438,6 +438,25 @@ The printable summary then shows, under each competency, a **Supporting evidence
 
 Question results are supporting evidence only. They never rate a competency or count as evidence on their own. The same access and release rules apply as for attempts: marks and results stay hidden until the quiz would show them. Questions drawn at random are included for the learners who got them. A question counts as passed with full marks, or with the share of its marks set in Question competencies' settings when that plugin is installed. The section follows the **Assessment attempts** summary setting, and the evidence pack's summary PDF includes it.
 
+## Notifications
+
+Evidence Reporter emails people when it's their turn, and when an assessment tool changes after its pre-use review. Each comes through Moodle's messaging, so it arrives by email and in the notification bell; people can change that in their notification preferences.
+
+**Straight away**
+- **Pre-use review asked for**: tick "This tool is ready: ask for its pre-use review" in Assessment tool details and save. Everyone who keeps the validation log is told.
+- **Pre-use review finalised**: whoever asked, and the course's editing teachers, are told it's approved, or which checks weren't met.
+- **Ready to finalise**: when every validator has confirmed, whoever is recording the validation is told.
+- **Action for you**: when someone is given an action (a finalised validation or pre-use review, or the improvement register).
+- **Changed after its pre-use review**: the tool's instructions, grade settings, grading method, rubric or marking guide, or linked competencies changed with the same version. The compliance managers, the reviewers and the course's editing teachers are told once per change, with who last saved the rubric or guide. The tool's status shows "changed since" until it has a new version and review. An assessment added to a running course with no pre-use review is reported the same way.
+
+**In a daily summary** (one email per person, only when something's waiting)
+- Assessors: submissions waiting past the amber and red marking thresholds; units ready to sign off.
+- Whoever reconciles with the SMS: unit results recorded since the last summary.
+- Compliance managers: tools without a current pre-use review in courses starting within 30 days or running; units whose validation is overdue or due soon.
+- Anyone with an action: actions due within a week, or overdue.
+
+Each line is sent once; anything still overdue comes back once a week. The summary task runs at 6:23 each morning (change it in Scheduled tasks); the change watch runs every 30 minutes.
+
 ## Competency rules
 
 Moodle sets every competency added to a course, and every activity linked to a competency, to **Attach evidence**: when the learner completes the course or activity, a "course completed" or "activity completed" note is added to their evidence for each one. With the assessor making every judgement, those notes are clutter.

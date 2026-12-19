@@ -62,6 +62,8 @@
         <FIELD NAME="instructions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Instructions for the assessor"/>
         <FIELD NAME="adjustments" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Reasonable adjustment guidance"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="reviewrequested" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When a pre-use review was asked for (0 when none is waiting)"/>
+        <FIELD NAME="reviewrequestedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who asked for it"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -231,6 +233,7 @@
         <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="For a pre-use review: the assessment tool (course module)"/>
         <FIELD NAME="toolversion" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="For a pre-use review: the tool version reviewed"/>
         <FIELD NAME="snapshot" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="For a pre-use review: the tool's facts when finalised (JSON)"/>
+        <FIELD NAME="toolhashes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="For a pre-use review: fingerprints of the tool's parts when finalised (JSON)"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -466,6 +469,23 @@
       <INDEXES>
         <INDEX NAME="userunit" UNIQUE="true" FIELDS="userid, competencyid"/>
         <INDEX NAME="courseid" UNIQUE="false" FIELDS="courseid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="report_evidencereporter_nlog" COMMENT="Notifications sent, so each is sent once for each state (and reminders weekly).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false" COMMENT="What it was about, e.g. toolchanged, marking, action"/>
+        <FIELD NAME="itemkey" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Which item, e.g. a course module or action"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Who it was sent to"/>
+        <FIELD NAME="state" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="The item's state when sent"/>
+        <FIELD NAME="timesent" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="kinditemuser" UNIQUE="false" FIELDS="kind, itemkey, userid"/>
       </INDEXES>
     </TABLE>
   </TABLES>
