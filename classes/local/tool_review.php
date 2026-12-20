@@ -78,7 +78,8 @@ class tool_review {
         $details = tool_details::get((int) $cm->id);
         $notset = $str('toolfactnotset');
         $filled = fn(string $text) => trim($text) !== '' && !tool_details::is_example($text);
-        $excerpt = fn(string $text) => shorten_text(trim(html_to_text($text, 0, false)), 300);
+        // The full text, as plain text with its line breaks: reviewers judge the whole thing.
+        $excerpt = fn(string $text) => trim(preg_replace("/\n{3,}/", "\n\n", html_to_text($text, 0, false)));
 
         // What the tool is linked to, and how its units are covered in the course.
         $coverage = self::coverage($cm);

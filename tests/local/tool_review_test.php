@@ -100,6 +100,14 @@ final class tool_review_test extends \advanced_testcase {
             }
         }
 
+        // Long tool details are shown in full, with their line breaks.
+        $long = str_repeat('Learners consult service users and a partner service. ', 10) . "\n\nUp to 3 attempts.";
+        tool_details::save((int) $d->taska->cmid, (object) ['toolversion' => '1.0', 'conditions' => $long,
+            'instructions' => 'Mark against the criteria.']);
+        $facts = tool_review::facts($cm);
+        $this->assertStringEndsWith("\n\nUp to 3 attempts.", $facts['conditions']['value']);
+        $this->assertGreaterThan(500, strlen($facts['conditions']['value']));
+
         // Task B: no pass mark, no statement.
         $facts = tool_review::facts(get_fast_modinfo($d->course)->get_cm($d->taskb->cmid));
         $this->assertFalse($facts['gradepass']['ok']);

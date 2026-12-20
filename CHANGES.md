@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.68.1 (2027-01-18)
+- Pre-use review: the tool details beside each check (conditions, resources, instructions for the assessor,
+  reasonable adjustment guidance) are shown in full with their line breaks, on the page and in the PDF, instead of cut
+  at 300 characters.
+
 ## 0.68.0 (2027-01-18)
 - Changes after a pre-use review are noticed: finalising a review keeps fingerprints of the tool's instructions, grade
   settings (type, scale, grade to pass), grading method with its rubric or marking guide, and linked competencies. If

@@ -261,7 +261,7 @@ class validation_report {
                     continue;
                 }
                 $f = $facts[$key];
-                $value = s((string) $f['value']);
+                $value = nl2br(s((string) $f['value']));
                 if ($f['ok'] === false) {
                     $value .= ' <span style="color:#a05a00;">(' . s($str('preusefactcheck')) . ')</span>';
                 }

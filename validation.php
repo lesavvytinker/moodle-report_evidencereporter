@@ -71,7 +71,7 @@ $factshtml = function (array $facts, string $check): string {
         $flag = $f['ok'] === null ? '' : ($f['ok']
             ? html_writer::span(get_string('preusefactok', 'report_evidencereporter'), 'badge bg-success ms-1')
             : html_writer::span(get_string('preusefactcheck', 'report_evidencereporter'), 'badge bg-warning text-dark ms-1'));
-        $value = s($f['value']) . $flag;
+        $value = nl2br(s($f['value'])) . $flag;
         if (!empty($f['items'])) {
             $value .= html_writer::alist(array_map('s', $f['items']), ['class' => 'small mb-0']);
         }
