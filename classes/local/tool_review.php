@@ -79,7 +79,11 @@ class tool_review {
         $notset = $str('toolfactnotset');
         $filled = fn(string $text) => trim($text) !== '' && !tool_details::is_example($text);
         // The full text, as plain text with its line breaks: reviewers judge the whole thing.
-        $excerpt = fn(string $text) => trim(preg_replace("/\n{3,}/", "\n\n", html_to_text($text, 0, false)));
+        $excerpt = fn(string $text) => trim(preg_replace(
+            "/\n{3,}/",
+            "\n\n",
+            str_replace("\r\n", "\n", strip_tags($text) === $text ? $text : html_to_text($text, 0, false))
+        ));
 
         // What the tool is linked to, and how its units are covered in the course.
         $coverage = self::coverage($cm);
