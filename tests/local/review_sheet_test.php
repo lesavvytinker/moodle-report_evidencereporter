@@ -287,6 +287,7 @@ final class review_sheet_test extends \advanced_testcase {
         $this->assertSame((int) $d->vera->id, (int) $finding->createdby);
         $this->assertSame(0, (int) $finding->ownerid);
 
+        validation::confirm((int) validation::get_validators($d->id)[0]->id);
         $this->setAdminUser();
         $colin = $this->getDataGenerator()->create_user(['firstname' => 'Colin', 'lastname' => 'Builder']);
         validation::update_finding($d->id, $findingid, (object) ['type' => 'improvement', 'finding' => $finding->finding,
@@ -294,6 +295,14 @@ final class review_sheet_test extends \advanced_testcase {
         $finding = validation::get_findings($d->id)[0];
         $this->assertSame((int) $colin->id, (int) $finding->ownerid);
         $this->assertSame((int) $d->vera->id, (int) $finding->createdby);
+        // Giving the action an owner doesn't need Vera to confirm again; changing the finding does.
+        $validator = validation::get_validators($d->id)[0];
+        $this->assertSame(validation::CONFIRM_DONE, validation::confirmation_state($validator));
+        validation::update_finding($d->id, $findingid, (object) ['type' => 'improvement', 'finding' => 'Changed.',
+            'action' => $finding->action, 'ownerid' => $colin->id]);
+        $this->assertSame(validation::CONFIRM_STALE, validation::confirmation_state($validator));
+        validation::update_finding($d->id, $findingid, (object) ['type' => 'improvement', 'finding' => $finding->finding,
+            'action' => $finding->action, 'ownerid' => $colin->id, 'duedate' => $finding->duedate]);
 
         // The report says who answered and who added the finding.
         $html = (new validation_report(validation::get($d->id)))->build_html();

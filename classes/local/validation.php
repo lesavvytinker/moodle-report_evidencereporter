@@ -905,14 +905,23 @@ class validation {
 
     /**
      * Fingerprint of what the validators confirm: the record's content without the validators themselves, so one
-     * validator's declaration or confirmation doesn't undo another's.
+     * validator's declaration or confirmation doesn't undo another's, and without actions' owners and due dates.
      *
      * @param stdClass $validation
+     * @param bool $legacy As worked out before 0.69.0 (owners and due dates included)
      * @return string SHA-256, hex
      */
-    public static function reviewed_hash(stdClass $validation): string {
+    public static function reviewed_hash(stdClass $validation, bool $legacy = false): string {
         $content = self::content($validation);
         unset($content['validators'], $content['snapshot']);
+        if (!$legacy) {
+            // Who's responsible for an action, and when it's due, is for whoever records the validation to decide: giving
+            // a validator's suggested action an owner doesn't need them to confirm again.
+            foreach ($content['findings'] as &$finding) {
+                unset($finding['ownerid'], $finding['duedate']);
+            }
+            unset($finding);
+        }
         return hash('sha256', json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
@@ -928,7 +937,12 @@ class validation {
             return self::CONFIRM_NONE;
         }
         $reviewed = $reviewed ?? self::reviewed_hash(self::get((int) $validator->validationid));
-        return hash_equals((string) $validator->confirmhash, $reviewed) ? self::CONFIRM_DONE : self::CONFIRM_STALE;
+        if (hash_equals((string) $validator->confirmhash, $reviewed)) {
+            return self::CONFIRM_DONE;
+        }
+        // Confirmed before 0.69.0, when owners and due dates were part of what was confirmed.
+        $legacy = self::reviewed_hash(self::get((int) $validator->validationid), true);
+        return hash_equals((string) $validator->confirmhash, $legacy) ? self::CONFIRM_DONE : self::CONFIRM_STALE;
     }
 
     /**
