@@ -67,7 +67,8 @@ $ADMIN->add('reports', new admin_externalpage(
     'report/evidencereporter:validate'
 ));
 
-$ADMIN->add('reportplugins', new admin_externalpage(
+// Emails page: beside the plugin's settings where that category exists yet, otherwise under Reports.
+$ADMIN->add($ADMIN->locate('reportplugins') ? 'reportplugins' : 'reports', new admin_externalpage(
     'report_evidencereporter_emails',
     get_string('emails', 'report_evidencereporter'),
     new moodle_url('/report/evidencereporter/emails.php'),
