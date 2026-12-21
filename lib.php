@@ -236,6 +236,21 @@ function report_evidencereporter_extend_navigation_module($navigation, $cm) {
             new pix_icon('i/competencies', '')
         );
     }
+    // Checklists: observe learners, tapping to mark a group or one learner.
+    if (
+        $cm->modname === 'checklist'
+        && $cm instanceof cm_info
+        && \report_evidencereporter\local\observations::can_observe($cm)
+    ) {
+        $navigation->add(
+            get_string('obstitle', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/observe.php', ['cmid' => $cm->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterobserve',
+            new pix_icon('i/checked', '')
+        );
+    }
 }
 
 /**

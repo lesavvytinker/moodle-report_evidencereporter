@@ -1,0 +1,189 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_evidencereporter/observe
+
+    An observation session on a checklist: the group grid (learners down the side, items across the top, tap to cycle
+    Yes / No / not marked) or one learner (big buttons, a comment on each item, and overall comments). Every tap is
+    saved straight away by observe.js.
+
+    Example context (json):
+    {
+        "config": "{}",
+        "sessionid": 4,
+        "cmname": "Observation: crisis response",
+        "date": "22 December 2026",
+        "setting": "Simulated workplace",
+        "who": "Group A",
+        "observer": "Asha Assessor",
+        "open": true,
+        "finished": false,
+        "finishedon": "",
+        "backurl": "https://example.com/report/evidencereporter/observe.php?cmid=5",
+        "sessionurl": "https://example.com/report/evidencereporter/observe.php?session=4",
+        "checklisturl": "https://example.com/mod/checklist/report.php?id=5",
+        "sesskey": "abc",
+        "candiscard": false,
+        "grid": true,
+        "hasrows": true,
+        "sections": [{"heading": "Respond to the crisis", "colspan": 1, "hasitems": true, "items": [{"id": 11, "number": 1, "text": "Recognises signs", "optional": false, "disabled": false, "hascompetencies": true, "competencies": ["CHCCCS019_PC1.1 Recognise the signs"]}]}],
+        "rows": [{"userid": 7, "name": "Wade Waiting", "absent": false, "comment": "", "hascomment": false, "url": "https://example.com/report/evidencereporter/observe.php?session=4&userid=7", "cells": [{"userid": 7, "itemid": 11, "mark": 1, "yes": true, "no": false, "earlier": false, "hascomment": false, "comment": "", "disabled": false, "itemtext": "Recognises signs"}]}]
+    }
+}}
+<div class="er-observe" data-config="{{config}}">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+            <h2 class="h4 mb-1">{{cmname}}</h2>
+            <div class="text-muted">
+                {{date}}{{#setting}} · {{setting}}{{/setting}} · {{who}}{{#observer}} · {{#str}} obsobservedby, report_evidencereporter, {{observer}} {{/str}}{{/observer}}
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {{#groupurl}}<a href="{{groupurl}}" class="btn btn-secondary btn-sm">{{#str}} obsbacktogroup, report_evidencereporter {{/str}}</a>{{/groupurl}}
+            <a href="{{backurl}}" class="btn btn-secondary btn-sm">{{#str}} obsallsessions, report_evidencereporter {{/str}}</a>
+            <a href="{{checklisturl}}" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">{{#str}} obschecklistreport, report_evidencereporter {{/str}}</a>
+        </div>
+    </div>
+
+    {{#finished}}
+    <div class="alert alert-success">{{#str}} obsfinishedbanner, report_evidencereporter, {{finishedon}} {{/str}}</div>
+    {{/finished}}
+    {{#open}}
+    <p class="small text-muted mb-2">{{#grid}}{{#str}} obsgridhelp, report_evidencereporter {{/str}}{{/grid}}{{#single}}{{#str}} obssinglehelp, report_evidencereporter {{/str}}{{/single}}</p>
+    {{/open}}
+    <div class="er-obs-status small mb-2" role="status" aria-live="polite"></div>
+
+    {{#grid}}
+    {{#hasrows}}
+    <div class="table-responsive er-obs-gridwrap">
+        <table class="table table-bordered table-sm er-obs-grid{{#finished}} er-obs-readonly{{/finished}}">
+            <thead>
+                <tr>
+                    <th scope="col" rowspan="2" class="er-obs-learnercol">{{#str}} obslearners, report_evidencereporter {{/str}}</th>
+                    {{#sections}}{{#hasitems}}<th scope="colgroup" colspan="{{colspan}}" class="er-obs-heading">{{heading}}</th>{{/hasitems}}{{/sections}}
+                </tr>
+                <tr>
+                    {{#sections}}{{#items}}
+                    <th scope="col" class="er-obs-itemcol">
+                        <button type="button" class="btn btn-link p-0 er-obs-itembtn" data-action="item" data-itemid="{{id}}" title="{{text}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>
+                            <span class="er-obs-itemno">{{number}}</span>
+                            <span class="er-obs-itemtext">{{text}}</span>
+                        </button>
+                    </th>
+                    {{/items}}{{/sections}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr data-userid="{{userid}}" class="{{#absent}}er-obs-absent{{/absent}}">
+                    <th scope="row" class="er-obs-learnercol">
+                        <button type="button" class="btn btn-link p-0 er-obs-learnerbtn" data-action="learner" data-userid="{{userid}}" {{#finished}}disabled{{/finished}} title="{{#str}} obsmarkallforlearner, report_evidencereporter {{/str}}">{{name}}</button>
+                        <div class="er-obs-learnertools small">
+                            <label class="me-2"><input type="checkbox" data-action="absent" data-userid="{{userid}}" {{#absent}}checked{{/absent}} {{#finished}}disabled{{/finished}}> {{#str}} obsabsent, report_evidencereporter {{/str}}</label>
+                            <button type="button" class="btn btn-link p-0 me-2 er-obs-overallbtn{{#hascomment}} er-obs-hascomment{{/hascomment}}" data-action="overall" data-userid="{{userid}}" data-name="{{name}}" data-comment="{{comment}}" {{#finished}}disabled{{/finished}}>{{#str}} obsoverall, report_evidencereporter {{/str}}</button>
+                            <a href="{{url}}">{{#str}} obsopenlearner, report_evidencereporter {{/str}}</a>
+                        </div>
+                    </th>
+                    {{#cells}}
+                    <td class="er-obs-td">
+                        <button type="button" class="er-obs-cell{{#yes}} er-obs-yes{{/yes}}{{#no}} er-obs-no{{/no}}{{#earlier}} er-obs-earlier{{/earlier}}" data-action="cell" data-userid="{{userid}}" data-itemid="{{itemid}}" data-mark="{{mark}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}><span class="er-obs-symbol" aria-hidden="true">{{#yes}}✓{{/yes}}{{#no}}✗{{/no}}{{#earlier}}✓{{/earlier}}</span><span class="visually-hidden">{{itemtext}}</span></button>
+                        <button type="button" class="er-obs-commentbtn{{#hascomment}} er-obs-hascomment{{/hascomment}}" data-action="comment" data-userid="{{userid}}" data-itemid="{{itemid}}" data-comment="{{comment}}" data-name="{{itemtext}}" {{#finished}}disabled{{/finished}} title="{{#str}} comment, report_evidencereporter {{/str}}"><span aria-hidden="true">💬</span><span class="visually-hidden">{{#str}} comment, report_evidencereporter {{/str}}</span></button>
+                    </td>
+                    {{/cells}}
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    <div class="er-obs-commentpanel card p-2 mb-3" hidden>
+        <label class="fw-bold er-obs-commentlabel" for="er-obs-commenttext"></label>
+        <textarea id="er-obs-commenttext" class="form-control mb-2" rows="3"></textarea>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm" data-action="commentsave">{{#str}} savechanges {{/str}}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="commentcancel">{{#str}} cancel {{/str}}</button>
+        </div>
+    </div>
+    {{/hasrows}}
+    {{^hasrows}}
+    <p class="text-muted">{{#str}} obsnolearners, report_evidencereporter {{/str}}</p>
+    {{/hasrows}}
+    {{/grid}}
+
+    {{#single}}
+    {{#learner}}
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3" data-userid="{{userid}}">
+        <h3 class="h5 mb-0">{{name}}</h3>
+        <label class="mb-0"><input type="checkbox" data-action="absent" data-userid="{{userid}}" {{#absent}}checked{{/absent}} {{#finished}}disabled{{/finished}}> {{#str}} obsabsent, report_evidencereporter {{/str}}</label>
+        {{#prevurl}}<a href="{{prevurl}}" class="btn btn-outline-secondary btn-sm">{{#str}} previous {{/str}}</a>{{/prevurl}}
+        {{#nexturl}}<a href="{{nexturl}}" class="btn btn-outline-secondary btn-sm">{{#str}} next {{/str}}</a>{{/nexturl}}
+    </div>
+    {{/learner}}
+    {{#sections}}
+    {{#heading}}<h4 class="h6 mt-3 er-obs-singleheading">{{heading}}</h4>{{/heading}}
+    {{#items}}
+    <div class="er-obs-singleitem rounded p-2 mb-2{{#cell.yes}} er-obs-singleyes{{/cell.yes}}{{#cell.no}} er-obs-singleno{{/cell.no}}">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div class="er-obs-singletext">
+                <strong>{{number}}.</strong> {{text}}
+                {{#optional}}<span class="badge bg-light text-dark">{{#str}} optional, report_evidencereporter {{/str}}</span>{{/optional}}
+                {{#cell.earlier}}<span class="badge bg-light text-success">{{#str}} obsseenearlier, report_evidencereporter {{/str}}</span>{{/cell.earlier}}
+                {{#hascompetencies}}<div class="small text-muted">{{#competencies}}<div>{{.}}</div>{{/competencies}}</div>{{/hascompetencies}}
+            </div>
+            <div class="btn-group er-obs-bigbtns" role="group" data-userid="{{cell.userid}}" data-itemid="{{id}}">
+                <button type="button" class="btn btn-lg er-obs-big er-obs-bigyes{{#cell.yes}} active{{/cell.yes}}" data-action="set" data-mark="1" data-userid="{{cell.userid}}" data-itemid="{{id}}" aria-pressed="{{#cell.yes}}true{{/cell.yes}}{{^cell.yes}}false{{/cell.yes}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>✓ {{#str}} yes {{/str}}</button>
+                <button type="button" class="btn btn-lg er-obs-big er-obs-bigno{{#cell.no}} active{{/cell.no}}" data-action="set" data-mark="2" data-userid="{{cell.userid}}" data-itemid="{{id}}" aria-pressed="{{#cell.no}}true{{/cell.no}}{{^cell.no}}false{{/cell.no}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>✗ {{#str}} no {{/str}}</button>
+            </div>
+        </div>
+        <label class="visually-hidden" for="er-obs-c{{id}}">{{#str}} comment, report_evidencereporter {{/str}}</label>
+        <textarea id="er-obs-c{{id}}" class="form-control form-control-sm mt-2 er-obs-itemcomment" rows="1" data-action="itemcomment" data-userid="{{cell.userid}}" data-itemid="{{id}}" placeholder="{{#str}} obscommentplaceholder, report_evidencereporter {{/str}}" {{#finished}}readonly{{/finished}}>{{cell.comment}}</textarea>
+    </div>
+    {{/items}}
+    {{/sections}}
+    {{#learner}}
+    <div class="mt-3 mb-3">
+        <label for="er-obs-overall" class="fw-bold">{{#str}} obsoverall, report_evidencereporter {{/str}}</label>
+        <textarea id="er-obs-overall" class="form-control" rows="4" data-action="overalltext" data-userid="{{userid}}" placeholder="{{#str}} obsoverallplaceholder, report_evidencereporter {{/str}}" {{#finished}}readonly{{/finished}}>{{comment}}</textarea>
+    </div>
+    {{/learner}}
+    {{/single}}
+
+    {{#open}}
+    <form method="post" action="{{sessionurl}}" class="card p-3 mt-3 er-obs-finish">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="finish">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="declare" value="1" id="er-obs-declare">
+            <label class="form-check-label" for="er-obs-declare">{{#str}} obsdeclaration, report_evidencereporter {{/str}}</label>
+        </div>
+        <div><button type="submit" class="btn btn-primary">{{#str}} obsfinish, report_evidencereporter {{/str}}</button></div>
+    </form>
+    {{#candiscard}}
+    <form method="post" action="{{sessionurl}}" class="mt-2">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="discard">
+        <button type="submit" class="btn btn-link p-0">{{#str}} obsdiscard, report_evidencereporter {{/str}}</button>
+    </form>
+    {{/candiscard}}
+    {{/open}}
+    {{#finished}}
+    <form method="post" action="{{sessionurl}}" class="mt-3">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="reopen">
+        <button type="submit" class="btn btn-secondary">{{#str}} obsreopen, report_evidencereporter {{/str}}</button>
+    </form>
+    {{/finished}}
+</div>

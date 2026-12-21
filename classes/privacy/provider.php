@@ -27,6 +27,7 @@ use report_evidencereporter\local\reasonable_adjustments;
 use report_evidencereporter\local\attempt_snapshots;
 use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
+use report_evidencereporter\local\observations;
 use report_evidencereporter\local\release_hold;
 use report_evidencereporter\local\sampling;
 use report_evidencereporter\local\status_log;
@@ -188,6 +189,24 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'kind' => 'privacy:metadata:nlog:kind',
             'timesent' => 'privacy:metadata:nlog:timesent',
         ], 'privacy:metadata:nlog');
+        $collection->add_database_table(observations::TABLE, [
+            'observerid' => 'privacy:metadata:obs:observerid',
+            'createdby' => 'privacy:metadata:obs:createdby',
+            'observedate' => 'privacy:metadata:obs:observedate',
+            'setting' => 'privacy:metadata:obs:setting',
+        ], 'privacy:metadata:obs');
+        $collection->add_database_table(observations::LEARNERS, [
+            'userid' => 'privacy:metadata:obsl:userid',
+            'absent' => 'privacy:metadata:obsl:absent',
+            'comment' => 'privacy:metadata:obsl:comment',
+            'commentby' => 'privacy:metadata:obsl:commentby',
+        ], 'privacy:metadata:obsl');
+        $collection->add_database_table(observations::MARKS, [
+            'userid' => 'privacy:metadata:obsm:userid',
+            'mark' => 'privacy:metadata:obsm:mark',
+            'comment' => 'privacy:metadata:obsm:comment',
+            'markedby' => 'privacy:metadata:obsm:markedby',
+        ], 'privacy:metadata:obsm');
         $collection->add_database_table(release_hold::TABLE, [
             'userid' => 'privacy:metadata:hold:userid',
         ], 'privacy:metadata:hold');
@@ -232,6 +251,18 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                   JOIN {" . \report_evidencereporter\local\before_marking::TABLE . "} n ON n.cmid = ctx.instanceid
                  WHERE ctx.contextlevel = :modlevel AND n.userid = :u1";
         $contextlist->add_from_sql($sql, ['modlevel' => CONTEXT_MODULE, 'u1' => $userid]);
+        // Observation sessions: observed, or observing, marking or commenting.
+        $sql = "SELECT ctx.id
+                  FROM {context} ctx
+                  JOIN {" . observations::TABLE . "} s ON s.cmid = ctx.instanceid
+                 WHERE ctx.contextlevel = :modlevel
+                   AND (s.observerid = :u1 OR s.createdby = :u2
+                        OR EXISTS (SELECT 1 FROM {" . observations::LEARNERS . "} l
+                                    WHERE l.sessionid = s.id AND (l.userid = :u3 OR l.commentby = :u4))
+                        OR EXISTS (SELECT 1 FROM {" . observations::MARKS . "} m
+                                    WHERE m.sessionid = s.id AND (m.userid = :u5 OR m.markedby = :u6)))";
+        $contextlist->add_from_sql($sql, ['modlevel' => CONTEXT_MODULE, 'u1' => $userid, 'u2' => $userid, 'u3' => $userid,
+            'u4' => $userid, 'u5' => $userid, 'u6' => $userid]);
         // RA and LLN defaults for the learner, or set by them, in courses and categories.
         $sql = "SELECT contextid FROM {" . declaration_defaults::TABLE . "} WHERE userid = :u1 OR usermodified = :u2";
         $contextlist->add_from_sql($sql, ['u1' => $userid, 'u2' => $userid]);
@@ -308,6 +339,25 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                   WHERE cmid = :cmid AND userid > 0",
                 ['cmid' => $context->instanceid]
             );
+            foreach (['observerid', 'createdby'] as $field) {
+                $userlist->add_from_sql(
+                    $field,
+                    "SELECT $field FROM {" . observations::TABLE . "} WHERE cmid = :cmid AND $field > 0",
+                    ['cmid' => $context->instanceid]
+                );
+            }
+            $obsfields = [observations::LEARNERS => ['userid', 'commentby'], observations::MARKS => ['userid', 'markedby']];
+            foreach ($obsfields as $table => $fields) {
+                foreach ($fields as $field) {
+                    $userlist->add_from_sql(
+                        $field,
+                        "SELECT t.$field FROM {" . $table . "} t
+                           JOIN {" . observations::TABLE . "} s ON s.id = t.sessionid
+                          WHERE s.cmid = :cmid AND t.$field > 0",
+                        ['cmid' => $context->instanceid]
+                    );
+                }
+            }
             return;
         }
         if ($context->contextlevel != CONTEXT_USER) {
@@ -332,6 +382,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             if ($context->contextlevel == CONTEXT_MODULE) {
                 self::export_adjustments($context, (int) $contextlist->get_user()->id);
                 self::export_snapshots($context, (int) $contextlist->get_user()->id);
+                self::export_observations($context, (int) $contextlist->get_user()->id);
             }
             if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
                 self::export_defaults($context, (int) $contextlist->get_user()->id);
@@ -374,6 +425,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(attempt_snapshots::TABLE, ['cmid' => $context->instanceid]);
             $DB->delete_records(declarations::TABLE, ['cmid' => $context->instanceid]);
             $DB->delete_records(\report_evidencereporter\local\before_marking::TABLE, ['cmid' => $context->instanceid]);
+            observations::delete_for_activity((int) $context->instanceid);
         }
         if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
             $DB->delete_records(declaration_defaults::TABLE, ['contextid' => $context->id]);
@@ -934,6 +986,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $DB->delete_records_select(declarations::TABLE, "cmid = :cmid AND userid $in", $params);
         $DB->set_field_select(declarations::TABLE, 'usermodified', 0, "cmid = :cmid AND usermodified $in", $params);
         $DB->delete_records_select(release_hold::TABLE, "cmid = :cmid AND userid $in", $params);
+        self::delete_observations($cmid, $userids);
         $DB->set_field_select(
             \report_evidencereporter\local\before_marking::TABLE,
             'userid',
@@ -941,6 +994,70 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             "cmid = :cmid AND userid $in",
             $params
         );
+    }
+
+    /**
+     * Export observation sessions in an activity: the occasions the user was observed on (marks and comments), and the
+     * sessions they observed.
+     *
+     * @param \context $context Module context
+     * @param int $userid
+     */
+    protected static function export_observations(\context $context, int $userid): void {
+        global $DB;
+        $time = fn($t) => $t ? \core_privacy\local\request\transform::datetime($t) : null;
+        $observed = array_map(fn($o) => [
+            'date' => $o->date,
+            'setting' => $o->setting,
+            'observer' => $o->observer,
+            'yes' => $o->yes,
+            'no' => $o->no,
+            'comments' => $o->comments,
+            'overallcomments' => $o->overall,
+        ], observations::occasions((int) $context->instanceid, $userid));
+        $sessions = array_values(array_map(fn($s) => [
+            'date' => $time((int) $s->observedate),
+            'setting' => $s->setting,
+            'observer' => \core_privacy\local\request\transform::yesno((int) $s->observerid === $userid),
+            'started' => \core_privacy\local\request\transform::yesno((int) $s->createdby === $userid),
+        ], $DB->get_records_select(
+            observations::TABLE,
+            'cmid = ? AND (observerid = ? OR createdby = ?)',
+            [$context->instanceid, $userid, $userid],
+            'id'
+        )));
+        if ($observed || $sessions) {
+            writer::with_context($context)->export_data(
+                [get_string('obstitle', 'report_evidencereporter')],
+                (object) ['observedon' => $observed, 'sessionsyouobserved' => $sessions]
+            );
+        }
+    }
+
+    /**
+     * Delete users' observation data in an activity: as learners, their marks and comments go; as the assessor who
+     * observed, marked or commented, they're anonymised.
+     *
+     * @param int $cmid
+     * @param int[] $userids
+     */
+    protected static function delete_observations(int $cmid, array $userids): void {
+        global $DB;
+        $sessionids = $DB->get_fieldset_select(observations::TABLE, 'id', 'cmid = ?', [$cmid]);
+        if (!$sessionids || !$userids) {
+            return;
+        }
+        [$sin, $sparams] = $DB->get_in_or_equal($sessionids, SQL_PARAMS_NAMED, 's');
+        [$uin, $uparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'u');
+        $params = $sparams + $uparams;
+        $DB->delete_records_select(observations::MARKS, "sessionid $sin AND userid $uin", $params);
+        $DB->delete_records_select(observations::LEARNERS, "sessionid $sin AND userid $uin", $params);
+        $DB->set_field_select(observations::MARKS, 'markedby', 0, "sessionid $sin AND markedby $uin", $params);
+        $DB->set_field_select(observations::LEARNERS, 'commentby', 0, "sessionid $sin AND commentby $uin", $params);
+        [$uin, $uparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'v');
+        $uparams['cmid'] = $cmid;
+        $DB->set_field_select(observations::TABLE, 'observerid', 0, "cmid = :cmid AND observerid $uin", $uparams);
+        $DB->set_field_select(observations::TABLE, 'createdby', 0, "cmid = :cmid AND createdby $uin", $uparams);
     }
 
     /**

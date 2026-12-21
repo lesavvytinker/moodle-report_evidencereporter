@@ -1,0 +1,292 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Observe learners on a checklist: tap to mark a group or one learner on one occasion, saved as you go, without
+ * changing the Checklist plugin. The checklist's own marks, grade and completion are kept up to date.
+ *
+ * @package    report_evidencereporter
+ * @copyright  2026 Daniel Maloney
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+require(__DIR__ . '/../../config.php');
+
+use report_evidencereporter\local\checklist_items;
+use report_evidencereporter\local\marking;
+use report_evidencereporter\local\observations;
+
+$sessionid = optional_param('session', 0, PARAM_INT);
+$session = $sessionid ? observations::get_session($sessionid) : null;
+$cmid = $session ? (int) $session->cmid : required_param('cmid', PARAM_INT);
+[$course, $cm] = get_course_and_cm_from_cmid($cmid, 'checklist');
+require_login($course, false, $cm);
+observations::require_observe($cm);
+$context = context_module::instance($cm->id);
+$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+
+$PAGE->set_heading(format_string($course->fullname));
+$PAGE->set_secondary_active_tab('modulepage');
+$PAGE->set_title($str('obstitle') . ': ' . $cm->get_formatted_name());
+$cmurl = new moodle_url('/report/evidencereporter/observe.php', ['cmid' => $cmid]);
+
+if (!$session) {
+    $start = optional_param('start', '', PARAM_ALPHA);
+    $PAGE->set_url($start ? new moodle_url($cmurl, ['start' => $start]) : $cmurl);
+    $learners = marking::get_learners((int) $course->id);
+    if ($start === 'group' || $start === 'learner') {
+        // Start a session.
+        $groups = [];
+        $groupmode = groups_get_activity_groupmode($cm, $course);
+        $allowed = groups_get_activity_allowed_groups($cm);
+        if ($groupmode != SEPARATEGROUPS || has_capability('moodle/site:accessallgroups', $context)) {
+            $groups[0] = $str('obsalllearners');
+        }
+        foreach ($allowed as $group) {
+            $groups[(int) $group->id] = format_string($group->name);
+        }
+        $observers = [];
+        foreach (get_enrolled_users($context, 'mod/checklist:updateother', 0, 'u.*', 'u.lastname, u.firstname') as $user) {
+            $observers[(int) $user->id] = fullname($user);
+        }
+        $observers[(int) $USER->id] = fullname($USER);
+        $form = new \report_evidencereporter\form\observe_session_form(null, ['mode' => $start,
+            'learners' => array_map(fn($u) => fullname($u), $learners), 'groups' => $groups ?: [0 => $str('obsalllearners')],
+            'observers' => $observers]);
+        $active = (int) groups_get_activity_group($cm, true);
+        $form->set_data(['cmid' => $cmid, 'start' => $start, 'observedate' => time(), 'observerid' => $USER->id,
+            'groupid' => isset($groups[$active]) ? $active : array_key_first($groups ?: [0 => '']),
+            'userid' => optional_param('userid', 0, PARAM_INT) ?: '']);
+        if ($form->is_cancelled()) {
+            redirect($cmurl);
+        }
+        if ($data = $form->get_data()) {
+            $groupid = (int) ($data->groupid ?? 0);
+            if ($start === 'group' && !isset($groups[$groupid])) {
+                throw new moodle_exception('nopermissions', 'error', '', 'group');
+            }
+            $id = observations::create_session(
+                $cm,
+                $start === 'group' ? $groupid : 0,
+                $start === 'learner' ? (int) $data->userid : 0,
+                (int) $data->observedate,
+                (string) $data->setting,
+                isset($observers[(int) $data->observerid]) ? (int) $data->observerid : (int) $USER->id
+            );
+            redirect(new moodle_url('/report/evidencereporter/observe.php', ['session' => $id]));
+        }
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading($str($start === 'group' ? 'obsstartgroup' : 'obsstartlearner') . ': ' . $cm->get_formatted_name());
+        $form->display();
+        echo $OUTPUT->footer();
+        exit;
+    }
+
+    // The checklist's sessions and each learner's progress.
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading($str('obstitle') . ': ' . $cm->get_formatted_name());
+    echo html_writer::tag('p', $str('obsintro'));
+    echo html_writer::div(
+        $OUTPUT->single_button(new moodle_url($cmurl, ['start' => 'group']), $str('obsstartgroup'), 'get', ['primary' => true])
+            . ' ' . $OUTPUT->single_button(new moodle_url($cmurl, ['start' => 'learner']), $str('obsstartlearner'), 'get'),
+        'mb-3 d-flex gap-2 flex-wrap'
+    );
+    $sessions = observations::sessions($cmid);
+    echo $OUTPUT->heading($str('obssessions'), 3);
+    if (!$sessions) {
+        echo html_writer::tag('p', $str('obsnosessions'), ['class' => 'text-muted']);
+    } else {
+        $table = new html_table();
+        $table->head = [get_string('date'), $str('obssetting'), $str('obswho'), $str('obsobserver'), get_string('status')];
+        $table->attributes['class'] = 'generaltable er-obs-sessions';
+        foreach ($sessions as $s) {
+            $observer = $s->observerid ? core_user::get_user($s->observerid) : null;
+            $table->data[] = [
+                html_writer::link(
+                    new moodle_url('/report/evidencereporter/observe.php', ['session' => $s->id]),
+                    userdate($s->observedate, get_string('strftimedate', 'langconfig'))
+                ),
+                s($s->setting),
+                s(observations::session_who($s)),
+                $observer ? s(fullname($observer)) : '',
+                (int) $s->status === observations::STATUS_FINISHED ? $str('obsfinished') : $str('obsinprogress'),
+            ];
+        }
+        echo html_writer::table($table);
+    }
+    // Each learner: how many items are Yes, and when they were last observed.
+    $items = array_filter(observations::items($cmid), fn($i) => !$i->isheading);
+    $current = observations::checklist_marks($cmid, array_keys($learners));
+    $required = array_filter($items, fn($i) => !$i->optional);
+    echo $OUTPUT->heading($str('obsprogress'), 3);
+    $table = new html_table();
+    $table->head = [get_string('fullnameuser'), $str('obsitemsseen'), $str('obslastobserved'), ''];
+    $table->attributes['class'] = 'generaltable er-obs-progress';
+    foreach ($learners as $userid => $learner) {
+        $yes = count(array_filter($required, fn($i) => ($current[$userid][$i->id] ?? 0) === checklist_items::MARK_YES));
+        $occasions = observations::occasions($cmid, (int) $userid);
+        $last = $occasions ? end($occasions)->date : '';
+        $table->data[] = [
+            s(fullname($learner)),
+            $str('obsitemscount', (object) ['yes' => $yes, 'total' => count($required)])
+                . ($yes >= count($required) && $required ? ' ' . html_writer::span($str('obscomplete'), 'badge bg-success') : ''),
+            s($last),
+            html_writer::link(new moodle_url($cmurl, ['start' => 'learner', 'userid' => $userid]), $str('obsobservelearner')),
+        ];
+    }
+    echo html_writer::table($table);
+    echo $OUTPUT->footer();
+    exit;
+}
+
+// A session: finish, reopen or discard it.
+observations::require_session($session, $cm);
+$action = optional_param('action', '', PARAM_ALPHA);
+$sessionurl = new moodle_url('/report/evidencereporter/observe.php', ['session' => $session->id]);
+if ($action && confirm_sesskey()) {
+    if ($action === 'finish') {
+        if (!optional_param('declare', 0, PARAM_BOOL)) {
+            redirect($sessionurl, $str('obsdeclarerequired'), null, \core\output\notification::NOTIFY_ERROR);
+        }
+        observations::finish($session);
+        redirect($cmurl, $str('obsfinisheddone'), null, \core\output\notification::NOTIFY_SUCCESS);
+    } else if ($action === 'reopen') {
+        observations::reopen($session);
+        redirect($sessionurl);
+    } else if ($action === 'discard') {
+        observations::discard($session);
+        redirect($cmurl);
+    }
+}
+
+$learners = observations::learners((int) $session->id);
+$focus = optional_param('userid', 0, PARAM_INT) ?: (int) $session->userid;
+if ($focus && !isset($learners[$focus])) {
+    $focus = 0;
+}
+$PAGE->set_url($focus && !$session->userid ? new moodle_url($sessionurl, ['userid' => $focus]) : $sessionurl);
+$PAGE->add_body_class('er-observe-page');
+$open = (int) $session->status === observations::STATUS_OPEN;
+$items = observations::items($cmid);
+$marks = observations::marks((int) $session->id);
+$checklistmarks = observations::checklist_marks($cmid, array_keys($learners));
+$cell = function (int $userid, int $itemid) use ($marks, $checklistmarks): array {
+    $row = $marks[$userid][$itemid] ?? null;
+    $mark = $row ? (int) $row->mark : 0;
+    return ['userid' => $userid, 'itemid' => $itemid, 'mark' => $mark, 'comment' => $row ? (string) $row->comment : '',
+        'hascomment' => $row && trim((string) $row->comment) !== '', 'checklist' => $checklistmarks[$userid][$itemid] ?? 0,
+        'yes' => $mark === checklist_items::MARK_YES, 'no' => $mark === checklist_items::MARK_NO,
+        'earlier' => $mark === 0 && ($checklistmarks[$userid][$itemid] ?? 0) === checklist_items::MARK_YES];
+};
+
+// Items under their headings.
+$sections = [];
+$section = null;
+foreach ($items as $item) {
+    if ($item->isheading) {
+        if ($section) {
+            $sections[] = $section;
+        }
+        $section = ['heading' => $item->text, 'items' => []];
+        continue;
+    }
+    $section = $section ?? ['heading' => '', 'items' => []];
+    $section['items'][] = ['id' => $item->id, 'number' => $item->number, 'text' => $item->text,
+        'optional' => $item->optional, 'disabled' => $item->disabled, 'competencies' => $item->competencies,
+        'hascompetencies' => (bool) $item->competencies];
+}
+if ($section) {
+    $sections[] = $section;
+}
+foreach ($sections as $i => $s) {
+    $sections[$i]['colspan'] = count($s['items']);
+    $sections[$i]['hasitems'] = (bool) $s['items'];
+}
+$observer = $session->observerid ? core_user::get_user($session->observerid) : null;
+$data = [
+    'sessionid' => (int) $session->id,
+    'cmname' => $cm->get_formatted_name(),
+    'date' => userdate($session->observedate, get_string('strftimedate', 'langconfig')),
+    'setting' => (string) $session->setting,
+    'who' => observations::session_who($session),
+    'observer' => $observer ? fullname($observer) : '',
+    'open' => $open,
+    'finished' => !$open,
+    'finishedon' => $session->timefinished ? userdate($session->timefinished) : '',
+    'sections' => $sections,
+    'backurl' => $cmurl->out(false),
+    'sessionurl' => $sessionurl->out(false),
+    'sesskey' => sesskey(),
+    'candiscard' => $open && !$marks && !array_filter($learners, fn($l) => $l->comment !== ''),
+    'checklisturl' => (new moodle_url('/mod/checklist/report.php', ['id' => $cmid]))->out(false),
+];
+if ($focus) {
+    // One learner: big buttons, a comment on each item and the overall comment.
+    $learner = $learners[$focus];
+    $data['single'] = true;
+    $data['learner'] = ['userid' => $focus, 'name' => fullname($learner->user), 'absent' => $learner->absent,
+        'comment' => $learner->comment];
+    foreach ($data['sections'] as $i => $s) {
+        foreach ($s['items'] as $j => $item) {
+            $data['sections'][$i]['items'][$j]['cell'] = $cell($focus, $item['id']);
+        }
+    }
+    if (!$session->userid) {
+        $ids = array_keys($learners);
+        $pos = array_search($focus, $ids);
+        $link = fn($userid) => (new moodle_url($sessionurl, ['userid' => $userid]))->out(false);
+        $data['groupurl'] = $sessionurl->out(false);
+        $data['prevurl'] = $pos > 0 ? $link($ids[$pos - 1]) : null;
+        $data['nexturl'] = $pos < count($ids) - 1 ? $link($ids[$pos + 1]) : null;
+    }
+} else {
+    // The group grid.
+    $data['grid'] = true;
+    $rows = [];
+    foreach ($learners as $userid => $learner) {
+        $cells = [];
+        foreach ($sections as $s) {
+            foreach ($s['items'] as $item) {
+                $cells[] = $cell($userid, $item['id']) + ['disabled' => $item['disabled'], 'itemtext' => $item['text']];
+            }
+        }
+        $rows[] = ['userid' => $userid, 'name' => fullname($learner->user), 'absent' => $learner->absent,
+            'comment' => $learner->comment, 'hascomment' => $learner->comment !== '', 'cells' => $cells,
+            'url' => (new moodle_url($sessionurl, ['userid' => $userid]))->out(false)];
+    }
+    $data['rows'] = $rows;
+    $data['hasrows'] = (bool) $rows;
+}
+
+$config = [
+    'url' => (new moodle_url('/report/evidencereporter/observe_ajax.php'))->out(false),
+    'sesskey' => sesskey(),
+    'session' => (int) $session->id,
+    'strings' => [
+        'yes' => get_string('yes'), 'no' => get_string('no'), 'none' => $str('obsnotmarked'),
+        'earlier' => $str('obsseenearlier'), 'failed' => $str('obssavefailed'), 'saved' => $str('obssaved'),
+        'commentfor' => $str('obscommentfor'), 'overallfor' => $str('obsoverallfor'),
+    ],
+];
+$data['config'] = json_encode($config);
+$PAGE->requires->js(new moodle_url('/report/evidencereporter/observe.js'));
+
+echo $OUTPUT->header();
+if (!array_filter($items, fn($i) => !$i->isheading)) {
+    echo $OUTPUT->notification($str('obsnoitems'), \core\output\notification::NOTIFY_INFO);
+}
+echo $OUTPUT->render_from_template('report_evidencereporter/observe', $data);
+echo $OUTPUT->footer();

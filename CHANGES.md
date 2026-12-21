@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.72.0 (2026-12-22)
+- **Observe learners on a checklist**, without changing the Checklist plugin (checklist's More menu, the marking page,
+  or the Marking nudge block). Start a session for a group (or all learners) or one learner, with the date, setting
+  and observer.
+  - **Group grid:** learners down the side, items across the top under the checklist's headings. Tap a cell to cycle
+    not marked, Yes, No. Tap an item to mark it Yes for everyone present, or a learner's name for all their items (tap
+    again to clear). Tick **Absent** and bulk marks skip them. A pale tick shows an item seen on an earlier occasion.
+  - **One-learner view:** big Yes and No buttons, a comment on each item, the criteria each item is mapped to, and
+    **Overall comments** on the learner's performance. Previous and next learner in a group session.
+  - **Saved as you tap**, one request after another; a failed save is shown on the cell.
+  - The checklist's own marks, comments, grade and completion are updated. An item stays Yes once seen on any
+    occasion: a later No is kept in the session's record but doesn't wipe it. Locked Yes marks and items the checklist
+    ticks itself are left alone.
+  - **Finish** with the assessor's declaration; reopen to correct; discard a session with nothing in it.
+- **Observation occasions** (date, setting, observer, items marked Yes and No, comments and overall comments) appear
+  in the checklist's feedback, the evidence pack's checklist record and the summary's checklist items.
+- Marking page: an **Observe** link on checklists, and a count of **observations to finish** (learners started but not
+  finished).
+- Privacy: observation sessions are exported and deleted.
+
 ## 0.68.1 (2027-01-18)
 - Pre-use review: the tool details beside each check (conditions, resources, instructions for the assessor,
   reasonable adjustment guidance) are shown in full with their line breaks, on the page and in the PDF, instead of cut

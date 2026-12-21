@@ -884,6 +884,8 @@ class evidence_pack {
         foreach ($groups as $group) {
             $html .= '<tr style="background-color:#f8f9fa;"><td colspan="4" width="100%"><strong>' . s($group->activity)
                 . '</strong>' . implode('', array_map(fn($flag) => '<br><small>' . s($flag) . '</small>', $group->flags))
+                . ($group->occasions ?? [] ? '<br><small>' . s($str('obsoccasions')) . ': '
+                    . implode('; ', array_map('s', $group->occasions)) . '</small>' : '')
                 . '</td></tr>';
             foreach ($group->items as $item) {
                 $html .= '<tr nobr="true"><td width="40%">' . s($item->number . '. ' . $item->text) . '</td>'

@@ -423,6 +423,15 @@ If the [Checklist](https://moodle.org/plugins/mod_checklist) activity is install
 
 Checklists record competency evidence when they're completed, so set the checklist's activity completion (for example, a required percentage of items) to match what counts as competent.
 
+### Observing learners
+
+For teacher-marked checklists, **Observe learners** (in the checklist's More menu, on the marking page, or from the Marking nudge block) marks learners by tapping, without changing the Checklist plugin:
+
+- **Observe a group:** choose the group, date, setting and observer. Learners run down the side and items across the top. Tap a cell to cycle not marked, Yes, No; tap an item for everyone present; tap a learner's name for all their items. Tick **Absent** for anyone who isn't there.
+- **Observe one learner:** big Yes and No buttons, a comment on each item, and **Overall comments**.
+- Every tap is saved straight away. The checklist's own marks, comments, grade and completion are kept up to date, and an item stays Yes once it's been seen on any occasion.
+- **Finish** the session with the assessor's declaration. Each session is a dated occasion that appears in the learner's feedback, the evidence pack and the summary.
+
 ## Quiz questions as supporting evidence
 
 With a plugin that maps questions to competencies installed, questions mapped in the question bank appear as supporting evidence. Evidence Reporter reads either of these, or both together:

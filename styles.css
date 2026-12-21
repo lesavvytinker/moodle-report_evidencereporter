@@ -503,3 +503,156 @@
         page-break-inside: avoid;
     }
 }
+
+/* Observation sessions on checklists: tap to cycle not marked, Yes, No. */
+.er-observe .er-obs-grid th,
+.er-observe .er-obs-grid td {
+    vertical-align: middle;
+}
+
+.er-observe .er-obs-learnercol {
+    min-width: 12rem;
+    position: sticky;
+    left: 0;
+    background-color: #fff;
+    z-index: 1;
+}
+
+.er-observe .er-obs-heading {
+    text-align: center;
+    background-color: #f1f3f5;
+}
+
+.er-observe .er-obs-itemcol {
+    min-width: 4.5rem;
+    max-width: 9rem;
+    font-weight: normal;
+    font-size: .8rem;
+}
+
+.er-observe .er-obs-itembtn {
+    text-align: left;
+    text-decoration: none;
+}
+
+.er-observe .er-obs-itemno {
+    display: block;
+    font-weight: 700;
+}
+
+.er-observe .er-obs-itemtext {
+    display: block;
+    max-height: 3.6em;
+    overflow: hidden;
+}
+
+.er-observe .er-obs-td {
+    text-align: center;
+    position: relative;
+    padding: .25rem;
+}
+
+.er-observe .er-obs-cell {
+    width: 3rem;
+    height: 3rem;
+    border: 2px solid #ced4da;
+    border-radius: .5rem;
+    background-color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.er-observe .er-obs-cell.er-obs-yes {
+    background-color: #d1e7dd;
+    border-color: #198754;
+    color: #146c43;
+}
+
+.er-observe .er-obs-cell.er-obs-no {
+    background-color: #f8d7da;
+    border-color: #b02a37;
+    color: #b02a37;
+}
+
+.er-observe .er-obs-cell.er-obs-earlier {
+    color: #8fbfa3;
+}
+
+.er-observe .er-obs-cell:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.er-observe .er-obs-pending {
+    opacity: .5;
+}
+
+.er-observe .er-obs-error {
+    outline: 3px solid #b02a37;
+}
+
+.er-observe .er-obs-commentbtn {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    border: 0;
+    background: none;
+    font-size: .7rem;
+    opacity: .3;
+    padding: 0 .1rem;
+}
+
+.er-observe .er-obs-commentbtn.er-obs-hascomment,
+.er-observe .er-obs-overallbtn.er-obs-hascomment {
+    opacity: 1;
+    font-weight: 700;
+}
+
+.er-observe .er-obs-absent th,
+.er-observe .er-obs-absent td {
+    background-color: #f1f3f5;
+    color: #6c757d;
+}
+
+.er-observe .er-obs-absent .er-obs-cell {
+    visibility: hidden;
+}
+
+.er-observe .er-obs-commentpanel {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+}
+
+.er-observe .er-obs-big {
+    min-width: 6rem;
+    border: 2px solid #ced4da;
+    background-color: #fff;
+}
+
+.er-observe .er-obs-bigyes.active {
+    background-color: #198754;
+    border-color: #198754;
+    color: #fff;
+}
+
+.er-observe .er-obs-bigno.active {
+    background-color: #b02a37;
+    border-color: #b02a37;
+    color: #fff;
+}
+
+.er-observe .er-obs-singleitem {
+    border: 2px solid #dee2e6;
+}
+
+.er-observe .er-obs-singleitem.er-obs-singleyes {
+    border-color: #198754;
+    background-color: #f3faf6;
+}
+
+.er-observe .er-obs-singleitem.er-obs-singleno {
+    border-color: #b02a37;
+    background-color: #fdf3f4;
+}

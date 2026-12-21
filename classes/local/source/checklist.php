@@ -20,6 +20,7 @@ use moodle_url;
 use report_evidencereporter\local\checklist_items;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\identity;
+use report_evidencereporter\local\observations;
 use stdClass;
 
 /**
@@ -65,7 +66,13 @@ class checklist extends base {
     #[\Override]
     public function get_feedback_html(stdClass $row, bool $viewfullnames, ?identity $identity = null): string {
         $checklist = checklist_items::get_for_user((int) $row->cmid, (int) $row->userid, $viewfullnames);
-        return $checklist ? checklist_items::feedback_html($checklist, $identity) : '';
+        return $checklist ? checklist_items::feedback_html($checklist, $identity)
+            . observations::occasions_html(
+                (int) $row->cmid,
+                (int) $row->userid,
+                $viewfullnames,
+                $identity
+            ) : '';
     }
 
     #[\Override]
@@ -101,7 +108,14 @@ class checklist extends base {
                 . $pack->table_row('URL', s($url->out(false)))
                 . '</table>'
                 . '<h3>' . s(get_string('checklistitems', 'report_evidencereporter')) . '</h3>'
-                . checklist_items::record_table($checklist, $pack->get_identity(), $pack->includes_feedback());
+                . checklist_items::record_table($checklist, $pack->get_identity(), $pack->includes_feedback())
+                . observations::occasions_html(
+                    (int) $cmid,
+                    $pack->get_userid(),
+                    $pack->can_view_fullnames(),
+                    $pack->get_identity(),
+                    $pack->includes_feedback()
+                );
             if (!$pack->includes_feedback()) {
                 $html .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
             }

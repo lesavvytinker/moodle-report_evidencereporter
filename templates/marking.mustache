@@ -68,6 +68,7 @@
         <li class="list-inline-item"><span class="er-count">{{toconfirm}}</span> {{#str}} markingcount_toconfirm, report_evidencereporter {{/str}}</li>
         <li class="list-inline-item"><span class="er-count">{{ready}}</span> {{#str}} markingcount_ready, report_evidencereporter {{/str}}{{#ready}}{{#signoffurl}} <a href="{{signoffurl}}" class="small">{{#str}} signoffunits, report_evidencereporter {{/str}}</a>{{/signoffurl}}{{/ready}}</li>
         {{#hastorecord}}<li class="list-inline-item er-declheld-text"><span class="er-count">{{torecord}}</span> {{#str}} markingcount_torecord, report_evidencereporter {{/str}}</li>{{/hastorecord}}
+        {{#hasobserve}}<li class="list-inline-item"><span class="er-count">{{observe}}</span> {{#str}} markingcount_observe, report_evidencereporter {{/str}}</li>{{/hasobserve}}
         {{/counts}}
     </ul>
     <p class="small text-muted">{{#str}} markinglegend, report_evidencereporter, { "amber": {{thresholds.amber}}, "red": {{thresholds.red}} } {{/str}}</p>
@@ -88,6 +89,7 @@
                 {{#assessments}}
                 <th scope="col"><a href="{{url}}" target="_blank" rel="noopener"><img src="{{icon}}" class="icon" alt="">{{name}}</a>
                     {{#toolmissing}}<div class="small fw-normal"><span class="badge er-readypending">{{#str}} markingtoolmissing, report_evidencereporter {{/str}}</span></div>{{/toolmissing}}
+                    {{#observeurl}}<div class="small fw-normal"><a href="{{observeurl}}" class="er-observelink">{{#str}} obsobserve, report_evidencereporter {{/str}}</a></div>{{/observeurl}}
                     {{#decl}}
                     <div class="small fw-normal">
                         <a href="{{url}}" class="er-decllink" target="_blank" rel="noopener">{{#hasoutstanding}}{{#str}} markingdecl, report_evidencereporter, {{outstanding}} {{/str}}{{/hasoutstanding}}{{^hasoutstanding}}{{#str}} markingdecldone, report_evidencereporter {{/str}}{{/hasoutstanding}}</a>

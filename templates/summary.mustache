@@ -403,6 +403,7 @@
                         {{activity}} · {{label}}
                         {{#quizresult}} · {{#str}} quizresult, report_evidencereporter {{/str}}: {{.}}{{/quizresult}}{{#grade}} ({{.}}){{/grade}}
                         {{#flags}}<br><span class="badge bg-warning text-dark text-wrap er-flag">{{text}}</span>{{/flags}}
+                        {{#hasoccasions}}<div class="small fw-normal mt-1">{{#str}} obsoccasions, report_evidencereporter {{/str}}:{{#occasions}}<div>{{text}}</div>{{/occasions}}</div>{{/hasoccasions}}
                     </th>
                 </tr>
                 {{#questions}}
@@ -440,6 +441,7 @@
                         {{activity}}
                         {{#url}} · <a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} clviewchecklist, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a>{{/url}}
                         {{#flags}}<br><span class="badge bg-warning text-dark text-wrap er-flag">{{text}}</span>{{/flags}}
+                        {{#hasoccasions}}<div class="small fw-normal mt-1">{{#str}} obsoccasions, report_evidencereporter {{/str}}:{{#occasions}}<div>{{text}}</div>{{/occasions}}</div>{{/hasoccasions}}
                     </th>
                 </tr>
                 {{#items}}

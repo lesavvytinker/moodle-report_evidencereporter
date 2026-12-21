@@ -103,7 +103,9 @@ foreach ($grid->assessments as $cmid => $assessment) {
     }
     $assessments[] = ['name' => $assessment->cm->get_formatted_name(), 'url' => $assessment->cm->url->out(false),
         'icon' => $assessment->cm->get_icon_url()->out(false), 'decl' => $decl,
-        'toolmissing' => (bool) \report_evidencereporter\local\tool_details::get_missing_fields((int) $cmid)];
+        'toolmissing' => (bool) \report_evidencereporter\local\tool_details::get_missing_fields((int) $cmid),
+        'observeurl' => \report_evidencereporter\local\observations::can_observe($assessment->cm)
+            ? (new moodle_url('/report/evidencereporter/observe.php', ['cmid' => $cmid]))->out(false) : null];
 }
 $unitids = $grid->unitid !== null ? [$grid->unitid] : array_keys($grid->units);
 $toolcomplete = [];
@@ -222,8 +224,9 @@ function marking_count_data(stdClass $counts): array {
     $data = (array) $counts;
     $data['overdue'] = $counts->amber + $counts->red;
     $data['nothing'] = !$counts->tomark && !$counts->feedback && !$counts->notreleased && !$counts->toconfirm
-        && !$counts->ready && empty($counts->torecord);
+        && !$counts->ready && empty($counts->torecord) && empty($counts->observe);
     $data['hastorecord'] = !empty($counts->torecord);
+    $data['hasobserve'] = !empty($counts->observe);
     return $data;
 }
 

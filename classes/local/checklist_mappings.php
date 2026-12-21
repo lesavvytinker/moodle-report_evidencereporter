@@ -264,7 +264,8 @@ class checklist_mappings {
      * @param int[]|null $competencyids Null for all
      * @param bool $viewfullnames
      * @return array competencyid => stdClass[] groups: cmid, courseid, activity, notlinked (bool), flags string[], url,
-     *     items stdClass[] (number, text, mark, met (bool), markedby, when, comments string[])
+     *     items stdClass[] (number, text, mark, met (bool), markedby, when, comments string[]), occasions string[] (when
+     *     the learner was observed, with the overall comments)
      */
     public static function get_for_user(int $userid, ?array $competencyids, bool $viewfullnames): array {
         global $DB;
@@ -330,6 +331,10 @@ class checklist_mappings {
                     )],
                     'url' => checklist_items::url($cmid, $userid)->out(false),
                     'items' => [],
+                    'occasions' => array_map(
+                        fn($o) => observations::occasion_label($o) . ($o->overall !== '' ? ': ' . $o->overall : ''),
+                        observations::occasions($cmid, $userid, $viewfullnames)
+                    ),
                 ];
             }
             $groups[$key]->items[] = $checklist->items[(int) $row->itemid];
@@ -388,6 +393,8 @@ class checklist_mappings {
         return array_map(function (stdClass $group): array {
             $data = (array) $group;
             $data['flags'] = array_map(fn($flag) => ['text' => $flag], $group->flags);
+            $data['occasions'] = array_map(fn($o) => ['text' => $o], $group->occasions ?? []);
+            $data['hasoccasions'] = !empty($group->occasions);
             $data['items'] = array_map(function (stdClass $item): array {
                 $i = (array) $item;
                 $i['comments'] = array_map(fn($c) => ['text' => $c], $item->comments);

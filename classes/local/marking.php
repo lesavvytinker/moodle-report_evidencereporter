@@ -642,8 +642,13 @@ class marking {
         }
         usort($rows, fn($a, $b) => [$b->priority, $b->maxdays, $a->user->lastname, $a->user->firstname]
             <=> [$a->priority, $a->maxdays, $b->user->lastname, $b->user->firstname]);
+        $counts = self::count_cells($rows);
+        // Checklists marked by observation: learners started but not finished, and how long since they were observed.
+        foreach ((array) observations::counts($courseid, array_keys($learners)) as $key => $value) {
+            $counts->$key = $value;
+        }
         return (object) ['units' => $units, 'unitid' => $unitid, 'assessments' => $assessments, 'rows' => $rows,
-            'counts' => self::count_cells($rows)];
+            'counts' => $counts];
     }
 
     /**
@@ -735,11 +740,12 @@ class marking {
      * @param stdClass[] $rows
      * @return stdClass tomark, amber, red (waiting past the thresholds), feedback, notreleased, toconfirm (Moodle
      *                  adjustments not yet recorded), ready (units ready to sign off), torecord (RA and LLN
-     *                  still to record, per learner and assessment)
+     *                  still to record, per learner and assessment); observe, observeamber, observered (checklists
+     *                  started by observation but not finished: added by {@see build()})
      */
     public static function count_cells(array $rows): stdClass {
         $counts = (object) ['tomark' => 0, 'amber' => 0, 'red' => 0, 'feedback' => 0, 'notreleased' => 0,
-            'toconfirm' => 0, 'ready' => 0, 'torecord' => 0];
+            'toconfirm' => 0, 'ready' => 0, 'torecord' => 0, 'observe' => 0, 'observeamber' => 0, 'observered' => 0];
         foreach ($rows as $row) {
             foreach ($row->cells as $cell) {
                 if ($cell->status === self::STATUS_TOMARK) {
