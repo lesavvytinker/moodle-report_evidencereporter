@@ -421,6 +421,39 @@
             {{/questiongroups}}
         </table>
         {{/hasquestions}}
+        {{#haschecklistitems}}
+        <p class="er-subheading">{{#str}} clheading, report_evidencereporter {{/str}}</p>
+        <p class="small text-muted mb-1">{{#str}} clnote, report_evidencereporter {{/str}}</p>
+        <table class="table table-sm table-bordered er-checklistitems">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">{{#str}} checklistitem, report_evidencereporter {{/str}}</th>
+                    <th scope="col">{{#str}} result, report_evidencereporter {{/str}}</th>
+                    <th scope="col">{{#str}} clmarked, report_evidencereporter {{/str}}</th>
+                    <th scope="col">{{#str}} comment, report_evidencereporter {{/str}}</th>
+                </tr>
+            </thead>
+            {{#checklistgroups}}
+            <tbody>
+                <tr class="table-light">
+                    <th scope="rowgroup" colspan="4">
+                        {{activity}}
+                        {{#url}} · <a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} clviewchecklist, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a>{{/url}}
+                        {{#flags}}<br><span class="badge bg-warning text-dark text-wrap er-flag">{{text}}</span>{{/flags}}
+                    </th>
+                </tr>
+                {{#items}}
+                <tr>
+                    <td>{{number}}. {{text}}</td>
+                    <td>{{#met}}<strong>{{mark}}</strong>{{/met}}{{^met}}{{mark}}{{/met}}</td>
+                    <td>{{markedby}}{{#when}}<br><span class="small">{{.}}</span>{{/when}}</td>
+                    <td>{{#comments}}<div class="small">{{text}}</div>{{/comments}}</td>
+                </tr>
+                {{/items}}
+            </tbody>
+            {{/checklistgroups}}
+        </table>
+        {{/haschecklistitems}}
         {{#hasrecords}}
         {{#records}}
         <div class="er-record border rounded p-2 mb-2">

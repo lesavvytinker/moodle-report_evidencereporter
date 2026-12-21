@@ -73,7 +73,8 @@ class summary {
         $ids = array_merge(
             $ids,
             array_column(self::get_linked_activities($userid), 'competencyid'),
-            question_evidence::get_competencyids($userid)
+            question_evidence::get_competencyids($userid),
+            checklist_mappings::get_competencyids($userid)
         );
         return array_values(array_unique(array_map('intval', $ids)));
     }
@@ -156,7 +157,8 @@ class summary {
         return $DB->record_exists_sql("SELECT 1 {$from} WHERE {$where}", $params)
             || !empty(self::get_linked_activities($userid))
             || !empty(checklist_items::get_linked($userid))
-            || !empty(question_evidence::get_competencyids($userid));
+            || !empty(question_evidence::get_competencyids($userid))
+            || !empty(checklist_mappings::get_competencyids($userid));
     }
 
     /**
@@ -275,6 +277,13 @@ class summary {
                 $questionsbycomp[$compid] = array_values(array_filter($groups, fn($g) => isset($incourse[(int) $g->cmid])));
             }
         }
+        // Supporting evidence: checklist items mapped to the competencies, with their marks and comments.
+        $checklistbycomp = checklist_mappings::get_for_user($userid, $competencyids, $viewfullnames);
+        if ($courseid) {
+            foreach ($checklistbycomp as $compid => $groups) {
+                $checklistbycomp[$compid] = array_values(array_filter($groups, fn($g) => $g->courseid === $courseid));
+            }
+        }
         // In a course, the ratings given in that course.
         $courseratings = $courseid ? $DB->get_records(
             'competency_usercompcourse',
@@ -328,6 +337,7 @@ class summary {
                 'attempts' => $attemptsbycomp[$comp->id] ?? [],
                 'records' => $recordsbycomp[$comp->id] ?? [],
                 'questions' => $questionsbycomp[$comp->id] ?? [],
+                'checklistitems' => $checklistbycomp[$comp->id] ?? [],
             ];
         }
 

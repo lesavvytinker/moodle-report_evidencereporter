@@ -105,7 +105,11 @@ class summary_page implements renderable, templatable {
             $showattempts = branding::show('attempts');
             $records = $comp->records ?? [];
             $questions = $showattempts ? ($comp->questions ?? []) : [];
-            if (branding::show('evidencedetail') && ($count || ($attemptcount && $showattempts) || $records || $questions)) {
+            $checklistitems = $showattempts ? ($comp->checklistitems ?? []) : [];
+            if (
+                branding::show('evidencedetail')
+                && ($count || ($attemptcount && $showattempts) || $records || $questions || $checklistitems)
+            ) {
                 $assessmentlines = [];
                 foreach ($comp->assessments ?? [] as $i => $assessment) {
                     $assessmentlines[] = ['activity' => $assessment->activity, 'text' => $assessment->text,
@@ -126,6 +130,8 @@ class summary_page implements renderable, templatable {
                     'records' => array_map(fn($r) => (array) $r, $records),
                     'hasquestions' => (bool) $questions,
                     'questiongroups' => question_evidence::export($questions),
+                    'haschecklistitems' => (bool) $checklistitems,
+                    'checklistgroups' => \report_evidencereporter\local\checklist_mappings::export($checklistitems),
                 ];
             }
         }

@@ -186,7 +186,8 @@ function report_evidencereporter_coursemodule_edit_post_actions($data, $course) 
 }
 
 /**
- * Add "Assessor guide" and "Reasonable adjustments" to the activity's navigation (the More menu).
+ * Add "Assessor guide", "Reasonable adjustments" and, on checklists, "Map items to competencies" to the activity's
+ * navigation (the More menu).
  *
  * @param navigation_node $navigation
  * @param cm_info $cm
@@ -218,6 +219,21 @@ function report_evidencereporter_extend_navigation_module($navigation, $cm) {
             null,
             'evidencereporterdeclarations',
             new pix_icon('i/checked', '')
+        );
+    }
+    // Checklists: map each item to the competencies it shows.
+    if (
+        $cm->modname === 'checklist'
+        && \report_evidencereporter\local\checklist_mappings::is_available()
+        && has_capability(\report_evidencereporter\local\checklist_mappings::CAPABILITY, context_course::instance($cm->course))
+    ) {
+        $navigation->add(
+            get_string('clmap', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/checklistmap.php', ['cmid' => $cm->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterchecklistmap',
+            new pix_icon('i/competencies', '')
         );
     }
 }

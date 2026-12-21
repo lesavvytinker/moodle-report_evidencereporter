@@ -79,6 +79,9 @@ jobs:
       - name: Add Question Bank Competency Mapping (qbank_comp_ext), for the question evidence tests
         run: moodle-plugin-ci add-plugin --branch master engfeda-ui/moodle-qbank_comp_ext
 
+      - name: Add Checklist (mod_checklist), for the checklist tests
+        run: moodle-plugin-ci add-plugin davosmith/moodle-checklist
+
       - name: Install moodle-plugin-ci
         run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
         env:

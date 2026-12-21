@@ -79,7 +79,7 @@ class checklist_items {
      * @param int $cmid
      * @param int $userid
      * @param bool $viewfullnames
-     * @return stdClass|null name, marking (teacheredit), items[] (text, isheading, studentchecked, studenttime,
+     * @return stdClass|null name, marking (teacheredit), items[] (id, text, isheading, studentchecked, studenttime,
      *     teachermark, teachertime, teacher, teacherid, comments[] (author, authorid, text, isstudent)), or null
      */
     public static function get_for_user(int $cmid, int $userid, bool $viewfullnames): ?stdClass {
@@ -160,6 +160,7 @@ class checklist_items {
         $result = [];
         foreach ($items as $item) {
             $result[] = (object) [
+                'id' => (int) $item->id,
                 'text' => (string) $item->displaytext,
                 'isheading' => (int) $item->itemoptional === self::ITEM_HEADING,
                 'studentchecked' => !empty($item->usertimestamp),

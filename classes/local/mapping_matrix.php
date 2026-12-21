@@ -83,6 +83,12 @@ class mapping_matrix {
 
         // Quiz questions mapped to the competencies (Question competencies), by quiz.
         $questions = self::quiz_questions($courseid, $ids);
+        // Checklist items mapped to the competencies, by checklist, shown the same way ("Item 3").
+        foreach (checklist_mappings::for_matrix($courseid, $ids) as $cmid => $bycomp) {
+            foreach ($bycomp as $competencyid => $labels) {
+                $questions[$cmid][$competencyid] = array_merge($questions[$cmid][$competencyid] ?? [], $labels);
+            }
+        }
         foreach ($questions as $cmid => $bycomp) {
             $linked[$cmid] ??= [];
         }

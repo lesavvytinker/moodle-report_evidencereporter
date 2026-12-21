@@ -179,6 +179,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $collection->add_database_table(\report_evidencereporter\local\tool_details::TABLE, [
             'reviewrequestedby' => 'privacy:metadata:tool:reviewrequestedby',
         ], 'privacy:metadata:tool');
+        $collection->add_database_table(\report_evidencereporter\local\checklist_mappings::TABLE, [
+            'usermodified' => 'privacy:metadata:clmap:usermodified',
+            'timecreated' => 'privacy:metadata:clmap:timecreated',
+        ], 'privacy:metadata:clmap');
         $collection->add_database_table(\report_evidencereporter\local\notifications::LOG, [
             'userid' => 'privacy:metadata:nlog:userid',
             'kind' => 'privacy:metadata:nlog:kind',
@@ -721,6 +725,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             \report_evidencereporter\local\credit_transfer::TABLE => ['userid', 'recordedby'],
             \report_evidencereporter\local\notifications::LOG => ['userid'],
             \report_evidencereporter\local\tool_details::TABLE => ['reviewrequestedby'],
+            \report_evidencereporter\local\checklist_mappings::TABLE => ['usermodified'],
         ];
     }
 

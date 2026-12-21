@@ -744,6 +744,9 @@ class evidence_pack {
             if (!empty($comp->questions) && branding::show('attempts')) {
                 $html .= $this->questions_html($comp->questions);
             }
+            if (!empty($comp->checklistitems) && branding::show('attempts')) {
+                $html .= $this->checklistitems_html($comp->checklistitems);
+            }
             if (!empty($comp->records)) {
                 $html .= '<p><strong>' . s(get_string('packrecords', 'report_evidencereporter')) . '</strong></p><ul>';
                 foreach ($comp->records as $record) {
@@ -858,6 +861,36 @@ class evidence_pack {
                     . '<td width="15%">' . s($question->mark) . '</td>'
                     . '<td width="15%">' . s($question->outcome) . '</td>'
                     . '<td width="25%">' . implode('<br>', array_map('s', $question->flags)) . '</td></tr>';
+            }
+        }
+        return $html . '</table>';
+    }
+
+    /**
+     * Supporting evidence from checklist items mapped to the competency, for the summary PDF: each checklist, and each
+     * item with its mark, who marked it and when, and the comments on it.
+     *
+     * @param stdClass[] $groups From {@see checklist_mappings::get_for_user()}
+     * @return string HTML
+     */
+    private function checklistitems_html(array $groups): string {
+        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $html = '<p><strong>' . s($str('clheading')) . '</strong><br><small>' . s($str('clnote')) . '</small></p>'
+            . '<table border="1" cellpadding="3" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
+            . '<td width="40%">' . s($str('checklistitem')) . '</td>'
+            . '<td width="15%">' . s($str('result')) . '</td>'
+            . '<td width="20%">' . s($str('clmarked')) . '</td>'
+            . '<td width="25%">' . s($str('comment')) . '</td></tr>';
+        foreach ($groups as $group) {
+            $html .= '<tr style="background-color:#f8f9fa;"><td colspan="4" width="100%"><strong>' . s($group->activity)
+                . '</strong>' . implode('', array_map(fn($flag) => '<br><small>' . s($flag) . '</small>', $group->flags))
+                . '</td></tr>';
+            foreach ($group->items as $item) {
+                $html .= '<tr nobr="true"><td width="40%">' . s($item->number . '. ' . $item->text) . '</td>'
+                    . '<td width="15%">' . ($item->met ? '<strong>' . s($item->mark) . '</strong>' : s($item->mark)) . '</td>'
+                    . '<td width="20%">' . s($item->markedby) . ($item->when !== '' ? '<br><small>' . s($item->when)
+                        . '</small>' : '') . '</td>'
+                    . '<td width="25%">' . implode('<br>', array_map('s', $item->comments)) . '</td></tr>';
             }
         }
         return $html . '</table>';

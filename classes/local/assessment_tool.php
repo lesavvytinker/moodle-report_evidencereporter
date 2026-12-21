@@ -463,6 +463,9 @@ class assessment_tool {
             'id, displaytext, itemoptional'
         );
         $out = '<h2>' . s(get_string('checklistitems', 'report_evidencereporter')) . '</h2>';
+        // Competencies each item is mapped to (Map items to competencies), shown under the item.
+        $mapped = checklist_mappings::get_for_cm((int) $this->cm->id);
+        $labels = checklist_mappings::labels(array_merge([], ...array_values($mapped)));
         if (!$items) {
             $this->reviewnotes[] = get_string('reviewnote_nochecklistitems', 'report_evidencereporter');
             return $out . '<p>' . $this->notset() . '</p>';
@@ -480,6 +483,10 @@ class assessment_tool {
             }
             if ((int) $item->itemoptional === 1) {
                 $label .= ' <small>(' . s(get_string('optional', 'report_evidencereporter')) . ')</small>';
+            }
+            $itemlabels = array_map(fn($id) => $labels[$id] ?? '', $mapped[(int) $item->id] ?? []);
+            if ($itemlabels = array_filter($itemlabels)) {
+                $label .= '<br><small style="color:#5f6b76;">' . s(implode('; ', $itemlabels)) . '</small>';
             }
             $out .= '<tr nobr="true"><td width="50%">' . $label . '</td><td width="20%">'
                 . $this->boxes($sat, $nys, '<br>') . '</td><td width="30%"></td></tr>';
