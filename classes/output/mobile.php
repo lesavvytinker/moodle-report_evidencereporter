@@ -59,7 +59,7 @@ class mobile {
      * @return array
      */
     public static function mobile_course_view(array $args): array {
-        global $DB, $OUTPUT, $USER;
+        global $DB, $USER;
         $courseid = (int) $args['courseid'];
         require_login($courseid, false, null, false, true);
         $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
@@ -124,7 +124,6 @@ class mobile {
      * @return array
      */
     public static function mobile_session_view(array $args): array {
-        global $OUTPUT;
         $session = observations::get_session((int) $args['sessionid']);
         [$course, $cm] = get_course_and_cm_from_cmid($session->cmid, 'checklist');
         require_login($course, false, $cm, false, true);
@@ -203,5 +202,207 @@ class mobile {
             'javascript' => '',
             'otherdata' => $otherdata,
         ];
+    }
+
+    /** @var string Web service call attributes: always fresh, then refresh the screen. */
+    private const CALL = 'core-site-plugins-call-ws name="report_evidencereporter_observe_update" '
+        . '[preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true"';
+
+    /**
+     * A string from the plugin, escaped.
+     *
+     * @param string $key
+     * @param mixed $a
+     * @return string
+     */
+    private static function str(string $key, $a = null): string {
+        return s(get_string($key, 'report_evidencereporter', $a));
+    }
+
+    /**
+     * The course tab: each checklist's progress, sessions in progress, and starting a session.
+     *
+     * @param array[] $checklists
+     * @return string The app's Ionic markup
+     */
+    private static function course_html(array $checklists): string {
+        if (!$checklists) {
+            return '<ion-item><ion-label class="ion-text-wrap">' . self::str('obsmobilenone') . '</ion-label></ion-item>';
+        }
+        $start = 'core-site-plugins-call-ws name="report_evidencereporter_observe_start" '
+            . '[preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true"';
+        $html = '';
+        foreach ($checklists as $c) {
+            $cmid = (int) $c['cmid'];
+            $html .= '<ion-card><ion-card-header><ion-card-title>' . s($c['name']) . '</ion-card-title>'
+                . '<ion-card-subtitle>' . s($c['progress']) . '</ion-card-subtitle></ion-card-header><ion-card-content>';
+            if ($c['open']) {
+                $html .= '<ion-list><ion-list-header><ion-label>' . self::str('obsmobileopen') . '</ion-label></ion-list-header>';
+                foreach ($c['open'] as $o) {
+                    $html .= '<ion-item button detail="true" core-site-plugins-new-content component="report_evidencereporter" '
+                        . 'method="mobile_session_view" [args]="{sessionid: ' . (int) $o['id'] . '}" title="' . s($c['name'])
+                        . '"><ion-label class="ion-text-wrap">' . s($o['label']) . '</ion-label></ion-item>';
+                }
+                $html .= '</ion-list>';
+            }
+            $options = fn(array $list) => implode('', array_map(fn($o) => '<ion-select-option value="' . (int) $o['id']
+                . '">' . s($o['name']) . '</ion-select-option>', $list));
+            $html .= '<ion-list><ion-list-header><ion-label>' . self::str('obsstartgroup') . '</ion-label></ion-list-header>'
+                . '<ion-item><ion-label position="stacked">' . self::str('obsgroup') . '</ion-label>'
+                . '<ion-select [(ngModel)]="CONTENT_OTHERDATA.g' . $cmid . '" interface="action-sheet">'
+                . $options($c['groups']) . '</ion-select></ion-item>'
+                . '<ion-item><ion-label position="stacked">' . self::str('obsdate') . '</ion-label>'
+                . '<ion-input type="date" [(ngModel)]="CONTENT_OTHERDATA.d' . $cmid . '"></ion-input></ion-item>'
+                . '<ion-item><ion-label position="stacked">' . self::str('obssetting') . '</ion-label>'
+                . '<ion-input type="text" [(ngModel)]="CONTENT_OTHERDATA.s' . $cmid . '"></ion-input></ion-item></ion-list>'
+                . '<ion-button expand="block" ' . $start . ' [params]="{cmid: ' . $cmid . ', groupid: CONTENT_OTHERDATA.g'
+                . $cmid . ', userid: 0, observedate: CONTENT_OTHERDATA.d' . $cmid . ', setting: CONTENT_OTHERDATA.s' . $cmid
+                . '}">' . self::str('obsmobilestartgroup') . '</ion-button>';
+            if ($c['learners']) {
+                $html .= '<ion-list><ion-list-header><ion-label>' . self::str('obsstartlearner')
+                    . '</ion-label></ion-list-header><ion-item><ion-label position="stacked">' . self::str('obslearner')
+                    . '</ion-label><ion-select [(ngModel)]="CONTENT_OTHERDATA.l' . $cmid . '" interface="action-sheet">'
+                    . $options($c['learners']) . '</ion-select></ion-item></ion-list>'
+                    . '<ion-button expand="block" fill="outline" ' . $start . ' [params]="{cmid: ' . $cmid
+                    . ', groupid: 0, userid: CONTENT_OTHERDATA.l' . $cmid . ', observedate: CONTENT_OTHERDATA.d' . $cmid
+                    . ', setting: CONTENT_OTHERDATA.s' . $cmid . '}">' . self::str('obsmobilestartlearner') . '</ion-button>';
+            }
+            $html .= '<p class="ion-text-wrap">' . self::str('obsmobilestarthelp') . '</p></ion-card-content></ion-card>';
+        }
+        return '<div class="report-evidencereporter-observe">' . $html . '</div>';
+    }
+
+    /**
+     * Big Yes and No buttons for one learner and item, and their comment.
+     *
+     * @param array $cell From mobile_session_view()
+     * @return string
+     */
+    private static function cell_html(array $cell): string {
+        $disabled = $cell['open'] ? '' : ' disabled="true"';
+        $params = fn(int $mark) => '[params]="{sessionid: ' . $cell['sessionid'] . ', action: \'set\', userid: '
+            . $cell['userid'] . ', itemid: ' . $cell['itemid'] . ', mark: ' . $mark . '}"';
+        $html = '<ion-grid><ion-row><ion-col><ion-button expand="block" size="large" color="success" fill="'
+            . ($cell['yes'] ? 'solid' : 'outline') . '"' . $disabled . ' ' . self::CALL . ' ' . $params($cell['yesmark'])
+            . '>✓ ' . s(get_string('yes')) . '</ion-button></ion-col><ion-col><ion-button expand="block" size="large" '
+            . 'color="danger" fill="' . ($cell['no'] ? 'solid' : 'outline') . '"' . $disabled . ' ' . self::CALL . ' '
+            . $params($cell['nomark']) . '>✗ ' . s(get_string('no')) . '</ion-button></ion-col></ion-row></ion-grid>'
+            . '<ion-item><ion-label position="stacked">' . self::str('comment') . '</ion-label>'
+            . '<ion-textarea auto-grow="true" [(ngModel)]="CONTENT_OTHERDATA.' . $cell['key'] . '"'
+            . ($cell['open'] ? '' : ' readonly="true"') . '></ion-textarea></ion-item>';
+        if ($cell['open']) {
+            $html .= '<ion-button size="small" fill="clear" ' . self::CALL . ' [params]="{sessionid: ' . $cell['sessionid']
+                . ', action: \'comment\', userid: ' . $cell['userid'] . ', itemid: ' . $cell['itemid']
+                . ', text: CONTENT_OTHERDATA.' . $cell['key'] . '}">' . self::str('obsmobilesavecomment') . '</ion-button>';
+        }
+        return $html;
+    }
+
+    /**
+     * Absent, or Mark present.
+     *
+     * @param array $data
+     * @param array $learner userid, absent, absentmark
+     * @param string $extra More attributes
+     * @return string
+     */
+    private static function absent_html(array $data, array $learner, string $extra = 'size="small" fill="clear"'): string {
+        if (!$data['open']) {
+            return '';
+        }
+        return '<ion-button ' . $extra . ' color="medium" ' . self::CALL . ' [params]="{sessionid: ' . $data['sessionid']
+            . ', action: \'absent\', userid: ' . $learner['userid'] . ', mark: ' . $learner['absentmark'] . '}">'
+            . self::str($learner['absent'] ? 'obsmobilepresent' : 'obsabsent') . '</ion-button>';
+    }
+
+    /**
+     * A session: one item with every learner, or one learner with every item.
+     *
+     * @param array $data From mobile_session_view()
+     * @return string The app's Ionic markup
+     */
+    private static function session_html(array $data): string {
+        $sid = (int) $data['sessionid'];
+        $nav = fn(string $args, string $label, string $extra = '') => '<ion-button expand="block" fill="clear" '
+            . 'core-site-plugins-new-content component="report_evidencereporter" method="mobile_session_view" '
+            . '[args]="{sessionid: ' . $sid . ', ' . $args . '}" [samePage]="true"' . $extra . '>' . $label . '</ion-button>';
+        $html = '<ion-item lines="none"><ion-label class="ion-text-wrap"><h2>' . s($data['title']) . '</h2><p>'
+            . s($data['subtitle']) . '</p></ion-label></ion-item>';
+        if ($data['finished']) {
+            $html .= '<ion-item lines="none" color="success"><ion-label class="ion-text-wrap">'
+                . self::str('obsfinishedbanner', $data['finishedon']) . '</ion-label></ion-item>';
+        }
+        if (!empty($data['itemmode'])) {
+            $item = $data['item'];
+            $html .= '<ion-card><ion-card-header>'
+                . ($item['heading'] !== '' ? '<ion-card-subtitle>' . s($item['heading']) . '</ion-card-subtitle>' : '')
+                . '<ion-card-title>' . (int) $item['number'] . '. ' . s($item['text']) . '</ion-card-title></ion-card-header>'
+                . '<ion-card-content>'
+                . ($item['competencies'] !== '' ? '<p class="ion-text-wrap">' . s($item['competencies']) . '</p>' : '')
+                . '<p>' . s($item['position']) . '</p>';
+            if ($data['open'] && !$item['disabled']) {
+                $html .= '<ion-button expand="block" fill="outline" color="success" ' . self::CALL
+                    . ' [params]="{sessionid: ' . $sid . ', action: \'item\', itemid: ' . (int) $item['id'] . '}">'
+                    . self::str('obsallpresentyes') . '</ion-button>';
+            }
+            $html .= '</ion-card-content></ion-card><ion-grid><ion-row><ion-col>'
+                . ($item['previd'] ? $nav('itemid: ' . (int) $item['previd'], '← ' . s(get_string('previous'))) : '')
+                . '</ion-col><ion-col>'
+                . ($item['nextid'] ? $nav('itemid: ' . (int) $item['nextid'], s(get_string('next')) . ' →') : '')
+                . '</ion-col></ion-row></ion-grid><ion-list>';
+            foreach ($data['learners'] as $learner) {
+                $html .= '<ion-item lines="full"><ion-label class="ion-text-wrap"><h3>' . s($learner['name']) . '</h3>'
+                    . ($learner['absent'] ? '<p>' . self::str('obsabsent') . '</p>' : '')
+                    . ($learner['cell']['earlier'] ? '<p>' . self::str('obsseenearlier') . '</p>' : '')
+                    . '</ion-label></ion-item>'
+                    . ($learner['absent'] || $item['disabled'] ? '' : self::cell_html($learner['cell']))
+                    . '<ion-button size="small" fill="clear" core-site-plugins-new-content component="report_evidencereporter" '
+                    . 'method="mobile_session_view" [args]="{sessionid: ' . $sid . ', userid: ' . (int) $learner['userid']
+                    . '}" title="' . s($learner['name']) . '">' . self::str('obsmobilelearner') . '</ion-button>'
+                    . self::absent_html($data, $learner);
+            }
+            $html .= '</ion-list><ion-list><ion-list-header><ion-label>' . self::str('obsitems')
+                . '</ion-label></ion-list-header>';
+            foreach ($data['itemlist'] as $i) {
+                $label = s($i['label']);
+                $html .= '<ion-item button detail="false" core-site-plugins-new-content component="report_evidencereporter" '
+                    . 'method="mobile_session_view" [args]="{sessionid: ' . $sid . ', itemid: ' . (int) $i['id']
+                    . '}" [samePage]="true"><ion-label class="ion-text-wrap">'
+                    . ($i['current'] ? '<strong>' . $label . '</strong>' : $label) . '</ion-label></ion-item>';
+            }
+            $html .= '</ion-list>';
+        }
+        if (!empty($data['learnermode'])) {
+            $learner = $data['learner'];
+            $html .= '<ion-item lines="none"><ion-label class="ion-text-wrap"><h2>' . s($learner['name']) . '</h2>'
+                . ($learner['absent'] ? '<p>' . self::str('obsabsent') . '</p>' : '') . '</ion-label>'
+                . self::absent_html($data, $learner, 'slot="end" fill="outline"') . '</ion-item><ion-list>';
+            foreach ($data['items'] as $item) {
+                $html .= '<ion-item lines="none"><ion-label class="ion-text-wrap">'
+                    . ($item['heading'] !== '' ? '<p>' . s($item['heading']) . '</p>' : '')
+                    . '<h3>' . (int) $item['number'] . '. ' . s($item['text']) . '</h3>'
+                    . ($item['competencies'] !== '' ? '<p>' . s($item['competencies']) . '</p>' : '')
+                    . ($item['cell']['earlier'] ? '<p>' . self::str('obsseenearlier') . '</p>' : '')
+                    . '</ion-label></ion-item>'
+                    . ($learner['absent'] || $item['disabled'] ? '' : self::cell_html($item['cell']));
+            }
+            $html .= '</ion-list><ion-item><ion-label position="stacked">' . self::str('obsoverall') . '</ion-label>'
+                . '<ion-textarea auto-grow="true" [(ngModel)]="CONTENT_OTHERDATA.' . $learner['key'] . '"'
+                . ($data['open'] ? '' : ' readonly="true"') . '></ion-textarea></ion-item>';
+            if ($data['open']) {
+                $html .= '<ion-button expand="block" fill="outline" ' . self::CALL . ' [params]="{sessionid: ' . $sid
+                    . ', action: \'overall\', userid: ' . (int) $learner['userid'] . ', text: CONTENT_OTHERDATA.'
+                    . $learner['key'] . '}">' . self::str('obsmobilesaveoverall') . '</ion-button>';
+            }
+        }
+        if ($data['open']) {
+            $html .= '<ion-button expand="block" ' . self::CALL . ' [params]="{sessionid: ' . $sid
+                . ', action: \'finish\', mark: 1}" confirmMessage="' . s($data['declaration']) . '">'
+                . self::str('obsfinish') . '</ion-button>';
+        } else {
+            $html .= '<ion-button expand="block" fill="outline" ' . self::CALL . ' [params]="{sessionid: ' . $sid
+                . ', action: \'reopen\'}">' . self::str('obsreopen') . '</ion-button>';
+        }
+        return '<div class="report-evidencereporter-observe">' . $html . '</div>';
     }
 }
