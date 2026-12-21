@@ -204,7 +204,9 @@ foreach ($items as $item) {
         continue;
     }
     $section = $section ?? ['heading' => '', 'items' => []];
-    $section['items'][] = ['id' => $item->id, 'number' => $item->number, 'text' => $item->text,
+    // Items often start with their own number ("1. Recognises..."): show it once.
+    $label = preg_replace('/^\s*' . $item->number . '\s*[.):-]\s*/u', '', $item->text);
+    $section['items'][] = ['id' => $item->id, 'number' => $item->number, 'text' => $label !== '' ? $label : $item->text,
         'optional' => $item->optional, 'disabled' => $item->disabled, 'competencies' => $item->competencies,
         'hascompetencies' => (bool) $item->competencies];
 }
@@ -215,6 +217,8 @@ foreach ($sections as $i => $s) {
     $sections[$i]['colspan'] = count($s['items']);
     $sections[$i]['hasitems'] = (bool) $s['items'];
 }
+// The headings row only when the checklist has headings.
+$hasheadings = (bool) array_filter($sections, fn($s) => $s['heading'] !== '' && $s['items']);
 $observer = $session->observerid ? core_user::get_user($session->observerid) : null;
 $data = [
     'sessionid' => (int) $session->id,
@@ -227,6 +231,8 @@ $data = [
     'finished' => !$open,
     'finishedon' => $session->timefinished ? userdate($session->timefinished) : '',
     'sections' => $sections,
+    'hasheadings' => $hasheadings,
+    'learnerrowspan' => $hasheadings ? 2 : 1,
     'backurl' => $cmurl->out(false),
     'sessionurl' => $sessionurl->out(false),
     'sesskey' => sesskey(),

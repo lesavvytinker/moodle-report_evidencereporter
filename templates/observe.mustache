@@ -37,6 +37,8 @@
         "sessionurl": "https://example.com/report/evidencereporter/observe.php?session=4",
         "checklisturl": "https://example.com/mod/checklist/report.php?id=5",
         "sesskey": "abc",
+        "hasheadings": true,
+        "learnerrowspan": 2,
         "candiscard": false,
         "grid": true,
         "hasrows": true,
@@ -72,11 +74,14 @@
     <div class="table-responsive er-obs-gridwrap">
         <table class="table table-bordered table-sm er-obs-grid{{#finished}} er-obs-readonly{{/finished}}">
             <thead>
+                {{#hasheadings}}
                 <tr>
-                    <th scope="col" rowspan="2" class="er-obs-learnercol">{{#str}} obslearners, report_evidencereporter {{/str}}</th>
+                    <th scope="col" rowspan="{{learnerrowspan}}" class="er-obs-learnercol">{{#str}} obslearners, report_evidencereporter {{/str}}</th>
                     {{#sections}}{{#hasitems}}<th scope="colgroup" colspan="{{colspan}}" class="er-obs-heading">{{heading}}</th>{{/hasitems}}{{/sections}}
                 </tr>
+                {{/hasheadings}}
                 <tr>
+                    {{^hasheadings}}<th scope="col" class="er-obs-learnercol">{{#str}} obslearners, report_evidencereporter {{/str}}</th>{{/hasheadings}}
                     {{#sections}}{{#items}}
                     <th scope="col" class="er-obs-itemcol">
                         <button type="button" class="btn btn-link p-0 er-obs-itembtn" data-action="item" data-itemid="{{id}}" title="{{text}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>

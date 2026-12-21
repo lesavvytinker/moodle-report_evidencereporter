@@ -520,14 +520,16 @@
 
 .er-observe .er-obs-heading {
     text-align: center;
+    font-weight: 700;
     background-color: #f1f3f5;
 }
 
 .er-observe .er-obs-itemcol {
-    min-width: 4.5rem;
-    max-width: 9rem;
+    min-width: 7rem;
+    max-width: 11rem;
     font-weight: normal;
     font-size: .8rem;
+    vertical-align: top;
 }
 
 .er-observe .er-obs-itembtn {
@@ -542,8 +544,9 @@
 
 .er-observe .er-obs-itemtext {
     display: block;
-    max-height: 3.6em;
-    overflow: hidden;
+    white-space: normal;
+    line-height: 1.25;
+    color: #212529;
 }
 
 .er-observe .er-obs-td {

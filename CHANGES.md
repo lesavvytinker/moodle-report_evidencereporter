@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.72.1 (2026-12-22)
+- Observe learners: item headings in the group grid show the item's full wording instead of being cut off after two
+  lines, and an item that starts with its own number ("1. Recognises...") isn't numbered twice. The headings row only
+  shows when the checklist has headings.
+
 ## 0.72.0 (2026-12-22)
 - **Observe learners on a checklist**, without changing the Checklist plugin (checklist's More menu, the marking page,
   or the Marking nudge block). Start a session for a group (or all learners) or one learner, with the date, setting
