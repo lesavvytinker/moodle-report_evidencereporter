@@ -108,10 +108,7 @@ class mobile {
             $otherdata['s' . $cmid] = '';
         }
         return [
-            'templates' => [['id' => 'main', 'html' => $OUTPUT->render_from_template(
-                'report_evidencereporter/mobile_course',
-                ['checklists' => $checklists, 'haschecklists' => (bool) $checklists]
-            )]],
+            'templates' => [['id' => 'main', 'html' => self::course_html($checklists)]],
             'javascript' => '',
             'otherdata' => $otherdata,
         ];
@@ -195,10 +192,7 @@ class mobile {
                 'current' => $i['id'] === $itemid], array_values($items));
         }
         return [
-            'templates' => [['id' => 'main', 'html' => $OUTPUT->render_from_template(
-                'report_evidencereporter/mobile_session',
-                $data
-            )]],
+            'templates' => [['id' => 'main', 'html' => self::session_html($data)]],
             'javascript' => '',
             'otherdata' => $otherdata,
         ];
