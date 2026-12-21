@@ -154,12 +154,6 @@ $string['bulkqueued'] = 'Your download is being built. You\'ll get a notificatio
 $string['bulkqueuedparts'] = '{$a->learners} learners: your request has been split into {$a->parts} downloads of up to {$a->max} learners each. You\'ll get a notification as each one is ready.';
 $string['bulkreadme'] = 'This download holds one evidence summary (PDF) or evidence pack (ZIP) per learner. index.csv lists every learner on the template or in the cohort, and whether they were included. Learners are skipped when they have no evidence in this framework that the person who requested the download is allowed to see.';
 $string['bulkready'] = 'Ready to download';
-$string['bulkreadybody'] = 'Your bulk evidence download "{$a->filename}" is ready ({$a->counts}).
-
-Download it here: {$a->url}
-
-It will be deleted after {$a->days} days.';
-$string['bulkreadysubject'] = 'Your bulk evidence download is ready';
 $string['bulkskipped'] = 'Skipped: no evidence you can access in this framework or unit';
 $string['bulksource'] = 'Learners from';
 $string['bulkstatus'] = 'Status';
@@ -377,6 +371,136 @@ $string['detailheading'] = 'Evidence by competency';
 $string['downloadassessorguide'] = 'Download the assessor guide (PDF)';
 $string['downloadpack'] = 'Download evidence pack (ZIP)';
 $string['downloadpackterm'] = 'Download {$a} (ZIP)';
+$string['email_actionassigned'] = 'Action for you';
+$string['email_actionassigned_message'] = 'You\'re responsible for this action from {from}. Close it in the continuous improvement register when it\'s done.';
+$string['email_actionassigned_subject'] = 'Action for you: {from}';
+$string['email_allconfirmed'] = 'Ready to finalise';
+$string['email_allconfirmed_message'] = 'Every validator has confirmed the record of {name}. It can now be finalised.';
+$string['email_allconfirmed_subject'] = 'Ready to finalise: {name}';
+$string['email_bulkready'] = 'Bulk download ready';
+$string['email_bulkready_message'] = 'Your bulk evidence download "{filename}" is ready. It will be deleted after {days} days.';
+$string['email_bulkready_subject'] = 'Your bulk evidence download is ready';
+$string['email_dailysummary'] = 'Daily summary';
+$string['email_dailysummary_message'] = 'Here\'s what\'s waiting for you.';
+$string['email_dailysummary_subject'] = 'Your daily summary: {count} items';
+$string['email_reviewapproved'] = 'Pre-use review approved';
+$string['email_reviewapproved_message'] = '{by} finalised the pre-use review of {name} (version {version}) in {course}. Every check was met, so the tool can be used with learners.';
+$string['email_reviewapproved_subject'] = 'Pre-use review finalised: {name}';
+$string['email_reviewchanges'] = 'Pre-use review: changes needed';
+$string['email_reviewchanges_message'] = '{by} finalised the pre-use review of {name} (version {version}) in {course}. Some checks weren\'t met.
+
+Make the changes, give the tool a new version and ask for a new review. The review\'s notes and actions are at the link below.';
+$string['email_reviewchanges_subject'] = 'Changes needed: {name}';
+$string['email_reviewrequested'] = 'Pre-use review asked for';
+$string['email_reviewrequested_message'] = '{by} says {name} (version {version}) in {course} is ready for its pre-use review.
+
+Start the review from the link below and add the validator.
+
+An internal validator (with a Moodle login) is emailed a link to My validations, where they answer each check, suggest findings and confirm.
+
+For an external validator, send them the review sheet, the blank assessor guide and the mapping matrix. They fill in the Review and Sign-off tabs of the review sheet and send it back as it is. On the review, choose Import review sheet, check the preview and import it. If they signed it and they\'re on the review under the same name, their confirmation is recorded for you. Then give each action an owner and a due date, and finalise.';
+$string['email_reviewrequested_subject'] = 'Pre-use review asked for: {name}';
+$string['email_toolchanged'] = 'Tool changed after its review';
+$string['email_toolchanged_message'] = '{name} in {course} has changed since its pre-use review on {reviewed}, without a new version.
+
+If the change was intended, give the tool a new version and ask for a new pre-use review. If not, put it back.';
+$string['email_toolchanged_subject'] = 'Changed after its pre-use review: {name}';
+$string['email_toolgap'] = 'Tool details needed';
+$string['email_toolgap_message'] = '{sender} is about to mark {activity} in {course}, but some of its assessment tool details are missing. Please fill them in on the activity\'s settings page, under Assessment tool details.';
+$string['email_toolgap_subject'] = 'Assessment tool details needed: {activity}';
+$string['email_unreviewed'] = 'New assessment with no review';
+$string['email_unreviewed_message'] = '{name} was added to {course} after the course started and has no pre-use review. Review it before learners are assessed with it.';
+$string['email_unreviewed_subject'] = 'New assessment with no pre-use review: {name}';
+$string['email_validationconfirm'] = 'Validator asked to confirm';
+$string['email_validationconfirm_message'] = 'You have been named as a validator on "{name}". Read the record and confirm it at the link below. On a pre-use review that isn\'t finalised yet, you answer the checks there too.';
+$string['email_validationconfirm_subject'] = 'Please confirm the validation "{name}"';
+$string['emailback'] = 'Back to all emails';
+$string['emailcolour'] = 'Colour';
+$string['emailcolour_help'] = 'The colour of the top bar in the HTML version, as #rrggbb, e.g. #2f4a5f.';
+$string['emailcolourbad'] = 'Use a colour like #2f4a5f.';
+$string['emailcustomised'] = 'Changed';
+$string['emailfooter'] = 'Footer';
+$string['emailfooter_help'] = 'Shown in small print at the end of every email, e.g. your RTO number and address.';
+$string['emailheader'] = 'Header';
+$string['emailheader_help'] = 'Shown above the message in every email, e.g. a line about your organisation. Leave blank for none.';
+$string['emailhtml'] = 'HTML version';
+$string['emailhtml_label'] = 'Send a formatted version with your colour and clickable links (a plain-text version always goes too)';
+$string['emaill_action'] = 'Action';
+$string['emaill_approved'] = 'Approved: every check met';
+$string['emaill_changed'] = 'What changed';
+$string['emaill_download'] = 'Download it';
+$string['emaill_due'] = 'Due';
+$string['emaill_editsettings'] = 'Open the activity\'s settings';
+$string['emaill_file'] = 'File';
+$string['emaill_from'] = 'From';
+$string['emaill_guide'] = 'Blank assessor guide (PDF)';
+$string['emaill_mapping'] = 'Mapping matrix';
+$string['emaill_missing'] = 'Missing';
+$string['emaill_notmet'] = 'Checks not met';
+$string['emaill_openmarking'] = 'Open the marking page';
+$string['emaill_openrecord'] = 'Open the record';
+$string['emaill_openregister'] = 'Open the improvement register';
+$string['emaill_openreview'] = 'Open the review';
+$string['emaill_opentool'] = 'Open the tool';
+$string['emaill_outcome'] = 'Outcome';
+$string['emaill_record'] = 'Record';
+$string['emaill_reviewedon'] = 'Reviewed on';
+$string['emaill_sheet'] = 'Review sheet (Excel)';
+$string['emaill_startreview'] = 'Start the pre-use review';
+$string['emaill_tool'] = 'Tool';
+$string['emaill_version'] = 'version {$a}';
+$string['emaillink'] = 'link';
+$string['emaillocked'] = 'Added by Evidence Reporter (locked)';
+$string['emaillockedhelp'] = 'After your message, this email always has these details and links. They can\'t be changed.';
+$string['emailmessage'] = 'Message';
+$string['emailname'] = 'Email';
+$string['emailnolinks'] = 'Leave links out: each email\'s links are added by Evidence Reporter. An email address on its own is fine.';
+$string['emailph_activity'] = 'The activity\'s name';
+$string['emailph_by'] = 'Who did it';
+$string['emailph_checks'] = 'The checks not met';
+$string['emailph_count'] = 'How many items are waiting';
+$string['emailph_course'] = 'The course\'s full name';
+$string['emailph_days'] = 'Days the download is kept';
+$string['emailph_due'] = 'When the action is due';
+$string['emailph_filename'] = 'The download\'s file name';
+$string['emailph_from'] = 'Where the action came from';
+$string['emailph_name'] = 'The tool\'s or the record\'s name';
+$string['emailph_org'] = 'Your organisation\'s name (from Branding), or the site\'s';
+$string['emailph_recipient'] = 'The recipient\'s first name';
+$string['emailph_reviewed'] = 'When the tool\'s pre-use review was finalised';
+$string['emailph_sender'] = 'The assessor who reported it';
+$string['emailph_site'] = 'The site\'s name';
+$string['emailph_version'] = 'The tool\'s version';
+$string['emailplaceholders'] = 'Placeholders';
+$string['emailplaceholdershelp'] = 'Type these in curly brackets and they\'re filled in when the email is sent. Hover over one to see what it is.';
+$string['emailpreview'] = 'Preview';
+$string['emailpreviewhelp'] = 'With made-up details, as it was last saved.';
+$string['emailreset'] = 'Back to the default wording';
+$string['emailresetdone'] = 'This email uses the default wording again.';
+$string['emails'] = 'Evidence Reporter emails';
+$string['emailsave'] = 'Save email';
+$string['emailsaved'] = 'Saved.';
+$string['emailsavesite'] = 'Save';
+$string['emailsentto'] = 'Sent to';
+$string['emailsignoff'] = 'Sign-off';
+$string['emailsignoff_help'] = 'Shown after the details and links in every email, unless the email has its own, e.g. "Kind regards, Compliance team". A contact email address is fine; web links aren\'t.';
+$string['emailsignoffown'] = 'Sign-off for this email';
+$string['emailsignoffown_help'] = 'Leave blank to use the sign-off every email shares.';
+$string['emailsintro'] = 'Change the wording of the emails Evidence Reporter sends: the subject, the message, and a sign-off. Each email\'s details and links are added by Evidence Reporter after your message and can\'t be changed or removed, so the right people always get the right links. Your text is sent as plain text: no links of your own, and no formatting.';
+$string['emailsite'] = 'Every email';
+$string['emailsiteintro'] = 'A header above the message, a sign-off and a footer for every email, and the colour of the HTML version\'s top bar (which shows your organisation\'s name).';
+$string['emailsubject'] = 'Subject';
+$string['emailto_actionassigned'] = 'Whoever is made responsible for an action.';
+$string['emailto_allconfirmed'] = 'Whoever is recording the validation or review, when every validator has confirmed it.';
+$string['emailto_bulkready'] = 'Whoever asked for a bulk download.';
+$string['emailto_dailysummary'] = 'Assessors, compliance managers and action owners, when something is waiting for them.';
+$string['emailto_reviewapproved'] = 'Whoever asked for the review, and the course\'s editing teachers.';
+$string['emailto_reviewchanges'] = 'Whoever asked for the review, and the course\'s editing teachers.';
+$string['emailto_reviewrequested'] = 'Compliance managers, when a course builder says a tool is ready for its pre-use review.';
+$string['emailto_toolchanged'] = 'Compliance managers, the review\'s validators and the course\'s editing teachers.';
+$string['emailto_toolgap'] = 'The course\'s editing teachers, when an assessor reports missing tool details before marking.';
+$string['emailto_unreviewed'] = 'Compliance managers and the course\'s editing teachers.';
+$string['emailto_validationconfirm'] = 'A validator with a Moodle login, when they\'re added to a validation or pre-use review.';
 $string['entityattempt'] = 'Attempt';
 $string['entityevidence'] = 'Evidence';
 $string['entitylearner'] = 'Learner';
@@ -736,52 +860,8 @@ $string['nopermissiontoviewevidence'] = 'There is no competency evidence for thi
 $string['note'] = 'Assessor note';
 $string['notreleased'] = 'Not released to student';
 $string['notset'] = 'Not set';
-$string['ntf_actionassigned_body'] = 'You\'re responsible for this action from {$a->from}:
-
-{$a->action}
-
-Due: {$a->due}. Close it in the continuous improvement register when it\'s done.';
-$string['ntf_actionassigned_subject'] = 'Action for you: {$a->from}';
-$string['ntf_allconfirmed_body'] = 'Every validator has confirmed the record of {$a->name}. It can now be finalised.';
-$string['ntf_allconfirmed_subject'] = 'Ready to finalise: {$a->name}';
 $string['ntf_nodue'] = 'no due date';
-$string['ntf_noguide'] = '(not available for this type of activity)';
-$string['ntf_reviewapproved_body'] = '{$a->by} finalised the pre-use review of {$a->name} (version {$a->version}) in {$a->course}. Every check was met, so the tool can be used.
-
-The tool: {$a->url}';
-$string['ntf_reviewapproved_subject'] = 'Pre-use review finalised: {$a->name}';
-$string['ntf_reviewchanges_body'] = '{$a->by} finalised the pre-use review of {$a->name} (version {$a->version}) in {$a->course}. These checks weren\'t met: {$a->checks}.
-
-Make the changes, give the tool a new version and ask for a new review. The review\'s notes and actions are at the link below.
-
-The tool: {$a->url}';
-$string['ntf_reviewchanges_subject'] = 'Changes needed: {$a->name}';
-$string['ntf_reviewrequested_body'] = '{$a->by} says {$a->name} (version {$a->version}) in {$a->course} is ready for its pre-use review.
-
-The tool: {$a->url}
-Review sheet (CSV): {$a->sheet}
-Blank assessor guide (PDF): {$a->guide}
-Mapping matrix: {$a->mapping}
-
-Start the review from the link at the end and add the validator.
-
-An internal validator (with a Moodle login) is emailed a link to My validations, where they answer each check, suggest findings and confirm.
-
-For an external validator, send them the review sheet, the blank assessor guide and the mapping matrix. Ask them to fill in Answer (Yes, No or N/A), Notes, Finding and Action needed for each check, and to send the sheet back with their sign-off (an email or a signed copy). Then, on the review: choose Import review sheet, check the preview and import it; use Record confirmation beside their name and attach what they sent; give each action an owner and a due date; and finalise.';
-$string['ntf_reviewrequested_subject'] = 'Pre-use review asked for: {$a->name}';
 $string['ntf_savedby'] = 'Last saved by {$a->name}, {$a->date}.';
-$string['ntf_toolchanged_body'] = '{$a->name} in {$a->course} has changed since its pre-use review on {$a->reviewed}, without a new version.
-
-What changed: {$a->parts}. {$a->saved}
-
-If the change was intended, give the tool a new version and ask for a new pre-use review. If not, put it back.
-
-The tool: {$a->url}';
-$string['ntf_toolchanged_subject'] = 'Changed after its pre-use review: {$a->name}';
-$string['ntf_unreviewed_body'] = '{$a->name} was added to {$a->course} after the course started and has no pre-use review. Review it before learners are assessed with it.
-
-The tool: {$a->url}';
-$string['ntf_unreviewed_subject'] = 'New assessment with no pre-use review: {$a->name}';
 $string['onthispage'] = 'On this page';
 $string['optional'] = 'optional';
 $string['outcome'] = 'Outcome';
@@ -1082,6 +1162,29 @@ $string['ratype_support'] = 'Support person or interpreter';
 $string['ratype_technology'] = 'Assistive technology';
 $string['ratype_verbal'] = 'Spoken (verbal) responses';
 $string['rayesnodetails'] = 'Adjustment made (details not recorded)';
+$string['rbookanswererror'] = 'Choose Yes, No or N/A.';
+$string['rbookcourse'] = 'Course';
+$string['rbookfiles'] = 'The grey cells are locked so the tool\'s details can\'t be changed by accident.';
+$string['rbookhowto'] = 'How to fill this in';
+$string['rbookinstructions'] = 'Instructions';
+$string['rbookreview'] = 'Review';
+$string['rbooksign_confirm'] = 'I confirm I reviewed this tool and these are my answers';
+$string['rbooksign_credentials'] = 'Credentials (training and assessment, vocational competency)';
+$string['rbooksign_date'] = 'Date reviewed';
+$string['rbooksign_delivered'] = 'Do you deliver or assess this training?';
+$string['rbooksign_designed'] = 'Did you design or write this assessment tool?';
+$string['rbooksign_name'] = 'Your name';
+$string['rbooksign_organisation'] = 'Organisation';
+$string['rbooksignoff'] = 'Sign-off';
+$string['rbooksignoffintro'] = 'Fill in your details and confirm. This is your sign-off of the review.';
+$string['rbooksteps'] = '1. Read the blank assessor guide and the mapping matrix sent with this workbook.
+2. On the Review tab, read each check, what it asks and the tool\'s facts beside it (the grey columns).
+3. For each check choose Yes, No or N/A under Answer, and add Notes. Give a reason for every No.
+4. Add a Finding for anything that should change, with the Action needed. Leave Action needed blank for a strength. Use the Other finding rows for anything else.
+5. Fill in the Sign-off tab: your name (as the RTO knows you), organisation, credentials and date, the two declarations, and Yes to confirm.
+6. Save the workbook and send it back as it is. Please don\'t rename the tabs or columns.';
+$string['rbooktitle'] = 'Pre-use review: {$a}';
+$string['rbooktool'] = 'Assessment tool';
 $string['recallcourses'] = 'All courses';
 $string['recallmatch'] = 'Every result in the file matches Moodle.';
 $string['recby'] = 'Run by';
@@ -1189,15 +1292,21 @@ $string['rimport'] = 'Import review sheet';
 $string['rimportanswer'] = '"{$a}" isn\'t an answer. Use Yes, No or N/A.';
 $string['rimportblank'] = 'Left blank.';
 $string['rimportcolumns'] = 'The sheet needs the "{$a->checkid}" and "{$a->answer}" columns. Download the review sheet from this page and use that.';
+$string['rimportconfirmed'] = '{$a}\'s confirmation is recorded from their sign-off.';
 $string['rimportdone'] = 'Imported {$a->checks} answers and {$a->findings} findings. The sheet is kept under Supporting documents.';
 $string['rimportempty'] = 'The sheet has no rows to import.';
-$string['rimportfile'] = 'Filled-in review sheet';
+$string['rimportfile'] = 'Filled-in review sheet (Excel or CSV)';
 $string['rimportfilename'] = 'Review sheet imported {$a}';
 $string['rimportfindingthere'] = 'This finding is already on the review.';
 $string['rimportimport'] = 'Import {$a} rows';
-$string['rimportintro'] = 'Upload the review sheet the validator filled in. You\'ll see what each row would change before anything is saved. The sheet is kept with the review as a supporting document. If answers change, any validator who already confirmed needs to confirm again.';
+$string['rimportintro'] = 'Upload the review sheet the validator filled in (the Excel workbook as they sent it, or a CSV). You\'ll see what each row would change before anything is saved. The sheet is kept with the review as a supporting document. If answers change, any validator who already confirmed needs to confirm again.';
 $string['rimportnofinding'] = 'There\'s an action but no finding.';
 $string['rimportnonotes'] = 'A No needs notes saying what\'s missing; add them before finalising.';
+$string['rimportnoreview'] = 'This workbook has no Review tab with a Check ID column. Use the review sheet downloaded for this tool.';
+$string['rimportsignfound'] = 'Signed by {$a->name} on {$a->date}. Their confirmation will be recorded when you import.';
+$string['rimportsignnotconfirmed'] = '{$a} filled in the sign-off but didn\'t answer Yes to confirm, so their confirmation isn\'t recorded. Record it yourself once they confirm.';
+$string['rimportsignnote'] = 'Signed the review sheet ({$a->date}): {$a->file}';
+$string['rimportsignnotfound'] = 'Signed by {$a}, but no external validator on this review has that name. Add them under Validators first (and preview again), or record their confirmation yourself.';
 $string['rimportsummary'] = 'Findings with an action come in as improvements without an owner: give each one an owner and a due date (Edit, under Findings and actions) before finalising.';
 $string['rimporttwice'] = 'This check is on the sheet twice; only the first row is used.';
 $string['rimportunknowncheck'] = '"{$a}" isn\'t a check this review has.';
@@ -1210,8 +1319,9 @@ $string['rsheetaction'] = 'Action needed (leave blank for a strength)';
 $string['rsheetanswer'] = 'Answer (Yes, No or N/A)';
 $string['rsheetcheck'] = 'Check';
 $string['rsheetcheckid'] = 'Check ID';
-$string['rsheetdownload'] = 'Review sheet (CSV)';
-$string['rsheetexternal'] = 'For an external validator, send them these three files. They fill in Answer, Notes, Finding and Action needed on the review sheet and send it back with their sign-off (an email or a signed copy). Import the sheet below, then use Record confirmation beside their name and attach what they sent.';
+$string['rsheetcsv'] = 'or as CSV';
+$string['rsheetdownload'] = 'Review sheet (Excel)';
+$string['rsheetexternal'] = 'For an external validator, send them these three files. They fill in the Review and Sign-off tabs of the review sheet and send it back as it is. Import it below: if they signed it and they\'re under Validators with the same name, their confirmation is recorded for you.';
 $string['rsheetfacts'] = 'What to look at';
 $string['rsheetfinding'] = 'Finding';
 $string['rsheetgetanswers'] = 'Getting the validators\' answers';
@@ -1437,6 +1547,8 @@ $string['settings_documentfooter'] = 'Footer text';
 $string['settings_documentfooter_desc'] = 'Shown at the end of the summary, every PDF and the README, e.g. a confidentiality statement or contact details.';
 $string['settings_documentheader'] = 'Header text';
 $string['settings_documentheader_desc'] = 'Shown under the organisation name on the summary, every PDF and the README, e.g. a registration number.';
+$string['settings_emails'] = 'Emails';
+$string['settings_emails_desc'] = 'Change the wording of the emails Evidence Reporter sends, and add your header, sign-off and footer: {$a}';
 $string['settings_feedback'] = 'Learner feedback on assessments';
 $string['settings_feedback_desc'] = 'Learners\' feedback is collected with Moodle\'s Feedback activity, one after each assessment. Evidence Reporter collates it in the Assessment feedback report (course, unit or category). A learner\'s own record only says how many assessments they were offered feedback on, never whether or what they answered.';
 $string['settings_feedbackmin'] = 'Fewest responses shown';
@@ -1614,7 +1726,6 @@ $string['submissiontypes'] = 'Submission types';
 $string['sum_action_duesoon'] = 'Due {$a->due}: {$a->action}';
 $string['sum_action_overdue'] = 'Overdue since {$a->due}: {$a->action}';
 $string['sum_footer'] = 'You get this summary when something new is waiting, and once a week for anything still overdue. Change how it reaches you in your notification preferences.';
-$string['sum_intro'] = 'Here\'s what\'s waiting for you.';
 $string['sum_marking'] = '{$a->course}: {$a->red} waiting over {$a->reddays} days, {$a->amber} over {$a->amberdays} days';
 $string['sum_preuse'] = '{$a->course} (starts {$a->start}): {$a->count} without a current pre-use review: {$a->tools}';
 $string['sum_schedule_duesoon'] = '{$a->unit}: validation due {$a->due}';
@@ -1627,7 +1738,6 @@ $string['sum_section_signoff'] = 'Ready to sign off';
 $string['sum_section_sms'] = 'Results for the SMS';
 $string['sum_signoff'] = '{$a->course}: {$a->count} units ready to sign off';
 $string['sum_sms'] = '{$a->course}: {$a->count} unit results recorded since the last summary';
-$string['sum_subject'] = 'Your daily summary: {$a} items';
 $string['summaryheading'] = 'Summary';
 $string['summarytitle'] = 'Competency evidence summary';
 $string['taskbulkdownload'] = 'Build bulk evidence download';
@@ -1725,11 +1835,6 @@ $string['toolfactnone'] = 'None';
 $string['toolfactnotset'] = 'Not set';
 $string['toolfactunitline'] = '{$a->unit}: this tool covers {$a->bytool} of {$a->criteria} criteria; the course covers {$a->incourse}';
 $string['toolfactunlimited'] = 'Unlimited';
-$string['toolgapbody'] = '{$a->sender} is about to mark {$a->activity} in {$a->course}, but its assessment tool details are missing: {$a->fields}.
-
-Please fill them in on the activity\'s settings page, under Assessment tool details:
-{$a->url}';
-$string['toolgapsubject'] = 'Assessment tool details needed: {$a->activity}';
 $string['toolinstructions'] = 'Instructions for the assessor';
 $string['toolinstructions_help'] = 'How to set up, run and supervise this assessment. Shown in the assessor guide.';
 $string['toolpart_competencies'] = 'linked competencies';
@@ -1775,8 +1880,6 @@ $string['validationactionstatus'] = 'Status';
 $string['validationactionstatus_closed'] = 'Closed';
 $string['validationactionstatus_open'] = 'Open';
 $string['validationbacktolist'] = 'Back to validations';
-$string['validationconfirmbody'] = 'You have been named as a validator on "{$a->name}". Read the record and confirm it here: {$a->url}';
-$string['validationconfirmsubject'] = 'Please confirm the validation "{$a->name}"';
 $string['validationdelete'] = 'Delete this draft';
 $string['validationdeleteconfirm'] = 'Delete this draft validation, with its validators, judgements and findings? The sample it was made from stays.';
 $string['validationdeleted'] = 'Draft validation deleted.';

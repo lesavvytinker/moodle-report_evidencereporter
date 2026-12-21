@@ -43,7 +43,7 @@ class review_import_form extends \moodleform {
             'sheet',
             $str('rimportfile'),
             null,
-            ['accepted_types' => ['.csv', '.txt'], 'maxbytes' => 2 * 1024 * 1024]
+            ['accepted_types' => ['.xlsx', '.csv', '.txt'], 'maxbytes' => 5 * 1024 * 1024]
         );
         $mform->addRule('sheet', null, 'required', null, 'client');
         $this->add_action_buttons(false, $str('importfindingspreview'));

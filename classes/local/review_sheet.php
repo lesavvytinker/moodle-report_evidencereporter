@@ -139,12 +139,14 @@ class review_sheet {
      * mapping matrix.
      *
      * @param cm_info $cm
-     * @return \moodle_url[] sheet, guide (may be null), mapping
+     * @return \moodle_url[] sheet (the Excel workbook), csv, guide (may be null), mapping
      */
     public static function links(cm_info $cm): array {
         return [
             'sheet' => new \moodle_url('/report/evidencereporter/validation.php', ['action' => 'reviewsheet',
                 'cmid' => $cm->id]),
+            'csv' => new \moodle_url('/report/evidencereporter/validation.php', ['action' => 'reviewsheet',
+                'cmid' => $cm->id, 'format' => 'csv']),
             'guide' => assessor_guide::supports($cm->modname)
                 ? new \moodle_url('/report/evidencereporter/assessorguide.php', ['cmid' => $cm->id, 'download' => 1]) : null,
             'mapping' => new \moodle_url('/report/evidencereporter/mapping.php', ['courseid' => $cm->course]),

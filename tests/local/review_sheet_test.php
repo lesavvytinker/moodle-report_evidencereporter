@@ -27,6 +27,7 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \report_evidencereporter\local\review_sheet
  * @covers     \report_evidencereporter\local\review_import
+ * @covers     \report_evidencereporter\local\review_workbook
  * @covers     \report_evidencereporter\local\validation_documents
  * @covers     \report_evidencereporter\local\validation
  */
@@ -318,5 +319,77 @@ final class review_sheet_test extends \advanced_testcase {
         $this->setAdminUser();
         $this->assertSame([], validation::finalise($d->id));
         $this->assertFalse(validation::can_answer(validation::get($d->id), (int) $d->vera->id));
+    }
+
+    /**
+     * The Excel workbook: built with the checks and tabs, filled in and signed by the external validator, read back,
+     * imported, and their confirmation recorded from the sign-off.
+     */
+    public function test_workbook(): void {
+        $d = $this->setup_review();
+        validation::add_validator($d->id, (object) ['name' => 'Eve External', 'organisation' => 'Peer RTO',
+            'declared' => 1]);
+        $content = review_workbook::build($d->cm);
+        $this->assertTrue(review_workbook::is_workbook($content));
+        $this->assertStringEndsWith('.xlsx', review_workbook::filename($d->cm));
+
+        // The validator fills it in.
+        $path = make_request_directory() . '/filled.xlsx';
+        file_put_contents($path, $content);
+        $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+        $this->assertSame(['Instructions', 'Review', 'Sign-off'], $book->getSheetNames());
+        $review = $book->getSheetByName('Review');
+        $headings = $review->rangeToArray('A1:K1')[0];
+        $col = fn(string $key) => chr(ord('A') + array_search(review_sheet::headings()[$key], $headings, true));
+        $this->assertSame('validity', $review->getCell($col('checkid') . '2')->getValue());
+        $this->assertFalse($review->getColumnDimension($col('checkid'))->getVisible());
+        $this->assertTrue($review->getProtection()->getSheet());
+        $rows = 1 + count(tool_review::CHECKS);
+        for ($r = 2; $r <= $rows; $r++) {
+            $review->setCellValue($col('answer') . $r, 'Yes');
+        }
+        $review->setCellValue($col('answer') . '3', 'No');
+        $review->setCellValue($col('notes') . '3', "Only one task covers 1.1.\nAdd another.");
+        $review->setCellValue($col('finding') . ($rows + 1), 'Clear marking guide.');
+        $sign = $book->getSheetByName('Sign-off');
+        foreach ($sign->toArray() as $i => $row) {
+            $value = [get_string('rbooksign_name', 'report_evidencereporter') => 'Eve External',
+                get_string('rbooksign_organisation', 'report_evidencereporter') => 'Peer RTO',
+                get_string('rbooksign_date', 'report_evidencereporter') => '20/12/2026',
+                get_string('rbooksign_confirm', 'report_evidencereporter') => 'Yes'][$row[0]] ?? null;
+            if ($value !== null) {
+                $sign->setCellValue('B' . ($i + 1), $value);
+            }
+        }
+        \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($book, 'Xlsx')->save($path);
+        $filled = file_get_contents($path);
+
+        $read = review_workbook::read($filled);
+        $this->assertSame('Eve External', $read->signoff['name']);
+        $preview = review_import::preview($filled, validation::get($d->id));
+        $this->assertSame('', $preview->error);
+        $this->assertSame(count(tool_review::CHECKS) + 1, review_import::saving($preview));
+        $this->assertSame('Eve External', $preview->signer->name);
+
+        $draft = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string(['contextid' => \context_user::instance(get_admin()->id)->id,
+            'component' => 'user', 'filearea' => 'draft', 'itemid' => $draft, 'filepath' => '/',
+            'filename' => 'Eve review.xlsx'], $filled);
+        findings_import::set_pending($d->id, $draft);
+        $counts = review_import::import_pending(validation::get($d->id));
+        $this->assertSame('Eve External', $counts->confirmed);
+        $checks = validation::get_checks($d->id);
+        $this->assertSame('no', $checks['sufficiency']->response);
+        $this->assertSame("Only one task covers 1.1.\nAdd another.", $checks['sufficiency']->notes);
+        $eve = array_values(array_filter(validation::get_validators($d->id), fn($v) => $v->name === 'Eve External'))[0];
+        $this->assertSame(validation::CONFIRM_DONE, validation::confirmation_state($eve));
+        $this->assertStringContainsString('20/12/2026', $eve->confirmnote);
+
+        // Signed by someone not on the review: nothing recorded for them.
+        $sign->setCellValue('B3', 'Someone Else');
+        \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($book, 'Xlsx')->save($path);
+        $preview = review_import::preview(file_get_contents($path), validation::get($d->id));
+        $this->assertNull($preview->signer);
+        $this->assertStringContainsString('Someone Else', $preview->signmessage);
     }
 }

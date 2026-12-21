@@ -173,22 +173,14 @@ class before_marking {
             )),
             'url' => (new moodle_url('/course/modedit.php', ['update' => $cm->id, 'return' => 1]))->out(false),
         ];
+        $settingsurl = new moodle_url('/course/modedit.php', ['update' => $cm->id, 'return' => 1]);
         foreach ($editors as $editor) {
-            $message = new \core\message\message();
-            $message->component = 'report_evidencereporter';
-            $message->name = 'toolgap';
-            $message->userfrom = $USER;
-            $message->userto = $editor;
-            $message->subject = get_string('toolgapsubject', 'report_evidencereporter', $a);
-            $message->fullmessage = get_string('toolgapbody', 'report_evidencereporter', $a);
-            $message->fullmessageformat = FORMAT_PLAIN;
-            $message->fullmessagehtml = '';
-            $message->smallmessage = get_string('toolgapsubject', 'report_evidencereporter', $a);
-            $message->notification = 1;
-            $message->contexturl = $a->url;
-            $message->contexturlname = $a->activity;
-            $message->courseid = $course->id;
-            message_send($message);
+            notifications::send_email('toolgap', 'toolgap', (int) $editor->id, [
+                'sender' => $a->sender, 'activity' => $a->activity, 'course' => $a->course,
+            ], [
+                [get_string('emaill_missing', 'report_evidencereporter'), $a->fields],
+                [get_string('emaill_editsettings', 'report_evidencereporter'), $settingsurl],
+            ], $settingsurl, $a->activity, $USER, (int) $course->id);
         }
         $id = $DB->insert_record(self::TABLE, ['cmid' => (int) $cm->id, 'kind' => 'tool', 'userid' => (int) $USER->id,
             'recipients' => count($editors), 'timecreated' => time()]);

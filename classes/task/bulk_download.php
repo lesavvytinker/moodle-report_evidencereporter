@@ -60,21 +60,17 @@ class bulk_download extends \core\task\adhoc_task {
             $file->get_filename(),
             true
         );
-        $a = (object) ['filename' => $file->get_filename(), 'url' => $url->out(false), 'days' => bulk::KEEP_DAYS,
-            'counts' => $file->get_source()];
-        $message = new \core\message\message();
-        $message->component = 'report_evidencereporter';
-        $message->name = 'bulkready';
-        $message->userfrom = \core_user::get_noreply_user();
-        $message->userto = $USER;
-        $message->subject = get_string('bulkreadysubject', 'report_evidencereporter');
-        $message->fullmessage = get_string('bulkreadybody', 'report_evidencereporter', $a);
-        $message->fullmessageformat = FORMAT_PLAIN;
-        $message->fullmessagehtml = '';
-        $message->smallmessage = get_string('bulkreadysubject', 'report_evidencereporter');
-        $message->notification = 1;
-        $message->contexturl = (new \moodle_url('/report/evidencereporter/bulk.php'))->out(false);
-        $message->contexturlname = get_string('bulkdownloads', 'report_evidencereporter');
-        message_send($message);
+        \report_evidencereporter\local\notifications::send_email(
+            'bulkready',
+            'bulkready',
+            (int) $USER->id,
+            ['filename' => $file->get_filename(), 'days' => bulk::KEEP_DAYS],
+            [
+                [get_string('emaill_file', 'report_evidencereporter'), $file->get_filename() . ' (' . $file->get_source() . ')'],
+                [get_string('emaill_download', 'report_evidencereporter'), $url],
+            ],
+            new \moodle_url('/report/evidencereporter/bulk.php'),
+            get_string('bulkdownloads', 'report_evidencereporter')
+        );
     }
 }

@@ -67,7 +67,23 @@ $ADMIN->add('reports', new admin_externalpage(
     'report/evidencereporter:validate'
 ));
 
+$ADMIN->add('reportplugins', new admin_externalpage(
+    'report_evidencereporter_emails',
+    get_string('emails', 'report_evidencereporter'),
+    new moodle_url('/report/evidencereporter/emails.php'),
+    'moodle/site:config'
+));
+
 if ($hassiteconfig && $settings) {
+    // Emails: their wording is edited on its own page.
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/emailsheading',
+        get_string('settings_emails', 'report_evidencereporter'),
+        get_string('settings_emails_desc', 'report_evidencereporter', html_writer::link(
+            new moodle_url('/report/evidencereporter/emails.php'),
+            get_string('emails', 'report_evidencereporter')
+        ))
+    ));
     // Terminology.
     $settings->add(new admin_setting_heading(
         'report_evidencereporter/termsheading',

@@ -80,7 +80,18 @@ if ($action === 'reviewsheet') {
     if (!$sheetcm) {
         throw new moodle_exception('preusetoolgone', 'report_evidencereporter');
     }
-    send_file(review_sheet::csv($sheetcm, $sheetreview), review_sheet::filename($sheetcm), 0, 0, true, true, 'text/csv');
+    if (optional_param('format', '', PARAM_ALPHA) === 'csv') {
+        send_file(review_sheet::csv($sheetcm, $sheetreview), review_sheet::filename($sheetcm), 0, 0, true, true, 'text/csv');
+    }
+    send_file(
+        \report_evidencereporter\local\review_workbook::build($sheetcm, $sheetreview),
+        \report_evidencereporter\local\review_workbook::filename($sheetcm),
+        0,
+        0,
+        true,
+        true,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
 }
 
 // The list of validations, and a form to start one.
@@ -227,7 +238,9 @@ if (
     require_sesskey();
     if ($action === 'confirmsheet') {
         $counts = review_import::import_pending($validation);
-        redirect($url, $str('rimportdone', $counts), null, \core\output\notification::NOTIFY_SUCCESS);
+        $done = $str('rimportdone', $counts) . ($counts->confirmed !== '' ? ' ' . $str('rimportconfirmed', s($counts->confirmed))
+            : '');
+        redirect($url, $done, null, \core\output\notification::NOTIFY_SUCCESS);
     }
     if ($action === 'cancelsheet') {
         findings_import::clear_pending($id);
@@ -624,6 +637,21 @@ if ($preuse && !$final && $tool) {
             if ($preview->warning !== '') {
                 echo $OUTPUT->notification($preview->warning, \core\output\notification::NOTIFY_WARNING);
             }
+            if ($preview->signoff) {
+                $signrows = '';
+                foreach (\report_evidencereporter\local\review_workbook::SIGNOFF as $field) {
+                    if (isset($preview->signoff[$field])) {
+                        $signrows .= html_writer::tag('dt', $str('rbooksign_' . $field), ['class' => 'col-sm-5 fw-normal'])
+                            . html_writer::tag('dd', s($preview->signoff[$field]), ['class' => 'col-sm-7']);
+                    }
+                }
+                echo $OUTPUT->heading($str('rbooksignoff'), 5);
+                echo html_writer::tag('dl', $signrows, ['class' => 'row small']);
+                if ($preview->signmessage !== '') {
+                    echo $OUTPUT->notification($preview->signmessage, $preview->signer
+                        ? \core\output\notification::NOTIFY_INFO : \core\output\notification::NOTIFY_WARNING);
+                }
+            }
             $badge = fn($status) => html_writer::span($str('importfindingsstatus_' . $status), 'badge ' . [
                 'new' => 'bg-success', 'changed' => 'bg-warning text-dark', 'same' => 'bg-secondary',
                 'skip' => 'bg-light text-dark', 'error' => 'bg-danger'][$status]);
@@ -665,7 +693,11 @@ if ($preuse && !$final && $tool) {
             'post'
         );
     } else {
-        $linklist = [html_writer::link(new moodle_url($url, ['action' => 'reviewsheet']), $str('rsheetdownload'))];
+        $linklist = [html_writer::link(new moodle_url($url, ['action' => 'reviewsheet']), $str('rsheetdownload')) . ' '
+            . html_writer::span('(' . html_writer::link(
+                new moodle_url($url, ['action' => 'reviewsheet', 'format' => 'csv']),
+                $str('rsheetcsv')
+            ) . ')', 'small')];
         if ($links['guide']) {
             $linklist[] = html_writer::link($links['guide'], $str('rsheetguide'));
         }

@@ -46,42 +46,53 @@ class notifications {
     public const STARTING_DAYS = 30;
 
     /**
-     * Send a message from the no-reply user.
+     * Send one of Evidence Reporter's emails ({@see email_templates}): the wording the site uses, then the locked details
+     * and links.
      *
-     * @param string $provider handoff, toolchanged or dailysummary
+     * @param string $provider Message provider
+     * @param string $email One of {@see email_templates::EMAILS}
      * @param int $userid
-     * @param string $subject
-     * @param string $body Plain text
-     * @param moodle_url|null $url
+     * @param array $values Placeholder values (plain text)
+     * @param array $locked Details and links (see {@see email_templates::compose()})
+     * @param moodle_url|null $url The main link, for the notification
      * @param string $urlname
+     * @param stdClass|null $from Who it's from (default the no-reply user)
+     * @param int $courseid The course it's about, if any
      * @return bool Sent
      */
-    public static function send(
+    public static function send_email(
         string $provider,
+        string $email,
         int $userid,
-        string $subject,
-        string $body,
+        array $values,
+        array $locked,
         ?moodle_url $url = null,
-        string $urlname = ''
+        string $urlname = '',
+        ?stdClass $from = null,
+        int $courseid = 0
     ): bool {
         $user = \core_user::get_user($userid);
         if (!$user || $user->deleted || $user->suspended || \core_user::is_real_user($userid) === false) {
             return false;
         }
+        $built = email_templates::compose($email, $values, $locked, $user);
         $message = new \core\message\message();
         $message->component = 'report_evidencereporter';
         $message->name = $provider;
-        $message->userfrom = \core_user::get_noreply_user();
+        $message->userfrom = $from ?? \core_user::get_noreply_user();
         $message->userto = $user;
-        $message->subject = $subject;
-        $message->fullmessage = $body . ($url ? "\n\n" . $url->out(false) : '');
+        $message->subject = $built->subject;
+        $message->fullmessage = $built->text;
         $message->fullmessageformat = FORMAT_PLAIN;
-        $message->fullmessagehtml = '';
-        $message->smallmessage = $subject;
+        $message->fullmessagehtml = $built->html;
+        $message->smallmessage = $built->subject;
         $message->notification = 1;
+        if ($courseid) {
+            $message->courseid = $courseid;
+        }
         if ($url) {
             $message->contexturl = $url->out(false);
-            $message->contexturlname = $urlname !== '' ? $urlname : $subject;
+            $message->contexturlname = $urlname !== '' ? $urlname : $built->subject;
         }
         return (bool) message_send($message);
     }
@@ -196,14 +207,43 @@ class notifications {
      * The activity's name with its course, for messages.
      *
      * @param cm_info $cm
-     * @return array name, course, url
+     * @return array name, course
      */
     private static function tool_words(cm_info $cm): array {
         return [
             'name' => $cm->get_formatted_name(),
             'course' => format_string($cm->get_course()->fullname, true, ['context' => \context_course::instance($cm->course)]),
-            'url' => ($cm->url ?? new moodle_url('/course/view.php', ['id' => $cm->course]))->out(false),
         ];
+    }
+
+    /**
+     * The tool's locked detail line and link.
+     *
+     * @param cm_info $cm
+     * @param string $version
+     * @return array [tool line, open-the-tool link]
+     */
+    private static function tool_lines(cm_info $cm, string $version): array {
+        $words = self::tool_words($cm);
+        return [
+            [
+                self::str('emaill_tool'),
+                $words['name'] . ($version !== '-' ? ' (' . self::str('emaill_version', $version) . ')' : '') . ', '
+                    . $words['course'],
+            ],
+            [self::str('emaill_opentool'), $cm->url ?? new moodle_url('/course/view.php', ['id' => $cm->course])],
+        ];
+    }
+
+    /**
+     * A language string.
+     *
+     * @param string $key
+     * @param mixed $a
+     * @return string
+     */
+    private static function str(string $key, $a = null): string {
+        return get_string($key, 'report_evidencereporter', $a);
     }
 
     // Your turn.
@@ -220,22 +260,27 @@ class notifications {
         $DB->set_field(tool_details::TABLE, 'reviewrequested', time(), ['cmid' => $cm->id]);
         $DB->set_field(tool_details::TABLE, 'reviewrequestedby', (int) $USER->id, ['cmid' => $cm->id]);
         $links = review_sheet::links($cm);
-        $a = (object) (self::tool_words($cm) + ['version' => trim((string) $details->toolversion) ?: '-',
-            'by' => fullname($USER), 'sheet' => $links['sheet']->out(false),
-            'guide' => $links['guide'] ? $links['guide']->out(false)
-                : get_string('ntf_noguide', 'report_evidencereporter'),
-            'mapping' => $links['mapping']->out(false)]);
+        $version = trim((string) $details->toolversion) ?: '-';
+        $values = self::tool_words($cm) + ['version' => $version, 'by' => fullname($USER)];
         $url = new moodle_url('/report/evidencereporter/validation.php', ['courseid' => $cm->course]);
         $url->set_anchor('preuse');
+        $locked = self::tool_lines($cm, $version);
+        $locked[] = [self::str('emaill_sheet'), $links['sheet']];
+        if ($links['guide']) {
+            $locked[] = [self::str('emaill_guide'), $links['guide']];
+        }
+        $locked[] = [self::str('emaill_mapping'), $links['mapping']];
+        $locked[] = [self::str('emaill_startreview'), $url];
         $count = 0;
         foreach (self::compliance_managers() as $userid) {
-            $count += (int) self::send(
+            $count += (int) self::send_email(
                 'handoff',
+                'reviewrequested',
                 $userid,
-                get_string('ntf_reviewrequested_subject', 'report_evidencereporter', $a),
-                get_string('ntf_reviewrequested_body', 'report_evidencereporter', $a),
+                $values,
+                $locked,
                 $url,
-                get_string('preusenew', 'report_evidencereporter')
+                self::str('preusenew')
             );
         }
         return $count;
@@ -253,11 +298,14 @@ class notifications {
             $details = tool_details::get((int) $cm->id);
             $changes = array_filter(validation::get_checks((int) $validation->id), fn($c) => $c->response === 'no');
             $outcome = $changes ? 'changes' : 'approved';
-            $a = (object) (self::tool_words($cm) + ['version' => trim((string) $validation->toolversion) ?: '-',
-                'by' => fullname($USER), 'checks' => implode(', ', array_map(
-                    fn($c) => get_string('preusecheck_' . $c->checkname, 'report_evidencereporter'),
-                    $changes
-                ))]);
+            $version = trim((string) $validation->toolversion) ?: '-';
+            $checks = implode(', ', array_map(fn($c) => self::str('preusecheck_' . $c->checkname), $changes));
+            $values = self::tool_words($cm) + ['version' => $version, 'by' => fullname($USER), 'checks' => $checks];
+            $reviewurl = new moodle_url('/report/evidencereporter/validation.php', ['id' => $validation->id]);
+            [$toolline, $toollink] = self::tool_lines($cm, $version);
+            $locked = [$toolline, $changes ? [self::str('emaill_notmet'), $checks]
+                : [self::str('emaill_outcome'), self::str('emaill_approved')], [self::str('emaill_openreview'), $reviewurl],
+                $toollink];
             $recipients = array_merge(
                 $details->reviewrequestedby ? [(int) $details->reviewrequestedby] : [],
                 self::course_builders((int) $cm->course)
@@ -266,12 +314,13 @@ class notifications {
                 if ($userid === (int) $USER->id) {
                     continue;
                 }
-                self::send(
+                self::send_email(
                     'handoff',
+                    'review' . $outcome,
                     $userid,
-                    get_string('ntf_review' . $outcome . '_subject', 'report_evidencereporter', $a),
-                    get_string('ntf_review' . $outcome . '_body', 'report_evidencereporter', $a),
-                    new moodle_url('/report/evidencereporter/validation.php', ['id' => $validation->id]),
+                    $values,
+                    $locked,
+                    $reviewurl,
                     format_string($validation->name)
                 );
             }
@@ -314,14 +363,16 @@ class notifications {
         ) {
             return false;
         }
-        $a = (object) ['name' => format_string($validation->name)];
-        $sent = self::send(
+        $name = format_string($validation->name);
+        $url = new moodle_url('/report/evidencereporter/validation.php', ['id' => $validationid]);
+        $sent = self::send_email(
             'handoff',
+            'allconfirmed',
             $recorder,
-            get_string('ntf_allconfirmed_subject', 'report_evidencereporter', $a),
-            get_string('ntf_allconfirmed_body', 'report_evidencereporter', $a),
-            new moodle_url('/report/evidencereporter/validation.php', ['id' => $validationid]),
-            $a->name
+            ['name' => $name],
+            [[self::str('emaill_record'), $name], [self::str('emaill_openrecord'), $url]],
+            $url,
+            $name
         );
         if ($sent) {
             self::log('allconfirmed', 'val:' . $validationid, $recorder, $reviewed);
@@ -344,16 +395,14 @@ class notifications {
         if (!$ownerid || $ownerid === (int) $USER->id || self::sent('actionassigned', $key, $ownerid, 'assigned')) {
             return false;
         }
-        $a = (object) ['action' => shorten_text(trim($action), 200), 'from' => $from,
-            'due' => $duedate ? dates::date($duedate) : get_string('ntf_nodue', 'report_evidencereporter')];
-        $sent = self::send(
-            'handoff',
-            $ownerid,
-            get_string('ntf_actionassigned_subject', 'report_evidencereporter', $a),
-            get_string('ntf_actionassigned_body', 'report_evidencereporter', $a),
-            new moodle_url('/report/evidencereporter/improvements.php'),
-            get_string('ciregister', 'report_evidencereporter')
-        );
+        $due = $duedate ? dates::date($duedate) : self::str('ntf_nodue');
+        $url = new moodle_url('/report/evidencereporter/improvements.php');
+        $sent = self::send_email('handoff', 'actionassigned', $ownerid, ['from' => $from, 'due' => $due], [
+            [self::str('emaill_action'), shorten_text(trim($action), 400)],
+            [self::str('emaill_from'), $from],
+            [self::str('emaill_due'), $due],
+            [self::str('emaill_openregister'), $url],
+        ], $url, self::str('ciregister'));
         if ($sent) {
             self::log('actionassigned', $key, $ownerid, 'assigned');
         }
@@ -399,13 +448,13 @@ class notifications {
             $state = substr(hash('sha256', json_encode(tool_fingerprint::parts($cm))), 0, 40);
             $saved = in_array('gradingform', $parts, true) ? tool_fingerprint::gradingform_saved($cm) : null;
             $who = $saved && $saved->userid && ($u = \core_user::get_user($saved->userid)) ? fullname($u) : '';
-            $a = (object) (self::tool_words($cm) + ['parts' => tool_fingerprint::describe($parts),
-                'reviewed' => dates::date((int) $review->timefinalised),
-                'saved' => $who !== '' ? get_string(
-                    'ntf_savedby',
-                    'report_evidencereporter',
-                    ['name' => $who, 'date' => dates::datetime($saved->time, 'strftimedatetimeshort')]
-                ) : '']);
+            $values = self::tool_words($cm) + ['reviewed' => dates::date((int) $review->timefinalised)];
+            $reviewurl = new moodle_url('/report/evidencereporter/validation.php', ['id' => $review->id]);
+            [$toolline, $toollink] = self::tool_lines($cm, trim((string) $review->toolversion) ?: '-');
+            $locked = [$toolline, [self::str('emaill_changed'), tool_fingerprint::describe($parts) . ($who !== ''
+                ? '. ' . self::str('ntf_savedby', ['name' => $who,
+                    'date' => dates::datetime($saved->time, 'strftimedatetimeshort')]) : '')],
+                [self::str('emaill_reviewedon'), $values['reviewed']], [self::str('emaill_openreview'), $reviewurl], $toollink];
             $recipients = self::active(array_merge(
                 $managers,
                 self::reviewers((int) $review->id),
@@ -416,12 +465,13 @@ class notifications {
                     continue;
                 }
                 if (
-                    self::send(
+                    self::send_email(
+                        'toolchanged',
                         'toolchanged',
                         $userid,
-                        get_string('ntf_toolchanged_subject', 'report_evidencereporter', $a),
-                        get_string('ntf_toolchanged_body', 'report_evidencereporter', $a),
-                        new moodle_url('/report/evidencereporter/validation.php', ['id' => $review->id]),
+                        $values,
+                        $locked,
+                        $reviewurl,
                         format_string($review->name)
                     )
                 ) {
@@ -455,21 +505,25 @@ class notifications {
                 } catch (\moodle_exception $e) {
                     continue;
                 }
-                $a = (object) self::tool_words($cm);
+                $values = self::tool_words($cm);
                 $url = new moodle_url('/report/evidencereporter/validation.php', ['courseid' => $cm->course]);
                 $url->set_anchor('preuse');
+                $details = tool_details::get((int) $cm->id);
+                $locked = self::tool_lines($cm, trim((string) $details->toolversion) ?: '-');
+                $locked[] = [self::str('emaill_startreview'), $url];
                 foreach (self::active(array_merge($managers, self::course_builders((int) $cm->course))) as $userid) {
                     if (self::sent('unreviewed', 'cm:' . $cm->id, $userid, 'new')) {
                         continue;
                     }
                     if (
-                        self::send(
+                        self::send_email(
                             'toolchanged',
+                            'unreviewed',
                             $userid,
-                            get_string('ntf_unreviewed_subject', 'report_evidencereporter', $a),
-                            get_string('ntf_unreviewed_body', 'report_evidencereporter', $a),
+                            $values,
+                            $locked,
                             $url,
-                            get_string('preusenew', 'report_evidencereporter')
+                            self::str('preusenew')
                         )
                     ) {
                         self::log('unreviewed', 'cm:' . $cm->id, $userid, 'new', $now);

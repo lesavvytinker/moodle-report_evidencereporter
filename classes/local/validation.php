@@ -1073,21 +1073,11 @@ class validation {
         global $USER;
         $validation = self::get($validationid);
         $url = new \moodle_url('/report/evidencereporter/myvalidations.php', ['id' => $validationid]);
-        $a = ['name' => format_string($validation->name), 'url' => $url->out(false)];
-        $message = new \core\message\message();
-        $message->component = 'report_evidencereporter';
-        $message->name = 'validationconfirm';
-        $message->userfrom = \core_user::get_noreply_user();
-        $message->userto = $userid;
-        $message->subject = get_string('validationconfirmsubject', 'report_evidencereporter', $a);
-        $message->fullmessage = get_string('validationconfirmbody', 'report_evidencereporter', $a);
-        $message->fullmessageformat = FORMAT_PLAIN;
-        $message->fullmessagehtml = '';
-        $message->smallmessage = get_string('validationconfirmsubject', 'report_evidencereporter', $a);
-        $message->notification = 1;
-        $message->contexturl = $url->out(false);
-        $message->contexturlname = get_string('myvalidations', 'report_evidencereporter');
-        message_send($message);
+        $name = format_string($validation->name);
+        notifications::send_email('validationconfirm', 'validationconfirm', $userid, ['name' => $name], [
+            [get_string('emaill_record', 'report_evidencereporter'), $name],
+            [get_string('emaill_openrecord', 'report_evidencereporter'), $url],
+        ], $url, get_string('myvalidations', 'report_evidencereporter'));
     }
 
 

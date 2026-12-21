@@ -32,16 +32,28 @@ class review_import {
     /**
      * Read a filled-in review sheet and work out what each row would do.
      *
-     * @param string $content The file's content (CSV, comma, semicolon or tab separated)
+     * @param string $content The file's content: the Excel workbook, or a CSV (comma, semicolon or tab separated)
      * @param stdClass $validation A draft pre-use review
      * @return stdClass {checks: stdClass[] (number, check, current, currentnotes, response, notes, status, message),
-     *     findings: stdClass[] (number, check, type, finding, action, status, message), error: string, warning: string}
+     *     findings: stdClass[] (number, check, type, finding, action, status, message), error: string, warning: string,
+     *     signoff: string[] (from a workbook), signer: stdClass|null (the external validator who signed), signmessage}
      */
     public static function preview(string $content, stdClass $validation): stdClass {
         global $DB;
         $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
-        $result = (object) ['checks' => [], 'findings' => [], 'error' => '', 'warning' => ''];
-        $lines = findings_import::read_csv($content);
+        $result = (object) ['checks' => [], 'findings' => [], 'error' => '', 'warning' => '', 'signoff' => [],
+            'signer' => null, 'signmessage' => ''];
+        if (review_workbook::is_workbook($content)) {
+            $book = review_workbook::read($content);
+            $lines = $book->lines;
+            $result->signoff = $book->signoff;
+            if (!$lines) {
+                $result->error = $str('rimportnoreview');
+                return $result;
+            }
+        } else {
+            $lines = findings_import::read_csv($content);
+        }
         if (count($lines) < 2) {
             $result->error = $str('rimportempty');
             return $result;
@@ -150,7 +162,38 @@ class review_import {
         if (!$result->checks && !$result->findings) {
             $result->error = $str('rimportempty');
         }
+        self::match_signer($result, $validation);
         return $result;
+    }
+
+    /**
+     * Who signed the workbook: the external validator on the review with that name, when they confirmed the statement.
+     * Their confirmation is then recorded for them when the sheet is imported.
+     *
+     * @param stdClass $result The preview, with signoff
+     * @param stdClass $validation
+     */
+    private static function match_signer(stdClass $result, stdClass $validation): void {
+        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $name = trim((string) ($result->signoff['name'] ?? ''));
+        if ($name === '') {
+            return;
+        }
+        if (self::response((string) ($result->signoff['confirm'] ?? '')) !== 'yes') {
+            $result->signmessage = $str('rimportsignnotconfirmed', s($name));
+            return;
+        }
+        $matches = array_filter(
+            validation::get_validators((int) $validation->id),
+            fn($v) => !(int) $v->userid && \core_text::strtolower(trim($v->name)) === \core_text::strtolower($name)
+        );
+        if (count($matches) !== 1) {
+            $result->signmessage = $str('rimportsignnotfound', s($name));
+            return;
+        }
+        $result->signer = reset($matches);
+        $result->signmessage = $str('rimportsignfound', (object) ['name' => s($result->signer->name),
+            'date' => s((string) ($result->signoff['date'] ?? '-'))]);
     }
 
     /**
@@ -224,19 +267,21 @@ class review_import {
      * Import the waiting upload: save its answers and findings, and keep the sheet as a supporting document.
      *
      * @param stdClass $validation
-     * @return stdClass {checks: int, findings: int}
+     * @return stdClass {checks: int, findings: int, confirmed: string (the validator whose confirmation was recorded)}
      */
     public static function import_pending(stdClass $validation): stdClass {
         validation::require_draft((int) $validation->id);
         $file = findings_import::pending_file((int) $validation->id);
         if (!$file) {
-            return (object) ['checks' => 0, 'findings' => 0];
+            return (object) ['checks' => 0, 'findings' => 0, 'confirmed' => ''];
         }
         $preview = self::preview($file->get_content(), $validation);
         if ($preview->error !== '') {
             throw new \moodle_exception('importfindingsfailed', 'report_evidencereporter', '', $preview->error);
         }
         $counts = self::apply($validation, $preview);
+        $counts->confirmed = '';
+        $filename = $file->get_filename();
         validation_documents::add_stored(
             (int) $validation->id,
             $file,
@@ -244,6 +289,15 @@ class review_import {
                 . ' ' . $file->get_filename()
         );
         $file->delete();
+        // The validator signed the sheet: record their confirmation of the record as it now is.
+        if ($preview->signer) {
+            validation::confirm((int) $preview->signer->id, get_string(
+                'rimportsignnote',
+                'report_evidencereporter',
+                (object) ['date' => (string) ($preview->signoff['date'] ?? '-'), 'file' => $filename]
+            ));
+            $counts->confirmed = $preview->signer->name;
+        }
         return $counts;
     }
 }

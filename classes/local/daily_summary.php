@@ -285,21 +285,21 @@ class daily_summary {
         $sections = ['marking', 'signoff', 'sms', 'preuse', 'schedule', 'actions'];
         $sent = 0;
         foreach ($this->lines as $userid => $bysection) {
-            $body = get_string('sum_intro', 'report_evidencereporter') . "\n";
+            // The items are locked: each with its link. The wording around them is the site's.
+            $locked = [];
             $count = 0;
             foreach ($sections as $section) {
                 if (empty($bysection[$section])) {
                     continue;
                 }
-                $body .= "\n" . get_string('sum_section_' . $section, 'report_evidencereporter') . "\n";
+                $locked[] = [get_string('sum_section_' . $section, 'report_evidencereporter')];
                 foreach ($bysection[$section] as $line) {
-                    $body .= '- ' . $line->text . ($line->url ? "\n  " . $line->url->out(false) : '') . "\n";
+                    $locked[] = $line->url ? ['- ' . $line->text, $line->url] : ['- ' . $line->text];
                     $count++;
                 }
             }
-            $body .= "\n" . get_string('sum_footer', 'report_evidencereporter');
-            $subject = get_string('sum_subject', 'report_evidencereporter', $count);
-            if (notifications::send('dailysummary', (int) $userid, $subject, $body)) {
+            $locked[] = [get_string('sum_footer', 'report_evidencereporter')];
+            if (notifications::send_email('dailysummary', 'dailysummary', (int) $userid, ['count' => $count], $locked)) {
                 $sent++;
                 foreach ($bysection as $lines) {
                     foreach ($lines as $line) {
