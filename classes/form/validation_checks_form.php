@@ -37,7 +37,7 @@ class validation_checks_form extends \moodleform {
         $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
-        $mform->addElement('hidden', 'action', 'checks');
+        $mform->addElement('hidden', 'action', $this->_customdata['action'] ?? 'checks');
         $mform->setType('action', PARAM_ALPHA);
 
         $options = ['' => $str('preuseresponsenone')];
@@ -53,9 +53,11 @@ class validation_checks_form extends \moodleform {
             $mform->addElement('textarea', 'notes[' . $check . ']', $str('validationnotes'), ['rows' => 2, 'cols' => 70]);
             $mform->setType('notes[' . $check . ']', PARAM_TEXT);
         }
-        $mform->addElement('header', 'summaryheader', $str('validationsummary'));
-        $mform->addElement('textarea', 'summary', $str('validationsummary'), ['rows' => 4, 'cols' => 70]);
-        $mform->setType('summary', PARAM_TEXT);
+        if (empty($this->_customdata['nosummary'])) {
+            $mform->addElement('header', 'summaryheader', $str('validationsummary'));
+            $mform->addElement('textarea', 'summary', $str('validationsummary'), ['rows' => 4, 'cols' => 70]);
+            $mform->setType('summary', PARAM_TEXT);
+        }
         $this->add_action_buttons(false, $str('preusesavechecks'));
     }
 }

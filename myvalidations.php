@@ -26,7 +26,9 @@
 
 require_once(__DIR__ . '/../../config.php');
 
+use report_evidencereporter\local\tool_review;
 use report_evidencereporter\local\validation;
+use report_evidencereporter\local\validation_documents;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -96,6 +98,57 @@ if ($action === 'confirm' && !$final) {
     redirect($url, $str('validatorconfirmdone'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
+// A draft: the validator adds supporting documents; on a pre-use review they answer the checks and suggest findings.
+$answerform = $suggestform = $documentsform = null;
+if (!$final) {
+    $documentsform = new \report_evidencereporter\form\validation_documents_form($url, ['add' => true]);
+    $documentsform->set_data(['id' => $id]);
+    if ($action === 'adddocuments' && ($data = $documentsform->get_data())) {
+        $added = validation_documents::add_from_draft($id, (int) $data->documents);
+        redirect($url, $str('vdocsadded_n', $added), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+}
+if (validation::can_answer($validation, (int) $USER->id)) {
+    $facts = validation::get_facts($validation);
+    $checks = validation::get_checks($id);
+    $checkhtml = [];
+    foreach (array_keys(tool_review::CHECKS) as $check) {
+        $c = $checks[$check] ?? null;
+        $by = $c && (int) $c->userid ? core_user::get_user((int) $c->userid) : null;
+        $checkhtml[$check] = tool_review::facts_html($facts, $check) . ($by
+            ? html_writer::div($str('preuseansweredby', ['name' => fullname($by),
+                'when' => \report_evidencereporter\local\dates::datetime((int) $c->timemodified)]), 'small text-muted mb-2')
+            : '');
+    }
+    $answerform = new \report_evidencereporter\form\validation_checks_form($url, ['checks' => $checkhtml,
+        'nosummary' => true, 'action' => 'answer']);
+    $defaults = ['id' => $id, 'response' => [], 'notes' => []];
+    foreach ($checks as $check => $c) {
+        $defaults['response'][$check] = $c->response;
+        $defaults['notes'][$check] = $c->notes;
+    }
+    $answerform->set_data($defaults);
+    if ($action === 'answer' && ($data = $answerform->get_data())) {
+        foreach (array_keys(tool_review::CHECKS) as $check) {
+            validation::set_check(
+                $id,
+                $check,
+                (string) ($data->response[$check] ?? ''),
+                trim((string) ($data->notes[$check] ?? ''))
+            );
+        }
+        redirect($url, $str('myvalidationanswerssaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    $suggestform = new \report_evidencereporter\form\validation_finding_form($url, ['suggest' => true,
+        'action' => 'suggest']);
+    $suggestform->set_data(['id' => $id]);
+    if ($action === 'suggest' && ($data = $suggestform->get_data())) {
+        validation::add_finding($id, (object) ['type' => $data->type, 'finding' => $data->finding,
+            'action' => $data->type === 'improvement' ? trim((string) ($data->actiontext ?? '')) : '']);
+        redirect($url, $str('myvalidationfindingadded'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+}
+
 echo $OUTPUT->header();
 echo $OUTPUT->heading(format_string($validation->name), 3);
 $reviewed = validation::reviewed_hash($validation);
@@ -103,6 +156,24 @@ $state = validation::confirmation_state($validator, $reviewed);
 echo html_writer::tag('p', html_writer::tag('strong', $str('validatorconfirmation') . ': ')
     . s(validation::confirmation_text($validator, $reviewed)));
 
+if ($answerform) {
+    echo $OUTPUT->heading($str('myvalidationanswer'), 4);
+    echo html_writer::tag('p', $str('myvalidationanswerintro'));
+    $answerform->display();
+    echo $OUTPUT->heading($str('myvalidationsuggest'), 4);
+    echo html_writer::tag('p', $str('myvalidationsuggestintro'));
+    $suggestform->display();
+}
+if ($documentsform) {
+    echo $OUTPUT->heading($str('vdocs'), 4);
+    echo html_writer::tag('p', $str('myvalidationdocsintro'));
+    $documents = validation_documents::get($id);
+    if ($documents) {
+        echo html_writer::alist(array_map(fn($doc) => html_writer::link(validation_documents::url($doc), s($doc->get_filename()))
+            . ' ' . html_writer::span('(' . s(validation_documents::added_by($doc)) . ')', 'small text-muted'), $documents));
+    }
+    $documentsform->display();
+}
 if ($final) {
     echo $OUTPUT->notification($str('myvalidationfinal'), \core\output\notification::NOTIFY_INFO);
 } else if ($state !== validation::CONFIRM_DONE) {

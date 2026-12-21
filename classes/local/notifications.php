@@ -219,8 +219,12 @@ class notifications {
         $details = tool_details::get((int) $cm->id);
         $DB->set_field(tool_details::TABLE, 'reviewrequested', time(), ['cmid' => $cm->id]);
         $DB->set_field(tool_details::TABLE, 'reviewrequestedby', (int) $USER->id, ['cmid' => $cm->id]);
+        $links = review_sheet::links($cm);
         $a = (object) (self::tool_words($cm) + ['version' => trim((string) $details->toolversion) ?: '-',
-            'by' => fullname($USER)]);
+            'by' => fullname($USER), 'sheet' => $links['sheet']->out(false),
+            'guide' => $links['guide'] ? $links['guide']->out(false)
+                : get_string('ntf_noguide', 'report_evidencereporter'),
+            'mapping' => $links['mapping']->out(false)]);
         $url = new moodle_url('/report/evidencereporter/validation.php', ['courseid' => $cm->course]);
         $url->set_anchor('preuse');
         $count = 0;

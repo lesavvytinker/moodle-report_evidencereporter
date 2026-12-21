@@ -351,7 +351,7 @@ class validation {
      *
      * @param int $validationid
      */
-    private static function require_draft(int $validationid): void {
+    public static function require_draft(int $validationid): void {
         if (self::is_final($validationid)) {
             throw new \moodle_exception('validationlocked', 'report_evidencereporter');
         }
@@ -362,7 +362,7 @@ class validation {
      *
      * @param int $validationid
      */
-    private static function touch(int $validationid): void {
+    public static function touch(int $validationid): void {
         global $DB;
         $DB->set_field(self::TABLE, 'timemodified', time(), ['id' => $validationid]);
     }
@@ -536,7 +536,7 @@ class validation {
      * @return int
      */
     public static function add_finding(int $validationid, stdClass $data): int {
-        global $DB;
+        global $DB, $USER;
         self::require_draft($validationid);
         $type = in_array($data->type ?? '', self::FINDING_TYPES, true) ? $data->type : 'improvement';
         $now = time();
@@ -551,11 +551,50 @@ class validation {
             'closednote' => '',
             'timeclosed' => 0,
             'closedby' => 0,
+            'createdby' => (int) ($data->createdby ?? $USER->id),
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
         self::touch($validationid);
         return $id;
+    }
+
+    /**
+     * Change a finding (draft only): for example to give a validator's suggested action an owner and a due date.
+     *
+     * @param int $validationid
+     * @param int $findingid
+     * @param stdClass $data type, finding, action, ownerid, duedate
+     */
+    public static function update_finding(int $validationid, int $findingid, stdClass $data): void {
+        global $DB;
+        self::require_draft($validationid);
+        $DB->get_record(self::FINDINGS, ['id' => $findingid, 'validationid' => $validationid], 'id', MUST_EXIST);
+        $type = in_array($data->type ?? '', self::FINDING_TYPES, true) ? $data->type : 'improvement';
+        $improvement = $type === 'improvement';
+        $DB->update_record(self::FINDINGS, (object) [
+            'id' => $findingid,
+            'type' => $type,
+            'finding' => trim((string) $data->finding),
+            'action' => $improvement ? trim((string) ($data->action ?? '')) : '',
+            'ownerid' => $improvement ? (int) ($data->ownerid ?? 0) : 0,
+            'duedate' => $improvement ? (int) ($data->duedate ?? 0) : 0,
+            'timemodified' => time(),
+        ]);
+        self::touch($validationid);
+    }
+
+    /**
+     * Whether a user is a validator on a draft pre-use review, and so may answer its checks and suggest findings.
+     *
+     * @param stdClass $validation
+     * @param int $userid
+     * @return bool
+     */
+    public static function can_answer(stdClass $validation, int $userid): bool {
+        global $DB;
+        return $userid && self::is_preuse($validation) && !self::is_final($validation)
+            && $DB->record_exists(self::VALIDATORS, ['validationid' => $validation->id, 'userid' => $userid]);
     }
 
     /**
@@ -794,6 +833,10 @@ class validation {
                     'notes' => (string) ($checks[$check]->notes ?? '')];
             }
             $content['snapshot'] = (string) $validation->snapshot;
+        }
+        // Supporting documents (left out when there are none, so records finalised before they existed still match).
+        if ($documents = validation_documents::content((int) $validation->id)) {
+            $content['documents'] = $documents;
         }
         return $content;
     }
@@ -1059,6 +1102,7 @@ class validation {
             findings_import::FILEAREA,
             $validationid
         );
+        validation_documents::delete_all($validationid);
         $DB->delete_records(self::FINDINGS, ['validationid' => $validationid]);
         $DB->delete_records(self::TABLE, ['id' => $validationid]);
     }

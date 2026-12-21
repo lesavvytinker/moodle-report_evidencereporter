@@ -201,13 +201,37 @@ class validation_report {
                         : s($str('validationactionstatus_open'));
                 }
                 $html .= '<tr><td width="14%">' . s($str('validationfinding_' . $f->type)) . '</td>'
-                    . '<td width="24%">' . nl2br(s((string) $f->finding)) . '</td>'
+                    . '<td width="24%">' . nl2br(s((string) $f->finding)) . (!empty($f->createdby)
+                        ? '<br><span style="color:#5f6b76;font-size:8.5pt;">' . s($str(
+                            'validationfindingaddedby',
+                            $this->person((int) $f->createdby)
+                        )) . '</span>' : '') . '</td>'
                     . '<td width="22%">' . nl2br(s((string) $f->action)) . '</td>'
                     . '<td width="14%">' . s($f->ownerid ? $this->person((int) $f->ownerid) : '') . '</td>'
                     . '<td width="12%">' . s($f->duedate ? dates::date((int) $f->duedate) : '') . '</td>'
                     . '<td width="14%">' . $status . '</td></tr>';
             }
             $html .= '</table>';
+        } else {
+            $html .= $this->muted($str('vreportnone'));
+        }
+
+        // Supporting documents.
+        $html .= $this->section($str('vdocs'));
+        $documents = validation_documents::get($id);
+        if ($documents) {
+            $html .= '<table border="1" cellpadding="5" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
+                . '<td width="38%">' . s($str('vdocsname')) . '</td>'
+                . '<td width="30%">' . s($str('vdocsadded')) . '</td>'
+                . '<td width="10%">' . s($str('vdocssize')) . '</td>'
+                . '<td width="22%">' . s($str('vdocsfingerprint')) . '</td></tr>';
+            foreach ($documents as $doc) {
+                $html .= '<tr><td width="38%">' . s($doc->get_filename()) . '</td>'
+                    . '<td width="30%">' . s(validation_documents::added_by($doc)) . '</td>'
+                    . '<td width="10%">' . s(display_size((int) $doc->get_filesize())) . '</td>'
+                    . '<td width="22%"><span style="font-size:7.5pt;">' . s($doc->get_contenthash()) . '</span></td></tr>';
+            }
+            $html .= '</table>' . pdf_style::space(self::ITEM_GAP) . $this->muted($str('vdocsnote'));
         } else {
             $html .= $this->muted($str('vreportnone'));
         }
@@ -273,6 +297,10 @@ class validation_report {
             }
             $rows .= '<tr><td width="32%"><strong>' . s($str('preuseresponse')) . '</strong></td><td width="68%"><strong>'
                 . s($answer) . '</strong>' . ($c && trim((string) $c->notes) !== '' ? '<br>' . nl2br(s($c->notes)) : '')
+                . ($c && (int) $c->userid ? '<br><span style="color:#5f6b76;font-size:8.5pt;">' . s($str('preuseansweredby', [
+                    'name' => $this->person((int) $c->userid),
+                    'when' => dates::datetime((int) $c->timemodified),
+                ])) . '</span>' : '')
                 . '</td></tr>';
             $html .= ($first ? '' : pdf_style::space(self::ITEM_GAP + 4))
                 . '<table border="1" cellpadding="5" width="100%" nobr="true">' . $rows . '</table>';

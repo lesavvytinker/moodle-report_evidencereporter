@@ -126,7 +126,8 @@ class validation_records {
         $folder = clean_filename($str('vrecords')) . '/';
         $files = [];
         $list = [[$str('vrecordsrecord'), $str('vrecordskind'), $str('vrecordscovers'), $str('validationstatus'),
-            $str('validationfinalisedon'), $str('vrecordsfingerprint'), get_string('bulkfile', 'report_evidencereporter')]];
+            $str('validationfinalisedon'), $str('vrecordsfingerprint'), get_string('bulkfile', 'report_evidencereporter'),
+            $str('vdocs')]];
         foreach (self::for_sample($sampleid) as $record) {
             $v = $record->validation;
             $final = validation::is_final($v);
@@ -142,6 +143,17 @@ class validation_records {
                 debugging('Evidence Reporter: a validation report could not be built: ' . $e->getMessage(), DEBUG_DEVELOPER);
                 $filename = '';
             }
+            // Supporting documents, beside the report. They can't be redacted, so they're left out where learner names
+            // are hidden: other samples' validations, and this sample's when the download hides names.
+            $docs = 0;
+            $withdocs = $record->kind === self::KIND_PREUSE || ($record->kind === self::KIND_SAMPLE && !$redactlearners);
+            if ($filename !== '' && $withdocs) {
+                $docfolder = $folder . validation_documents::folder_for($filename) . '/';
+                foreach (validation_documents::get((int) $v->id) as $doc) {
+                    $files[$docfolder . $doc->get_filename()] = [$doc->get_content()];
+                    $docs++;
+                }
+            }
             $matches = $final ? validation::verify($v) : null;
             $list[] = [
                 format_string($v->name),
@@ -151,6 +163,7 @@ class validation_records {
                 $final ? dates::datetime((int) $v->timefinalised) : '',
                 $matches === null ? '' : get_string($matches ? 'yes' : 'no'),
                 $filename,
+                $docs ? validation_documents::folder_for($filename) . ' (' . $docs . ')' : '',
             ];
         }
         if (count($list) === 1) {

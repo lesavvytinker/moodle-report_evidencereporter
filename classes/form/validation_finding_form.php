@@ -36,8 +36,11 @@ class validation_finding_form extends \moodleform {
         $str = fn($key) => get_string($key, 'report_evidencereporter');
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
-        $mform->addElement('hidden', 'action', 'addfinding');
+        $mform->addElement('hidden', 'action', $this->_customdata['action'] ?? 'addfinding');
         $mform->setType('action', PARAM_ALPHA);
+        $mform->addElement('hidden', 'findingid', 0);
+        $mform->setType('findingid', PARAM_INT);
+        $suggest = !empty($this->_customdata['suggest']);
 
         $types = [];
         foreach (\report_evidencereporter\local\validation::FINDING_TYPES as $type) {
@@ -48,17 +51,25 @@ class validation_finding_form extends \moodleform {
         $mform->addElement('textarea', 'finding', $str('validationfinding'), ['rows' => 3, 'cols' => 70]);
         $mform->setType('finding', PARAM_TEXT);
         $mform->addRule('finding', null, 'required', null, 'client');
-        $mform->addElement('textarea', 'actiontext', $str('validationaction'), ['rows' => 2, 'cols' => 70]);
+        $mform->addElement('textarea', 'actiontext', $str($suggest ? 'validationsuggestedaction' : 'validationaction'), [
+            'rows' => 2, 'cols' => 70]);
         $mform->setType('actiontext', PARAM_TEXT);
         $mform->hideIf('actiontext', 'type', 'eq', 'strength');
-        $mform->addElement('autocomplete', 'ownerid', $str('validationactionowner'), [], [
-            'ajax' => 'core_user/form_user_selector',
-            'multiple' => false,
-        ]);
-        $mform->hideIf('ownerid', 'type', 'eq', 'strength');
-        $mform->addElement('date_selector', 'duedate', $str('validationactiondue'), ['optional' => true]);
-        $mform->hideIf('duedate', 'type', 'eq', 'strength');
-        $this->add_action_buttons(false, $str('validationfindingadd'));
+        if (!$suggest) {
+            $mform->addElement('autocomplete', 'ownerid', $str('validationactionowner'), $this->_customdata['owners'] ?? [], [
+                'ajax' => 'core_user/form_user_selector',
+                'multiple' => false,
+            ]);
+            $mform->hideIf('ownerid', 'type', 'eq', 'strength');
+            $mform->addElement('date_selector', 'duedate', $str('validationactiondue'), ['optional' => true]);
+            $mform->hideIf('duedate', 'type', 'eq', 'strength');
+        }
+        $label = $this->_customdata['button'] ?? ($suggest ? 'validationfindingsuggest' : 'validationfindingadd');
+        if (!empty($this->_customdata['cancel'])) {
+            $this->add_action_buttons(true, $str($label));
+        } else {
+            $this->add_action_buttons(false, $str($label));
+        }
     }
 
     /**
@@ -74,10 +85,10 @@ class validation_finding_form extends \moodleform {
             $errors['finding'] = get_string('required');
         }
         if (($data['type'] ?? '') === 'improvement') {
-            if (trim((string) ($data['actiontext'] ?? '')) === '') {
+            if (empty($this->_customdata['suggest']) && trim((string) ($data['actiontext'] ?? '')) === '') {
                 $errors['actiontext'] = get_string('validationactionneeded', 'report_evidencereporter');
             }
-            if (empty($data['ownerid'])) {
+            if (empty($this->_customdata['suggest']) && empty($data['ownerid'])) {
                 $errors['ownerid'] = get_string('validationownerneeded', 'report_evidencereporter');
             }
         }

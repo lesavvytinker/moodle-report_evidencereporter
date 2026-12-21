@@ -623,5 +623,15 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027011800, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027011900) {
+        // Who added each validation finding: a validator's suggestion is kept as theirs.
+        $table = new xmldb_table('report_evidencereporter_valf');
+        $field = new xmldb_field('createdby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timereviewed');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2027011900, 'report', 'evidencereporter');
+    }
+
     return true;
 }

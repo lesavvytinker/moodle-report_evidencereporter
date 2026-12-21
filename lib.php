@@ -98,6 +98,24 @@ function report_evidencereporter_pluginfile($course, $cm, $context, $filearea, $
         }
         send_stored_file($file, 0, 0, true, $options);
     }
+    // Supporting documents kept with a validation: for people who record validations, and its validators.
+    if (
+        $context->contextlevel == CONTEXT_SYSTEM
+        && $filearea === \report_evidencereporter\local\validation_documents::FILEAREA
+    ) {
+        require_login(null, false);
+        $itemid = (int) array_shift($args);
+        if (!\report_evidencereporter\local\validation_documents::can_view($itemid, (int) $USER->id)) {
+            return false;
+        }
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        $file = get_file_storage()->get_file($context->id, 'report_evidencereporter', $filearea, $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        send_stored_file($file, 0, 0, true, $options);
+    }
     // Files kept with a validator's confirmation: for people who record validations, and the validator themselves.
     if ($context->contextlevel == CONTEXT_SYSTEM && $filearea === \report_evidencereporter\local\validation::CONFIRM_FILEAREA) {
         global $DB;

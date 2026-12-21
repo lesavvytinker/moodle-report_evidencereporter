@@ -129,6 +129,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $collection->add_database_table(validation::FINDINGS, [
             'ownerid' => 'privacy:metadata:valf:ownerid',
             'closedby' => 'privacy:metadata:valf:closedby',
+            'createdby' => 'privacy:metadata:valf:createdby',
         ], 'privacy:metadata:valf');
         $collection->add_database_table(reasonable_adjustments::TABLE, [
             'userid' => 'privacy:metadata:radj:userid',
@@ -665,6 +666,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $DB->set_field_select(\report_evidencereporter\local\validation_schedule::TABLE, 'userid', 0, "userid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'ownerid', 0, "ownerid $in", $params);
         $DB->set_field_select(validation::FINDINGS, 'closedby', 0, "closedby $in", $params);
+        $DB->set_field_select(validation::FINDINGS, 'createdby', 0, "createdby $in", $params);
         // The export register stays as the RTO's record of what was sent; the people in it are anonymised, and a
         // learner's name leaves the file name.
         $exports = \report_evidencereporter\local\exports::TABLE;
@@ -712,7 +714,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             validation::JUDGEMENTS => ['userid'],
             validation::CHECKS => ['userid'],
             \report_evidencereporter\local\validation_schedule::TABLE => ['userid'],
-            validation::FINDINGS => ['ownerid', 'closedby', 'reviewedby'],
+            validation::FINDINGS => ['ownerid', 'closedby', 'reviewedby', 'createdby'],
             \report_evidencereporter\local\improvements::TABLE => ['ownerid', 'createdby', 'closedby', 'reviewedby'],
             \report_evidencereporter\local\exports::TABLE => ['userid', 'notedby', 'learnerid'],
             \report_evidencereporter\local\reconciliation::TABLE => ['userid'],

@@ -29,12 +29,15 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\findings_import;
+use report_evidencereporter\local\review_import;
+use report_evidencereporter\local\review_sheet;
 use report_evidencereporter\local\sampling;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\terms;
 use report_evidencereporter\local\tool_details;
 use report_evidencereporter\local\tool_review;
 use report_evidencereporter\local\validation;
+use report_evidencereporter\local\validation_documents;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -61,25 +64,24 @@ $toollink = function (?cm_info $cm): string {
         . ' — ' . format_string($cm->get_course()->shortname);
 };
 // The facts shown beside a check.
-$factshtml = function (array $facts, string $check): string {
-    $rows = '';
-    foreach (tool_review::CHECKS[$check] as $key) {
-        if (empty($facts[$key])) {
-            continue;
-        }
-        $f = $facts[$key];
-        $flag = $f['ok'] === null ? '' : ($f['ok']
-            ? html_writer::span(get_string('preusefactok', 'report_evidencereporter'), 'badge bg-success ms-1')
-            : html_writer::span(get_string('preusefactcheck', 'report_evidencereporter'), 'badge bg-warning text-dark ms-1'));
-        $value = nl2br(s($f['value'])) . $flag;
-        if (!empty($f['items'])) {
-            $value .= html_writer::alist(array_map('s', $f['items']), ['class' => 'small mb-0']);
-        }
-        $rows .= html_writer::tag('dt', s($f['label']), ['class' => 'col-sm-4 fw-normal text-muted'])
-            . html_writer::tag('dd', $value, ['class' => 'col-sm-8']);
+$factshtml = fn(array $facts, string $check): string => tool_review::facts_html($facts, $check);
+
+// The review sheet for a tool: blank, or with a draft review's answers so far.
+if ($action === 'reviewsheet') {
+    $sheetreview = $id ? validation::get($id) : null;
+    if ($sheetreview && validation::is_preuse($sheetreview)) {
+        $sheetcm = validation::get_tool($sheetreview);
+        $sheetreview = validation::is_final($sheetreview) ? null : $sheetreview;
+    } else {
+        [, $sheetcm] = get_course_and_cm_from_cmid(required_param('cmid', PARAM_INT));
+        $sheetcm = get_fast_modinfo($sheetcm->course)->get_cm($sheetcm->id);
+        $sheetreview = null;
     }
-    return $rows ? html_writer::tag('dl', $rows, ['class' => 'row small er-toolfacts mb-2']) : '';
-};
+    if (!$sheetcm) {
+        throw new moodle_exception('preusetoolgone', 'report_evidencereporter');
+    }
+    send_file(review_sheet::csv($sheetcm, $sheetreview), review_sheet::filename($sheetcm), 0, 0, true, true, 'text/csv');
+}
 
 // The list of validations, and a form to start one.
 if (!$id) {
@@ -220,9 +222,17 @@ if ($action === 'report') {
 // Simple actions (with sesskey).
 if (
     in_array($action, ['removevalidator', 'removefinding', 'finalise', 'delete', 'closeaction', 'confirmimport',
-        'cancelimport'], true)
+        'cancelimport', 'confirmsheet', 'cancelsheet'], true)
 ) {
     require_sesskey();
+    if ($action === 'confirmsheet') {
+        $counts = review_import::import_pending($validation);
+        redirect($url, $str('rimportdone', $counts), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    if ($action === 'cancelsheet') {
+        findings_import::clear_pending($id);
+        redirect($url);
+    }
     if ($action === 'confirmimport') {
         $count = findings_import::import_pending($validation);
         redirect($url, $str('importfindingsdone', $count), null, \core\output\notification::NOTIFY_SUCCESS);
@@ -292,7 +302,48 @@ $checks = $preuse ? validation::get_checks($id) : [];
 
 // Forms (draft only).
 $validatorform = $judgeform = $findingform = $checksform = $confirmform = $importform = null;
+$documentsform = $sheetform = $editfindingform = null;
 if (!$final) {
+    // Supporting documents.
+    $documentsform = new \report_evidencereporter\form\validation_documents_form($url);
+    $documentsform->set_data(['id' => $id, 'documents' => validation_documents::prepare_draft($id)]);
+    if ($action === 'documents' && ($data = $documentsform->get_data())) {
+        validation_documents::save_draft($id, (int) $data->documents);
+        redirect($url, $str('vdocssaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+
+    // Change a finding: give a suggested action its owner and due date.
+    if ($action === 'editfinding' || $action === 'savefinding') {
+        $findingid = required_param('findingid', PARAM_INT);
+        $finding = $DB->get_record(validation::FINDINGS, ['id' => $findingid, 'validationid' => $id], '*', MUST_EXIST);
+        $owners = $finding->ownerid && ($owner = core_user::get_user((int) $finding->ownerid))
+            ? [(int) $owner->id => fullname($owner)] : [];
+        $editfindingform = new \report_evidencereporter\form\validation_finding_form($url, ['action' => 'savefinding',
+            'owners' => $owners, 'button' => 'validationfindingsave', 'cancel' => true]);
+        $editfindingform->set_data(['id' => $id, 'findingid' => $findingid, 'type' => $finding->type,
+            'finding' => $finding->finding, 'actiontext' => $finding->action, 'ownerid' => $finding->ownerid ?: '',
+            'duedate' => (int) $finding->duedate]);
+        if ($editfindingform->is_cancelled()) {
+            redirect($url);
+        }
+        if ($data = $editfindingform->get_data()) {
+            validation::update_finding($id, $findingid, (object) ['type' => $data->type, 'finding' => $data->finding,
+                'action' => $data->actiontext ?? '', 'ownerid' => (int) ($data->ownerid ?? 0),
+                'duedate' => (int) ($data->duedate ?? 0)]);
+            redirect($url, $str('validationfindingsaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+        }
+    }
+
+    // Import an external validator's review sheet.
+    if (validation::is_preuse($validation)) {
+        $sheetform = new \report_evidencereporter\form\review_import_form($url);
+        $sheetform->set_data(['id' => $id]);
+        if ($action === 'importsheet' && ($data = $sheetform->get_data())) {
+            findings_import::set_pending($id, (int) $data->sheet);
+            redirect(new moodle_url($url, ['action' => 'previewsheet']));
+        }
+    }
+
     $validatorform = new \report_evidencereporter\form\validation_validator_form($url);
     $validatorform->set_data(['id' => $id]);
     if ($action === 'addvalidator' && ($data = $validatorform->get_data())) {
@@ -334,7 +385,9 @@ if (!$final) {
     if ($preuse) {
         $checkhtml = [];
         foreach (array_keys(tool_review::CHECKS) as $check) {
-            $checkhtml[$check] = $factshtml($facts, $check);
+            $checkhtml[$check] = $factshtml($facts, $check) . (!empty($checks[$check]) && (int) $checks[$check]->userid
+                ? html_writer::div($str('preuseansweredby', ['name' => $userlink((int) $checks[$check]->userid),
+                    'when' => dates::datetime((int) $checks[$check]->timemodified)]), 'small text-muted mb-2') : '');
         }
         $checksform = new \report_evidencereporter\form\validation_checks_form($url, ['checks' => $checkhtml]);
         $defaults = ['id' => $id, 'summary' => $validation->summary, 'response' => [], 'notes' => []];
@@ -557,6 +610,76 @@ if (!empty($confirmform)) {
 }
 
 // A pre-use review's checks; otherwise the sampled judgements.
+if ($preuse && !$final && $tool) {
+    // Getting the answers: an internal validator answers on Moodle; an external one fills in the review sheet.
+    $links = review_sheet::links($tool);
+    $pending = findings_import::pending_file($id);
+    echo $OUTPUT->heading($str('rsheetgetanswers'), 3);
+    if ($action === 'previewsheet' && $pending) {
+        $preview = review_import::preview($pending->get_content(), $validation);
+        echo $OUTPUT->heading($str('importfindingspreviewof', s($pending->get_filename())), 4);
+        if ($preview->error !== '') {
+            echo $OUTPUT->notification($preview->error, \core\output\notification::NOTIFY_ERROR);
+        } else {
+            if ($preview->warning !== '') {
+                echo $OUTPUT->notification($preview->warning, \core\output\notification::NOTIFY_WARNING);
+            }
+            $badge = fn($status) => html_writer::span($str('importfindingsstatus_' . $status), 'badge ' . [
+                'new' => 'bg-success', 'changed' => 'bg-warning text-dark', 'same' => 'bg-secondary',
+                'skip' => 'bg-light text-dark', 'error' => 'bg-danger'][$status]);
+            $answerword = fn($r) => $r === '' ? '-' : $str('preuseresponse_' . $r);
+            $table = new html_table();
+            $table->head = [$str('rsheetnumber'), $str('rsheetcheck'), $str('importfindingscurrent'),
+                $str('importfindingsnew'), $str('importfindingsstatus')];
+            foreach ($preview->checks as $row) {
+                $known = array_key_exists($row->check, tool_review::CHECKS);
+                $table->data[] = [s($row->number), $known ? $str('preusecheck_' . $row->check) : s($row->check),
+                    $answerword($row->current) . ($row->currentnotes !== '' ? html_writer::div(s($row->currentnotes), 'small')
+                        : ''),
+                    in_array($row->status, ['error', 'skip'], true) ? '-' : $answerword($row->response)
+                        . ($row->notes !== '' ? html_writer::div(s($row->notes), 'small') : ''),
+                    $badge($row->status) . ($row->message !== '' ? html_writer::div(s($row->message), 'small') : '')];
+            }
+            echo html_writer::table($table);
+            if ($preview->findings) {
+                $table = new html_table();
+                $table->head = [$str('rsheetnumber'), $str('validationfindingtype'), $str('validationfinding'),
+                    $str('validationaction'), $str('importfindingsstatus')];
+                foreach ($preview->findings as $row) {
+                    $table->data[] = [s($row->number), $str('validationfinding_' . $row->type), nl2br(s($row->finding)),
+                        nl2br(s($row->action)),
+                        $badge($row->status) . ($row->message !== '' ? html_writer::div(s($row->message), 'small') : '')];
+                }
+                echo html_writer::table($table);
+            }
+            $saving = review_import::saving($preview);
+            echo html_writer::tag('p', $str('rimportsummary'));
+            if ($saving) {
+                echo $OUTPUT->render(new single_button(new moodle_url($url, ['action' => 'confirmsheet',
+                    'sesskey' => sesskey()]), $str('rimportimport', $saving), 'post', single_button::BUTTON_PRIMARY));
+            }
+        }
+        echo $OUTPUT->single_button(
+            new moodle_url($url, ['action' => 'cancelsheet', 'sesskey' => sesskey()]),
+            get_string('cancel'),
+            'post'
+        );
+    } else {
+        $linklist = [html_writer::link(new moodle_url($url, ['action' => 'reviewsheet']), $str('rsheetdownload'))];
+        if ($links['guide']) {
+            $linklist[] = html_writer::link($links['guide'], $str('rsheetguide'));
+        }
+        $linklist[] = html_writer::link($links['mapping'], $str('rsheetmapping'), ['target' => '_blank']);
+        echo html_writer::tag('p', $str('rsheetinternal'));
+        echo html_writer::tag('p', $str('rsheetexternal'));
+        echo html_writer::alist($linklist);
+        echo html_writer::start_tag('details', ['class' => 'mb-3']);
+        echo html_writer::tag('summary', $str('rimport'));
+        echo html_writer::tag('p', $str('rimportintro'));
+        $sheetform->display();
+        echo html_writer::end_tag('details');
+    }
+}
 if ($preuse) {
     echo $OUTPUT->heading($str('preusechecks'), 3);
     echo html_writer::tag('p', $final ? $str('preusechecksfinal') : $str('preusechecksintro'));
@@ -696,12 +819,15 @@ if ($findings) {
             }
         }
         if (!$final) {
-            $links .= html_writer::link(new moodle_url($url, ['action' => 'removefinding', 'findingid' => $f->id,
+            $editurl = new moodle_url($url, ['action' => 'editfinding', 'findingid' => $f->id], 'editfinding');
+            $links .= html_writer::link($editurl, get_string('edit'))
+                . ' · ' . html_writer::link(new moodle_url($url, ['action' => 'removefinding', 'findingid' => $f->id,
                 'sesskey' => sesskey()]), get_string('remove'));
         }
         $table->data[] = [
             $str('validationfinding_' . $f->type),
-            nl2br(s($f->finding)),
+            nl2br(s($f->finding)) . (!empty($f->createdby)
+                ? html_writer::div($str('validationfindingaddedby', $userlink((int) $f->createdby)), 'small text-muted') : ''),
             nl2br(s($f->action)),
             $f->ownerid ? $userlink((int) $f->ownerid) : '',
             $f->duedate ? dates::date((int) $f->duedate) : '',
@@ -711,8 +837,27 @@ if ($findings) {
     }
     echo html_writer::table($table);
 }
-if ($findingform) {
+if ($editfindingform) {
+    echo html_writer::tag('a', '', ['id' => 'editfinding']);
+    echo $OUTPUT->heading($str('validationfindingedit'), 4);
+    $editfindingform->display();
+} else if ($findingform) {
     $findingform->display();
+}
+
+// Supporting documents.
+echo $OUTPUT->heading($str('vdocs'), 3);
+echo html_writer::tag('p', $str($final ? 'vdocsfinal' : 'vdocsintro'));
+if ($documentsform) {
+    $documentsform->display();
+} else {
+    $documents = validation_documents::get($id);
+    if ($documents) {
+        echo html_writer::alist(array_map(fn($doc) => html_writer::link(validation_documents::url($doc), s($doc->get_filename()))
+            . ' ' . html_writer::span('(' . s(validation_documents::added_by($doc)) . ')', 'small text-muted'), $documents));
+    } else {
+        echo html_writer::tag('p', $str('vreportnone'), ['class' => 'text-muted']);
+    }
 }
 
 // Finalise.

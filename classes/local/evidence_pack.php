@@ -275,6 +275,12 @@ class evidence_pack {
                         $this->add_content($folder . '/' . $this->safe_name(
                             get_string('vreport_packfile', 'report_evidencereporter')
                         ) . '.pdf', (new validation_report($review))->build_pdf());
+                        $docfolder = $folder . '/' . $this->safe_name(
+                            validation_documents::folder_for(get_string('vreport_packfile', 'report_evidencereporter'))
+                        );
+                        foreach (validation_documents::get((int) $review->id) as $doc) {
+                            $this->add_file($docfolder, $doc);
+                        }
                     } catch (\Throwable $e) {
                         debugging(
                             'Evidence Reporter: the pre-use review report could not be built: ' . $e->getMessage(),

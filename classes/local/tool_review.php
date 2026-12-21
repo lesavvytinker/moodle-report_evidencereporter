@@ -63,6 +63,33 @@ class tool_review {
     }
 
     /**
+     * The facts shown beside a check, as HTML.
+     *
+     * @param array $facts From {@see facts()}
+     * @param string $check
+     * @return string
+     */
+    public static function facts_html(array $facts, string $check): string {
+        $rows = '';
+        foreach (self::CHECKS[$check] as $key) {
+            if (empty($facts[$key])) {
+                continue;
+            }
+            $f = $facts[$key];
+            $flag = $f['ok'] === null ? '' : ($f['ok']
+                ? \html_writer::span(get_string('preusefactok', 'report_evidencereporter'), 'badge bg-success ms-1')
+                : \html_writer::span(get_string('preusefactcheck', 'report_evidencereporter'), 'badge bg-warning text-dark ms-1'));
+            $value = nl2br(s($f['value'])) . $flag;
+            if (!empty($f['items'])) {
+                $value .= \html_writer::alist(array_map('s', $f['items']), ['class' => 'small mb-0']);
+            }
+            $rows .= \html_writer::tag('dt', s($f['label']), ['class' => 'col-sm-4 fw-normal text-muted'])
+                . \html_writer::tag('dd', $value, ['class' => 'col-sm-8']);
+        }
+        return $rows ? \html_writer::tag('dl', $rows, ['class' => 'row small er-toolfacts mb-2']) : '';
+    }
+
+    /**
      * The tool's facts, as shown beside the checks (and kept in the review when it's finalised).
      *
      * @param cm_info $cm

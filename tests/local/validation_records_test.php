@@ -90,6 +90,14 @@ final class validation_records_test extends \advanced_testcase {
         $this->finalise($newer, time() - YEARSECS);
         $draft = validation::create('Draft elsewhere', $this->sample('Other draft', $unitid, (int) $course->id));
         $review = validation::create_preuse('Case study review', (int) $assign->cmid);
+        // Supporting documents on the review and on this sample's own validation.
+        foreach ([$review => 'Vera sheet.csv', $own => 'Marked sample.pdf'] as $vid => $name) {
+            $draft = file_get_unused_draft_itemid();
+            get_file_storage()->create_file_from_string(['contextid' => \context_user::instance(get_admin()->id)->id,
+                'component' => 'user', 'filearea' => 'draft', 'itemid' => $draft, 'filepath' => '/',
+                'filename' => $name], 'Content of ' . $name);
+            validation_documents::save_draft($vid, $draft);
+        }
         $this->finalise($review, time() - DAYSECS);
 
         $records = validation_records::for_sample($sampleid);
@@ -107,7 +115,12 @@ final class validation_records_test extends \advanced_testcase {
 
         $files = validation_records::files($sampleid, true);
         $folder = get_string('vrecords', 'report_evidencereporter') . '/';
-        $this->assertCount(4, $files);
+        // Three reports, the list and the review's document; this sample's own document is left out when names are hidden.
+        $this->assertCount(5, $files);
+        $docs = array_values(array_filter(array_keys($files), fn($p) => str_ends_with($p, '.csv') && str_contains($p, ' - ')));
+        $this->assertCount(1, $docs);
+        $this->assertStringEndsWith('/Vera sheet.csv', $docs[0]);
+        $this->assertCount(6, validation_records::files($sampleid, false));
         $csv = $files[$folder . get_string('vrecords', 'report_evidencereporter') . '.csv'][0];
         $this->assertStringContainsString('2026 validation', $csv);
         $this->assertStringContainsString('CHCCCS007', $csv);
