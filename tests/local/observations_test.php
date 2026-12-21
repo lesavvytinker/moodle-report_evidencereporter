@@ -318,4 +318,60 @@ final class observations_test extends \advanced_testcase {
         $this->assertSame(0, (int) $DB->get_field(observations::TABLE, 'observerid', ['id' => $session->id]));
         $this->assertTrue($DB->record_exists(observations::LEARNERS, ['userid' => $d->zoe->id]));
     }
+
+    /**
+     * The web services the Moodle app uses: start a session, then tap, comment, mark absent and finish; and the app's
+     * course tab and session screens render (one item at a time, and one learner with overall comments).
+     */
+    public function test_web_services_and_app_screens(): void {
+        $d = $this->setup_data();
+        $start = \report_evidencereporter\external\observe_start::execute(
+            (int) $d->cm->id,
+            (int) $d->group->id,
+            0,
+            '2026-12-22',
+            'Simulated workplace'
+        );
+        $sessionid = $start['sessionid'];
+        $session = observations::get_session($sessionid);
+        $this->assertSame('Simulated workplace', $session->setting);
+        $this->assertSame('2026-12-22', date('Y-m-d', (int) $session->observedate));
+
+        $item = $d->items['Recognises signs'];
+        $update = fn($action, $userid = 0, $itemid = 0, $mark = 0, $text = '') =>
+            \report_evidencereporter\external\observe_update::execute($sessionid, $action, $userid, $itemid, $mark, $text);
+        $result = json_decode($update('cell', (int) $d->wade->id, $item)['result']);
+        $this->assertSame(checklist_items::MARK_YES, $result->cells[0]->mark);
+        $update('cell', (int) $d->wade->id, $item);
+        $this->assertSame(checklist_items::MARK_NO, $this->checklist_mark((int) $d->wade->id, $item));
+        $update('absent', (int) $d->zoe->id, 0, 1);
+        $update('comment', (int) $d->wade->id, $item, 0, 'Missed the cue.');
+        $update('overall', (int) $d->wade->id, 0, 0, 'Good rapport.');
+        $this->assertSame('Good rapport.', observations::learners($sessionid)[$d->wade->id]->comment);
+
+        $course = \report_evidencereporter\output\mobile::mobile_course_view(['courseid' => $d->course->id]);
+        $this->assertStringContainsString('Observation: crisis response', $course['templates'][0]['html']);
+        $this->assertStringContainsString('report_evidencereporter_observe_start', $course['templates'][0]['html']);
+        $this->assertArrayHasKey('g' . $d->cm->id, $course['otherdata']);
+        $init = \report_evidencereporter\output\mobile::mobile_init([]);
+        $this->assertIsArray($init['restrict']['courses']);
+
+        $view = \report_evidencereporter\output\mobile::mobile_session_view(['sessionid' => $sessionid, 'itemid' => $item]);
+        $html = $view['templates'][0]['html'];
+        $this->assertStringContainsString('Recognises signs', $html);
+        $this->assertStringContainsString('Wade Adams', $html);
+        $this->assertSame('Missed the cue.', $view['otherdata']['c' . $d->wade->id . '_' . $item]);
+        $view = \report_evidencereporter\output\mobile::mobile_session_view(['sessionid' => $sessionid,
+            'userid' => (int) $d->wade->id]);
+        $this->assertSame('Good rapport.', $view['otherdata']['o' . $d->wade->id]);
+
+        try {
+            $update('finish');
+            $this->fail('Finished without the declaration.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('obsdeclarerequired', $e->errorcode);
+        }
+        $update('finish', 0, 0, 1);
+        $this->assertSame(observations::STATUS_FINISHED, (int) observations::get_session($sessionid)->status);
+    }
 }

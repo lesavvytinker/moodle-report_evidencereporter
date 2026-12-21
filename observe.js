@@ -30,6 +30,17 @@
         }
         root.dataset.ready = '1';
         var config = JSON.parse(root.dataset.config || '{}');
+        // On a phone, with no layout chosen yet, start with one item at a time.
+        if (config.layoutauto && window.innerWidth < 768 && root.querySelector('.er-obs-grid') && config.itemurl) {
+            window.location.replace(config.itemurl);
+            return;
+        }
+        var itemSelect = root.querySelector('.er-obs-itemselect');
+        if (itemSelect) {
+            itemSelect.addEventListener('change', function() {
+                itemSelect.form.submit();
+            });
+        }
         var str = config.strings || {};
         var status = root.querySelector('.er-obs-status');
         var panel = root.querySelector('.er-obs-commentpanel');
@@ -144,10 +155,9 @@
                 root.querySelectorAll(selector('absent', learner.userid)).forEach(function(box) {
                     box.checked = learner.absent;
                 });
-                var row = root.querySelector('tr[data-userid="' + learner.userid + '"]');
-                if (row) {
-                    row.classList.toggle('er-obs-absent', learner.absent);
-                }
+                root.querySelectorAll('[data-absentfor="' + learner.userid + '"]').forEach(function(element) {
+                    element.classList.toggle('er-obs-absent', learner.absent);
+                });
                 root.querySelectorAll(selector('overall', learner.userid)).forEach(function(button) {
                     button.dataset.comment = learner.comment;
                     button.classList.toggle('er-obs-hascomment', learner.comment !== '');
@@ -161,9 +171,7 @@
             }
             panelTarget = {kind: kind, button: button, userid: button.dataset.userid, itemid: button.dataset.itemid || 0};
             var label = panel.querySelector('.er-obs-commentlabel');
-            var row = button.closest('tr');
-            var learner = row ? row.querySelector('.er-obs-learnerbtn') : null;
-            var who = learner ? learner.textContent.trim() : '';
+            var who = button.dataset.learner || '';
             label.textContent = (kind === 'overall' ? str.overallfor : str.commentfor)
                 .replace('{learner}', who).replace('{item}', button.dataset.name || '');
             var text = panel.querySelector('textarea');

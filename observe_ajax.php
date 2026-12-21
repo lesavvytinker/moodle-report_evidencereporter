@@ -26,7 +26,6 @@ define('AJAX_SCRIPT', true);
 
 require(__DIR__ . '/../../config.php');
 
-use report_evidencereporter\local\checklist_items;
 use report_evidencereporter\local\observations;
 
 $sessionid = required_param('session', PARAM_INT);
@@ -40,53 +39,15 @@ require_login($course, false, $cm, false, true);
 require_sesskey();
 observations::require_session($session, $cm);
 
-$learnerdata = function () use ($session): array {
-    return array_values(array_map(
-        fn($l) => ['userid' => $l->userid, 'absent' => $l->absent, 'comment' => $l->comment],
-        observations::learners((int) $session->id)
-    ));
-};
-$out = fn(stdClass $cell): array => ['userid' => $cell->userid, 'itemid' => $cell->itemid, 'mark' => $cell->mark,
-    'comment' => $cell->comment, 'checklist' => $cell->checklist];
-
 try {
-    $result = ['cells' => [], 'learners' => []];
-    switch ($action) {
-        case 'cell':
-            // Tap to cycle: not marked, Yes, No, not marked.
-            $current = observations::cell($session, $userid, $itemid)->mark;
-            $next = [checklist_items::MARK_UNDECIDED => checklist_items::MARK_YES,
-                checklist_items::MARK_YES => checklist_items::MARK_NO,
-                checklist_items::MARK_NO => checklist_items::MARK_UNDECIDED][$current] ?? checklist_items::MARK_UNDECIDED;
-            $result['cells'][] = $out(observations::set_mark($session, $userid, $itemid, $next));
-            break;
-        case 'set':
-            $mark = required_param('mark', PARAM_INT);
-            $result['cells'][] = $out(observations::set_mark($session, $userid, $itemid, $mark));
-            break;
-        case 'item':
-            observations::toggle_item($session, $itemid);
-            $result['cells'] = array_map($out, observations::cells($session));
-            break;
-        case 'learner':
-            observations::toggle_learner($session, $userid);
-            $result['cells'] = array_map($out, observations::cells($session));
-            break;
-        case 'absent':
-            observations::set_absent($session, $userid, (bool) required_param('absent', PARAM_BOOL));
-            $result['learners'] = $learnerdata();
-            break;
-        case 'comment':
-            observations::set_comment($session, $userid, $itemid, required_param('text', PARAM_TEXT));
-            $result['cells'][] = $out(observations::cell($session, $userid, $itemid));
-            break;
-        case 'overall':
-            observations::set_overall($session, $userid, required_param('text', PARAM_TEXT));
-            $result['learners'] = $learnerdata();
-            break;
-        default:
-            throw new moodle_exception('invalidparameter', 'debug');
-    }
+    $result = observations::apply_action(
+        $session,
+        $action,
+        $userid,
+        $itemid,
+        $action === 'absent' ? (int) required_param('absent', PARAM_BOOL) : optional_param('mark', 0, PARAM_INT),
+        in_array($action, ['comment', 'overall']) ? required_param('text', PARAM_TEXT) : ''
+    );
 } catch (moodle_exception $e) {
     $result = ['error' => $e->getMessage()];
 }

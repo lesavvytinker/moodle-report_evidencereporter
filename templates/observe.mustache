@@ -69,6 +69,12 @@
     {{/open}}
     <div class="er-obs-status small mb-2" role="status" aria-live="polite"></div>
 
+    {{#haslayouts}}
+    <div class="btn-group btn-group-sm flex-wrap mb-2 er-obs-layouts" role="group" aria-label="{{#str}} obslayout, report_evidencereporter {{/str}}">
+        {{#layouts}}<a href="{{url}}" class="btn {{#active}}btn-primary{{/active}}{{^active}}btn-outline-secondary{{/active}}" {{#active}}aria-current="true"{{/active}}>{{label}}</a>{{/layouts}}
+    </div>
+    {{/haslayouts}}
+
     {{#grid}}
     {{#hasrows}}
     <div class="table-responsive er-obs-gridwrap">
@@ -84,7 +90,7 @@
                     {{^hasheadings}}<th scope="col" class="er-obs-learnercol">{{#str}} obslearners, report_evidencereporter {{/str}}</th>{{/hasheadings}}
                     {{#sections}}{{#items}}
                     <th scope="col" class="er-obs-itemcol">
-                        <button type="button" class="btn btn-link p-0 er-obs-itembtn" data-action="item" data-itemid="{{id}}" title="{{text}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>
+                        <button type="button" class="btn btn-link p-0 er-obs-itembtn" data-action="item" data-itemid="{{id}}" title="{{#str}} obsmarkallforitem, report_evidencereporter {{/str}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>
                             <span class="er-obs-itemno">{{number}}</span>
                             <span class="er-obs-itemtext">{{text}}</span>
                         </button>
@@ -94,26 +100,110 @@
             </thead>
             <tbody>
                 {{#rows}}
-                <tr data-userid="{{userid}}" class="{{#absent}}er-obs-absent{{/absent}}">
+                <tr data-userid="{{userid}}" data-absentfor="{{userid}}" class="{{#absent}}er-obs-absent{{/absent}}">
                     <th scope="row" class="er-obs-learnercol">
-                        <button type="button" class="btn btn-link p-0 er-obs-learnerbtn" data-action="learner" data-userid="{{userid}}" {{#finished}}disabled{{/finished}} title="{{#str}} obsmarkallforlearner, report_evidencereporter {{/str}}">{{name}}</button>
-                        <div class="er-obs-learnertools small">
-                            <label class="me-2"><input type="checkbox" data-action="absent" data-userid="{{userid}}" {{#absent}}checked{{/absent}} {{#finished}}disabled{{/finished}}> {{#str}} obsabsent, report_evidencereporter {{/str}}</label>
-                            <button type="button" class="btn btn-link p-0 me-2 er-obs-overallbtn{{#hascomment}} er-obs-hascomment{{/hascomment}}" data-action="overall" data-userid="{{userid}}" data-name="{{name}}" data-comment="{{comment}}" {{#finished}}disabled{{/finished}}>{{#str}} obsoverall, report_evidencereporter {{/str}}</button>
-                            <a href="{{url}}">{{#str}} obsopenlearner, report_evidencereporter {{/str}}</a>
-                        </div>
+                        {{> report_evidencereporter/observe_learnertools }}
                     </th>
                     {{#cells}}
-                    <td class="er-obs-td">
-                        <button type="button" class="er-obs-cell{{#yes}} er-obs-yes{{/yes}}{{#no}} er-obs-no{{/no}}{{#earlier}} er-obs-earlier{{/earlier}}" data-action="cell" data-userid="{{userid}}" data-itemid="{{itemid}}" data-mark="{{mark}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}><span class="er-obs-symbol" aria-hidden="true">{{#yes}}✓{{/yes}}{{#no}}✗{{/no}}{{#earlier}}✓{{/earlier}}</span><span class="visually-hidden">{{itemtext}}</span></button>
-                        <button type="button" class="er-obs-commentbtn{{#hascomment}} er-obs-hascomment{{/hascomment}}" data-action="comment" data-userid="{{userid}}" data-itemid="{{itemid}}" data-comment="{{comment}}" data-name="{{itemtext}}" {{#finished}}disabled{{/finished}} title="{{#str}} comment, report_evidencereporter {{/str}}"><span aria-hidden="true">💬</span><span class="visually-hidden">{{#str}} comment, report_evidencereporter {{/str}}</span></button>
-                    </td>
+                    <td class="er-obs-td">{{> report_evidencereporter/observe_cell }}</td>
                     {{/cells}}
                 </tr>
                 {{/rows}}
             </tbody>
         </table>
     </div>
+    {{/hasrows}}
+    {{/grid}}
+
+    {{#transposed}}
+    {{#hasrows}}
+    <div class="table-responsive er-obs-gridwrap">
+        <table class="table table-bordered table-sm er-obs-grid er-obs-transposed{{#finished}} er-obs-readonly{{/finished}}">
+            <thead>
+                <tr>
+                    <th scope="col" class="er-obs-itemhead">{{#str}} obsitems, report_evidencereporter {{/str}}</th>
+                    {{#learnercols}}
+                    <th scope="col" class="er-obs-learnerhead{{#absent}} er-obs-absent{{/absent}}" data-absentfor="{{userid}}">
+                        {{> report_evidencereporter/observe_learnertools }}
+                    </th>
+                    {{/learnercols}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#itemrows}}
+                {{#hasheading}}<tr><th scope="rowgroup" colspan="{{colspan}}" class="er-obs-heading text-start">{{heading}}</th></tr>{{/hasheading}}
+                {{#items}}
+                <tr>
+                    <th scope="row" class="er-obs-itemrow">
+                        <button type="button" class="btn btn-link p-0 er-obs-itembtn" data-action="item" data-itemid="{{id}}" title="{{#str}} obsmarkallforitem, report_evidencereporter {{/str}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>
+                            <span class="er-obs-itemno">{{number}}</span>
+                            <span class="er-obs-itemtext">{{text}}</span>
+                        </button>
+                    </th>
+                    {{#cells}}
+                    <td class="er-obs-td{{#absent}} er-obs-absent{{/absent}}" data-absentfor="{{userid}}">{{> report_evidencereporter/observe_cell }}</td>
+                    {{/cells}}
+                </tr>
+                {{/items}}
+                {{/itemrows}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasrows}}
+    {{/transposed}}
+
+    {{#byitem}}
+    {{#currentitem}}
+    <div class="er-obs-byitem">
+        <form method="get" action="{{itemformurl}}" class="d-flex flex-wrap gap-2 align-items-center mb-2 er-obs-itemjump">
+            <input type="hidden" name="session" value="{{sessionid}}">
+            <input type="hidden" name="layout" value="item">
+            <input type="hidden" name="auto" value="1">
+            <label class="visually-hidden" for="er-obs-itemselect">{{#str}} obsgotoitem, report_evidencereporter {{/str}}</label>
+            <select id="er-obs-itemselect" name="item" class="form-select form-select-sm er-obs-itemselect">
+                {{#itemoptions}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/itemoptions}}
+            </select>
+            <noscript><button type="submit" class="btn btn-secondary btn-sm">{{#str}} go {{/str}}</button></noscript>
+        </form>
+        <div class="card mb-2">
+            <div class="card-body p-2">
+                {{#heading}}<div class="small text-muted">{{heading}}</div>{{/heading}}
+                <div class="fw-bold er-obs-currenttext">{{number}}. {{text}}</div>
+                {{#hascompetencies}}<div class="small text-muted">{{#competencies}}<div>{{.}}</div>{{/competencies}}</div>{{/hascompetencies}}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                    <span class="small text-muted">{{position}}</span>
+                    <button type="button" class="btn btn-outline-success btn-sm" data-action="item" data-itemid="{{id}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>{{#str}} obsallpresentyes, report_evidencereporter {{/str}}</button>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+            {{#prevurl}}<a href="{{prevurl}}" class="btn btn-secondary">← {{#str}} previous {{/str}}</a>{{/prevurl}}{{^prevurl}}<span></span>{{/prevurl}}
+            {{#nexturl}}<a href="{{nexturl}}" class="btn btn-secondary">{{#str}} next {{/str}} →</a>{{/nexturl}}
+        </div>
+    </div>
+    {{/currentitem}}
+    {{#learnerlist}}
+    <div class="er-obs-singleitem er-obs-learnerrow rounded p-2 mb-2{{#cell.yes}} er-obs-singleyes{{/cell.yes}}{{#cell.no}} er-obs-singleno{{/cell.no}}{{#absent}} er-obs-absent{{/absent}}" data-absentfor="{{userid}}">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="fw-bold">{{name}}</div>
+                <label class="small me-2"><input type="checkbox" data-action="absent" data-userid="{{userid}}" {{#absent}}checked{{/absent}} {{#finished}}disabled{{/finished}}> {{#str}} obsabsent, report_evidencereporter {{/str}}</label>
+                <a href="{{url}}" class="small">{{#str}} obsopenlearner, report_evidencereporter {{/str}}</a>
+                {{#cell.earlier}}<span class="badge bg-light text-success">{{#str}} obsseenearlier, report_evidencereporter {{/str}}</span>{{/cell.earlier}}
+            </div>
+            <div class="btn-group er-obs-bigbtns" role="group">
+                <button type="button" class="btn btn-lg er-obs-big er-obs-bigyes{{#cell.yes}} active{{/cell.yes}}" data-action="set" data-mark="1" data-userid="{{userid}}" data-itemid="{{itemid}}" aria-pressed="{{#cell.yes}}true{{/cell.yes}}{{^cell.yes}}false{{/cell.yes}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>✓ {{#str}} yes {{/str}}</button>
+                <button type="button" class="btn btn-lg er-obs-big er-obs-bigno{{#cell.no}} active{{/cell.no}}" data-action="set" data-mark="2" data-userid="{{userid}}" data-itemid="{{itemid}}" aria-pressed="{{#cell.no}}true{{/cell.no}}{{^cell.no}}false{{/cell.no}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>✗ {{#str}} no {{/str}}</button>
+            </div>
+        </div>
+        <label class="visually-hidden" for="er-obs-c{{itemid}}-{{userid}}">{{#str}} comment, report_evidencereporter {{/str}}</label>
+        <textarea id="er-obs-c{{itemid}}-{{userid}}" class="form-control form-control-sm mt-2 er-obs-itemcomment" rows="1" data-action="itemcomment" data-userid="{{userid}}" data-itemid="{{itemid}}" placeholder="{{#str}} obscommentplaceholder, report_evidencereporter {{/str}}" {{#finished}}readonly{{/finished}}>{{cell.comment}}</textarea>
+    </div>
+    {{/learnerlist}}
+    {{/byitem}}
+
+    {{^single}}
+    {{#hasrows}}
     <div class="er-obs-commentpanel card p-2 mb-3" hidden>
         <label class="fw-bold er-obs-commentlabel" for="er-obs-commenttext"></label>
         <textarea id="er-obs-commenttext" class="form-control mb-2" rows="3"></textarea>
@@ -126,7 +216,7 @@
     {{^hasrows}}
     <p class="text-muted">{{#str}} obsnolearners, report_evidencereporter {{/str}}</p>
     {{/hasrows}}
-    {{/grid}}
+    {{/single}}
 
     {{#single}}
     {{#learner}}

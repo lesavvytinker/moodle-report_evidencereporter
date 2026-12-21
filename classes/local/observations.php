@@ -41,6 +41,9 @@ class observations {
     /** @var string Marks in a session. */
     public const MARKS = 'report_evidencereporter_obsm';
 
+    /** @var string User preference: the group layout (learners, items or item). */
+    public const PREFERENCE = 'report_evidencereporter_obslayout';
+
     /** @var int Session still open: marks can change. */
     public const STATUS_OPEN = 0;
     /** @var int Session finished, with the assessor's declaration. */
@@ -109,6 +112,80 @@ class observations {
         }
         require_capability('mod/checklist:updateother', context_module::instance($cm->id));
         require_capability('report/evidencereporter:marking', context_course::instance($cm->course));
+    }
+
+    /**
+     * Do one thing in a session (a tap on the page or in the app) and say what changed.
+     *
+     * @param stdClass $session
+     * @param string $action cell (cycle the mark), set (a given mark), item (everyone present), learner (all their
+     *     items), absent, comment (on an item), overall, finish (with the declaration), reopen
+     * @param int $userid
+     * @param int $itemid
+     * @param int $mark For set; for absent and finish, 1 or 0
+     * @param string $text For comment and overall
+     * @return array cells (changed cells, see {@see cell()}), learners (userid, absent, comment)
+     */
+    public static function apply_action(
+        stdClass $session,
+        string $action,
+        int $userid = 0,
+        int $itemid = 0,
+        int $mark = 0,
+        string $text = ''
+    ): array {
+        $out = fn(stdClass $cell): array => ['userid' => $cell->userid, 'itemid' => $cell->itemid, 'mark' => $cell->mark,
+            'comment' => $cell->comment, 'checklist' => $cell->checklist];
+        $learners = fn(): array => array_values(array_map(
+            fn($l) => ['userid' => $l->userid, 'absent' => $l->absent, 'comment' => $l->comment],
+            self::learners((int) $session->id)
+        ));
+        $result = ['cells' => [], 'learners' => []];
+        switch ($action) {
+            case 'cell':
+                // Tap to cycle: not marked, Yes, No, not marked.
+                $next = [checklist_items::MARK_UNDECIDED => checklist_items::MARK_YES,
+                    checklist_items::MARK_YES => checklist_items::MARK_NO,
+                    checklist_items::MARK_NO => checklist_items::MARK_UNDECIDED];
+                $current = self::cell($session, $userid, $itemid)->mark;
+                $result['cells'][] = $out(self::set_mark($session, $userid, $itemid, $next[$current] ?? 0));
+                break;
+            case 'set':
+                $result['cells'][] = $out(self::set_mark($session, $userid, $itemid, $mark));
+                break;
+            case 'item':
+                self::toggle_item($session, $itemid);
+                $result['cells'] = array_map($out, self::cells($session));
+                break;
+            case 'learner':
+                self::toggle_learner($session, $userid);
+                $result['cells'] = array_map($out, self::cells($session));
+                break;
+            case 'absent':
+                self::set_absent($session, $userid, (bool) $mark);
+                $result['learners'] = $learners();
+                break;
+            case 'comment':
+                self::set_comment($session, $userid, $itemid, $text);
+                $result['cells'][] = $out(self::cell($session, $userid, $itemid));
+                break;
+            case 'overall':
+                self::set_overall($session, $userid, $text);
+                $result['learners'] = $learners();
+                break;
+            case 'finish':
+                if (!$mark) {
+                    throw new \moodle_exception('obsdeclarerequired', 'report_evidencereporter');
+                }
+                self::finish($session);
+                break;
+            case 'reopen':
+                self::reopen($session);
+                break;
+            default:
+                throw new \moodle_exception('invalidparameter', 'debug');
+        }
+        return $result;
     }
 
     /**
@@ -185,6 +262,28 @@ class observations {
             }
         }
         return $result;
+    }
+
+    /**
+     * The groups the current user can start a session for: their groups, and "All learners" when they may see
+     * everyone (no separate groups, or they can access all groups).
+     *
+     * @param cm_info $cm
+     * @return string[] groupid => name (0: All learners)
+     */
+    public static function group_options(cm_info $cm): array {
+        $groups = [];
+        $context = context_module::instance($cm->id);
+        if (
+            groups_get_activity_groupmode($cm) != SEPARATEGROUPS
+                || has_capability('moodle/site:accessallgroups', $context)
+        ) {
+            $groups[0] = get_string('obsalllearners', 'report_evidencereporter');
+        }
+        foreach (groups_get_activity_allowed_groups($cm) as $group) {
+            $groups[(int) $group->id] = format_string($group->name);
+        }
+        return $groups ?: [0 => get_string('obsalllearners', 'report_evidencereporter')];
     }
 
     /**

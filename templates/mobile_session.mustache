@@ -1,0 +1,169 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_evidencereporter/mobile_session
+
+    Moodle app: an observation session. One item at a time with every learner under it (big Yes and No buttons, a
+    comment each, absent), or one learner with every item and their overall comments. Each tap calls
+    report_evidencereporter_observe_update and refreshes. Uses the app's Ionic components; no example context, as it
+    only renders in the app.
+}}
+<div class="report-evidencereporter-observe">
+    <ion-item lines="none">
+        <ion-label class="ion-text-wrap">
+            <h2>{{title}}</h2>
+            <p>{{subtitle}}</p>
+        </ion-label>
+    </ion-item>
+    {{#finished}}
+    <ion-item lines="none" color="success"><ion-label class="ion-text-wrap">{{#str}} obsfinishedbanner, report_evidencereporter, {{finishedon}} {{/str}}</ion-label></ion-item>
+    {{/finished}}
+
+    {{#itemmode}}
+    {{#item}}
+    <ion-card>
+        <ion-card-header>
+            {{#heading}}<ion-card-subtitle>{{heading}}</ion-card-subtitle>{{/heading}}
+            <ion-card-title>{{number}}. {{text}}</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+            {{#competencies}}<p class="ion-text-wrap">{{competencies}}</p>{{/competencies}}
+            <p>{{position}}</p>
+            {{#open}}{{^disabled}}
+            <ion-button expand="block" fill="outline" color="success" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'item', itemid: {{id}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">
+                {{#str}} obsallpresentyes, report_evidencereporter {{/str}}
+            </ion-button>
+            {{/disabled}}{{/open}}
+        </ion-card-content>
+    </ion-card>
+    <ion-grid>
+        <ion-row>
+            <ion-col>
+                {{#previd}}<ion-button expand="block" fill="clear" core-site-plugins-new-content component="report_evidencereporter" method="mobile_session_view" [args]="{sessionid: {{sessionid}}, itemid: {{previd}}}" [samePage]="true">← {{#str}} previous {{/str}}</ion-button>{{/previd}}
+            </ion-col>
+            <ion-col>
+                {{#nextid}}<ion-button expand="block" fill="clear" core-site-plugins-new-content component="report_evidencereporter" method="mobile_session_view" [args]="{sessionid: {{sessionid}}, itemid: {{nextid}}}" [samePage]="true">{{#str}} next {{/str}} →</ion-button>{{/nextid}}
+            </ion-col>
+        </ion-row>
+    </ion-grid>
+    {{/item}}
+    <ion-list>
+        {{#learners}}
+        <ion-item lines="full">
+            <ion-label class="ion-text-wrap">
+                <h3>{{name}}</h3>
+                {{#absent}}<p>{{#str}} obsabsent, report_evidencereporter {{/str}}</p>{{/absent}}
+                {{#cell.earlier}}<p>{{#str}} obsseenearlier, report_evidencereporter {{/str}}</p>{{/cell.earlier}}
+            </ion-label>
+        </ion-item>
+        {{^absent}}
+        {{#cell}}
+        <ion-grid>
+            <ion-row>
+                <ion-col>
+                    <ion-button expand="block" size="large" color="success" fill="{{#yes}}solid{{/yes}}{{^yes}}outline{{/yes}}" {{^open}}disabled="true"{{/open}} core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'set', userid: {{userid}}, itemid: {{itemid}}, mark: {{yesmark}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">✓ {{#str}} yes {{/str}}</ion-button>
+                </ion-col>
+                <ion-col>
+                    <ion-button expand="block" size="large" color="danger" fill="{{#no}}solid{{/no}}{{^no}}outline{{/no}}" {{^open}}disabled="true"{{/open}} core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'set', userid: {{userid}}, itemid: {{itemid}}, mark: {{nomark}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">✗ {{#str}} no {{/str}}</ion-button>
+                </ion-col>
+            </ion-row>
+        </ion-grid>
+        <ion-item>
+            <ion-label position="stacked">{{#str}} comment, report_evidencereporter {{/str}}</ion-label>
+            <ion-textarea auto-grow="true" [(ngModel)]="CONTENT_OTHERDATA.{{key}}" {{^open}}readonly="true"{{/open}}></ion-textarea>
+        </ion-item>
+        {{#open}}
+        <ion-button size="small" fill="clear" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'comment', userid: {{userid}}, itemid: {{itemid}}, text: CONTENT_OTHERDATA.{{key}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">{{#str}} obsmobilesavecomment, report_evidencereporter {{/str}}</ion-button>
+        {{/open}}
+        {{/cell}}
+        {{/absent}}
+        <ion-button size="small" fill="clear" core-site-plugins-new-content component="report_evidencereporter" method="mobile_session_view" [args]="{sessionid: {{sessionid}}, userid: {{userid}}}" title="{{name}}">{{#str}} obsmobilelearner, report_evidencereporter {{/str}}</ion-button>
+        {{#open}}
+        <ion-button size="small" fill="clear" color="medium" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'absent', userid: {{userid}}, mark: {{absentmark}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">{{#absent}}{{#str}} obsmobilepresent, report_evidencereporter {{/str}}{{/absent}}{{^absent}}{{#str}} obsabsent, report_evidencereporter {{/str}}{{/absent}}</ion-button>
+        {{/open}}
+        {{/learners}}
+    </ion-list>
+    <ion-list>
+        <ion-list-header><ion-label>{{#str}} obsitems, report_evidencereporter {{/str}}</ion-label></ion-list-header>
+        {{#itemlist}}
+        <ion-item button detail="false" core-site-plugins-new-content component="report_evidencereporter" method="mobile_session_view" [args]="{sessionid: {{sessionid}}, itemid: {{id}}}" [samePage]="true">
+            <ion-label class="ion-text-wrap">{{#current}}<strong>{{label}}</strong>{{/current}}{{^current}}{{label}}{{/current}}</ion-label>
+        </ion-item>
+        {{/itemlist}}
+    </ion-list>
+    {{/itemmode}}
+
+    {{#learnermode}}
+    {{#learner}}
+    <ion-item lines="none">
+        <ion-label class="ion-text-wrap"><h2>{{name}}</h2>{{#absent}}<p>{{#str}} obsabsent, report_evidencereporter {{/str}}</p>{{/absent}}</ion-label>
+        {{#open}}
+        <ion-button slot="end" fill="outline" color="medium" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'absent', userid: {{userid}}, mark: {{absentmark}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">{{#absent}}{{#str}} obsmobilepresent, report_evidencereporter {{/str}}{{/absent}}{{^absent}}{{#str}} obsabsent, report_evidencereporter {{/str}}{{/absent}}</ion-button>
+        {{/open}}
+    </ion-item>
+    {{/learner}}
+    <ion-list>
+        {{#items}}
+        <ion-item lines="none">
+            <ion-label class="ion-text-wrap">
+                {{#heading}}<p>{{heading}}</p>{{/heading}}
+                <h3>{{number}}. {{text}}</h3>
+                {{#competencies}}<p>{{competencies}}</p>{{/competencies}}
+                {{#cell.earlier}}<p>{{#str}} obsseenearlier, report_evidencereporter {{/str}}</p>{{/cell.earlier}}
+            </ion-label>
+        </ion-item>
+        {{^learner.absent}}
+        {{#cell}}
+        <ion-grid>
+            <ion-row>
+                <ion-col>
+                    <ion-button expand="block" size="large" color="success" fill="{{#yes}}solid{{/yes}}{{^yes}}outline{{/yes}}" {{^open}}disabled="true"{{/open}} core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'set', userid: {{userid}}, itemid: {{itemid}}, mark: {{yesmark}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">✓ {{#str}} yes {{/str}}</ion-button>
+                </ion-col>
+                <ion-col>
+                    <ion-button expand="block" size="large" color="danger" fill="{{#no}}solid{{/no}}{{^no}}outline{{/no}}" {{^open}}disabled="true"{{/open}} core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'set', userid: {{userid}}, itemid: {{itemid}}, mark: {{nomark}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">✗ {{#str}} no {{/str}}</ion-button>
+                </ion-col>
+            </ion-row>
+        </ion-grid>
+        <ion-item>
+            <ion-label position="stacked">{{#str}} comment, report_evidencereporter {{/str}}</ion-label>
+            <ion-textarea auto-grow="true" [(ngModel)]="CONTENT_OTHERDATA.{{key}}" {{^open}}readonly="true"{{/open}}></ion-textarea>
+        </ion-item>
+        {{#open}}
+        <ion-button size="small" fill="clear" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'comment', userid: {{userid}}, itemid: {{itemid}}, text: CONTENT_OTHERDATA.{{key}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">{{#str}} obsmobilesavecomment, report_evidencereporter {{/str}}</ion-button>
+        {{/open}}
+        {{/cell}}
+        {{/learner.absent}}
+        {{/items}}
+    </ion-list>
+    {{#learner}}
+    <ion-item>
+        <ion-label position="stacked">{{#str}} obsoverall, report_evidencereporter {{/str}}</ion-label>
+        <ion-textarea auto-grow="true" [(ngModel)]="CONTENT_OTHERDATA.{{key}}" {{^open}}readonly="true"{{/open}}></ion-textarea>
+    </ion-item>
+    {{#open}}
+    <ion-button expand="block" fill="outline" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'overall', userid: {{userid}}, text: CONTENT_OTHERDATA.{{key}}}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">{{#str}} obsmobilesaveoverall, report_evidencereporter {{/str}}</ion-button>
+    {{/open}}
+    {{/learner}}
+    {{/learnermode}}
+
+    {{#open}}
+    <ion-button expand="block" color="primary" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'finish', mark: 1}" [preSets]="{getFromCache: 0, saveToCache: 0}" confirmMessage="{{declaration}}" refreshOnSuccess="true">{{#str}} obsfinish, report_evidencereporter {{/str}}</ion-button>
+    {{/open}}
+    {{#finished}}
+    <ion-button expand="block" fill="outline" core-site-plugins-call-ws name="report_evidencereporter_observe_update" [params]="{sessionid: {{sessionid}}, action: 'reopen'}" [preSets]="{getFromCache: 0, saveToCache: 0}" refreshOnSuccess="true">{{#str}} obsreopen, report_evidencereporter {{/str}}</ion-button>
+    {{/finished}}
+</div>

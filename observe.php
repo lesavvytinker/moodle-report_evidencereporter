@@ -49,22 +49,14 @@ if (!$session) {
     $learners = marking::get_learners((int) $course->id);
     if ($start === 'group' || $start === 'learner') {
         // Start a session.
-        $groups = [];
-        $groupmode = groups_get_activity_groupmode($cm, $course);
-        $allowed = groups_get_activity_allowed_groups($cm);
-        if ($groupmode != SEPARATEGROUPS || has_capability('moodle/site:accessallgroups', $context)) {
-            $groups[0] = $str('obsalllearners');
-        }
-        foreach ($allowed as $group) {
-            $groups[(int) $group->id] = format_string($group->name);
-        }
+        $groups = observations::group_options($cm);
         $observers = [];
         foreach (get_enrolled_users($context, 'mod/checklist:updateother', 0, 'u.*', 'u.lastname, u.firstname') as $user) {
             $observers[(int) $user->id] = fullname($user);
         }
         $observers[(int) $USER->id] = fullname($USER);
         $form = new \report_evidencereporter\form\observe_session_form(null, ['mode' => $start,
-            'learners' => array_map(fn($u) => fullname($u), $learners), 'groups' => $groups ?: [0 => $str('obsalllearners')],
+            'learners' => array_map(fn($u) => fullname($u), $learners), 'groups' => $groups,
             'observers' => $observers]);
         $active = (int) groups_get_activity_group($cm, true);
         $form->set_data(['cmid' => $cmid, 'start' => $start, 'observedate' => time(), 'observerid' => $USER->id,
@@ -259,28 +251,98 @@ if ($focus) {
         $data['nexturl'] = $pos < count($ids) - 1 ? $link($ids[$pos + 1]) : null;
     }
 } else {
-    // The group grid.
-    $data['grid'] = true;
-    $rows = [];
-    foreach ($learners as $userid => $learner) {
-        $cells = [];
+    // A group: learners down the side, items down the side, or one item at a time (phones). The choice is remembered.
+    $layouts = ['learners', 'items', 'item'];
+    $layout = optional_param('layout', '', PARAM_ALPHA);
+    if (in_array($layout, $layouts) && !optional_param('auto', 0, PARAM_BOOL)) {
+        set_user_preference(observations::PREFERENCE, $layout);
+    }
+    $saved = get_user_preferences(observations::PREFERENCE, '');
+    $layout = in_array($layout, $layouts) ? $layout : (in_array($saved, $layouts) ? $saved : 'learners');
+    $data['haslayouts'] = true;
+    $data['layoutauto'] = $saved === '' && !optional_param('layout', '', PARAM_ALPHA);
+    $data['layouts'] = array_map(fn($key) => ['key' => $key, 'label' => $str('obslayout_' . $key),
+        'active' => $key === $layout,
+        'url' => (new moodle_url($sessionurl, ['layout' => $key]))->out(false)], $layouts);
+    $learnerdata = function (int $userid, stdClass $learner) use ($sessionurl): array {
+        return ['userid' => $userid, 'name' => fullname($learner->user), 'absent' => $learner->absent,
+            'comment' => $learner->comment, 'hascomment' => $learner->comment !== '',
+            'url' => (new moodle_url($sessionurl, ['userid' => $userid]))->out(false)];
+    };
+    $data['hasrows'] = (bool) $learners;
+    if ($layout === 'learners') {
+        $data['grid'] = true;
+        $rows = [];
+        foreach ($learners as $userid => $learner) {
+            $cells = [];
+            foreach ($sections as $s) {
+                foreach ($s['items'] as $item) {
+                    $cells[] = $cell($userid, $item['id']) + ['disabled' => $item['disabled'], 'itemtext' => $item['text'],
+                        'learner' => fullname($learner->user)];
+                }
+            }
+            $rows[] = $learnerdata($userid, $learner) + ['cells' => $cells];
+        }
+        $data['rows'] = $rows;
+    } else if ($layout === 'items') {
+        // Items down the side, learners across the top.
+        $data['transposed'] = true;
+        $data['learnercols'] = [];
+        foreach ($learners as $userid => $learner) {
+            $data['learnercols'][] = $learnerdata($userid, $learner);
+        }
+        $data['itemrows'] = [];
+        foreach ($sections as $s) {
+            $rows = [];
+            foreach ($s['items'] as $item) {
+                $cells = [];
+                foreach ($learners as $userid => $learner) {
+                    $cells[] = $cell($userid, $item['id']) + ['disabled' => $item['disabled'], 'itemtext' => $item['text'],
+                        'learner' => fullname($learner->user), 'absent' => $learner->absent];
+                }
+                $rows[] = $item + ['cells' => $cells];
+            }
+            $data['itemrows'][] = ['heading' => $s['heading'], 'hasheading' => $s['heading'] !== '' && $rows,
+                'colspan' => count($learners) + 1, 'items' => $rows];
+        }
+    } else {
+        // One item at a time, every learner under it: made for phones.
+        $data['byitem'] = true;
+        $flat = [];
         foreach ($sections as $s) {
             foreach ($s['items'] as $item) {
-                $cells[] = $cell($userid, $item['id']) + ['disabled' => $item['disabled'], 'itemtext' => $item['text']];
+                $flat[$item['id']] = $item + ['heading' => $s['heading']];
             }
         }
-        $rows[] = ['userid' => $userid, 'name' => fullname($learner->user), 'absent' => $learner->absent,
-            'comment' => $learner->comment, 'hascomment' => $learner->comment !== '', 'cells' => $cells,
-            'url' => (new moodle_url($sessionurl, ['userid' => $userid]))->out(false)];
+        $ids = array_keys($flat);
+        $itemid = optional_param('item', 0, PARAM_INT);
+        $itemid = isset($flat[$itemid]) ? $itemid : (int) reset($ids);
+        if ($itemid) {
+            $pos = array_search($itemid, $ids);
+            $itemurl = fn($id) => (new moodle_url($sessionurl, ['layout' => 'item', 'auto' => 1, 'item' => $id]))->out(false);
+            $data['currentitem'] = $flat[$itemid] + [
+                'prevurl' => $pos > 0 ? $itemurl($ids[$pos - 1]) : null,
+                'nexturl' => $pos < count($ids) - 1 ? $itemurl($ids[$pos + 1]) : null,
+                'position' => $str('obsitemof', (object) ['n' => $pos + 1, 'total' => count($ids)]),
+            ];
+            $data['itemoptions'] = array_map(fn($i) => ['id' => $i['id'], 'label' => $i['number'] . '. '
+                . shorten_text($i['text'], 60), 'selected' => $i['id'] === $itemid], array_values($flat));
+            $data['itemformurl'] = $sessionurl->out_omit_querystring();
+            $data['learnerlist'] = [];
+            foreach ($learners as $userid => $learner) {
+                $data['learnerlist'][] = $learnerdata($userid, $learner) + ['cell' => $cell($userid, $itemid),
+                    'itemid' => $itemid, 'disabled' => $flat[$itemid]['disabled']];
+            }
+        }
     }
-    $data['rows'] = $rows;
-    $data['hasrows'] = (bool) $rows;
 }
 
 $config = [
     'url' => (new moodle_url('/report/evidencereporter/observe_ajax.php'))->out(false),
     'sesskey' => sesskey(),
     'session' => (int) $session->id,
+    'layoutauto' => !empty($data['layoutauto']),
+    'itemurl' => (new moodle_url($sessionurl, ['layout' => 'item', 'auto' => 1]))->out(false),
     'strings' => [
         'yes' => get_string('yes'), 'no' => get_string('no'), 'none' => $str('obsnotmarked'),
         'earlier' => $str('obsseenearlier'), 'failed' => $str('obssavefailed'), 'saved' => $str('obssaved'),

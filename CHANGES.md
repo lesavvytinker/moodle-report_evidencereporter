@@ -1,9 +1,18 @@
 # Changelog
 
-## 0.72.1 (2026-12-22)
-- Observe learners: item headings in the group grid show the item's full wording instead of being cut off after two
-  lines, and an item that starts with its own number ("1. Recognises...") isn't numbered twice. The headings row only
-  shows when the checklist has headings.
+## 0.73.0 (2026-12-22)
+- **Rows and columns.** Observing a group now has three layouts, remembered for each user: **Learners down the side**
+  (as before), **Items down the side** (learners across the top), and **One item at a time** (the item's full wording,
+  then every learner under it with big Yes and No buttons, a comment box and Absent; Previous, Next and a list to jump
+  to an item; **Yes for everyone present**). On a phone it opens in One item at a time until you choose.
+- **Moodle app.** An **Observe learners** tab in courses where you can observe on a checklist: each checklist's
+  progress, sessions in progress, and starting a session for a group or one learner (date and setting). In a session,
+  one item at a time with big Yes and No buttons for every learner, comments, Absent and Yes for everyone present; or
+  one learner with every item and their overall comments. Finish asks for the assessor's declaration. Needs the site's
+  mobile web services on (Site administration > Mobile app > Mobile settings). New web services
+  report_evidencereporter_observe_start and report_evidencereporter_observe_update.
+- Item headings in the grid show the item's full wording instead of being cut off, and an item that starts with its own
+  number ("1. Recognises...") isn't numbered twice. The headings row only shows when the checklist has headings.
 
 ## 0.72.0 (2026-12-22)
 - **Observe learners on a checklist**, without changing the Checklist plugin (checklist's More menu, the marking page,

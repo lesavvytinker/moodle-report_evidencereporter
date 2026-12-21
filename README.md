@@ -428,9 +428,11 @@ Checklists record competency evidence when they're completed, so set the checkli
 For teacher-marked checklists, **Observe learners** (in the checklist's More menu, on the marking page, or from the Marking nudge block) marks learners by tapping, without changing the Checklist plugin:
 
 - **Observe a group:** choose the group, date, setting and observer. Learners run down the side and items across the top. Tap a cell to cycle not marked, Yes, No; tap an item for everyone present; tap a learner's name for all their items. Tick **Absent** for anyone who isn't there.
+- **Layouts for a group:** Learners down the side, Items down the side, or One item at a time (every learner under one item, with big buttons: made for phones, which open in it until you choose). Each user's choice is remembered.
 - **Observe one learner:** big Yes and No buttons, a comment on each item, and **Overall comments**.
 - Every tap is saved straight away. The checklist's own marks, comments, grade and completion are kept up to date, and an item stays Yes once it's been seen on any occasion.
 - **Finish** the session with the assessor's declaration. Each session is a dated occasion that appears in the learner's feedback, the evidence pack and the summary.
+- **In the Moodle app:** an **Observe learners** tab in the course (for those who can observe there) lists each checklist with its progress and sessions in progress, starts a session for a group or one learner, and marks one item at a time or one learner at a time, with comments, overall comments, Absent and Finish. Turn on mobile web services first (Site administration > Mobile app > Mobile settings). It uses the web services `report_evidencereporter_observe_start` and `report_evidencereporter_observe_update`, which are in the Moodle app's service.
 
 ## Quiz questions as supporting evidence
 
