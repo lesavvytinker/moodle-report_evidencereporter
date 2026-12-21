@@ -111,14 +111,15 @@ class review_sheet {
      */
     public static function csv(cm_info $cm, ?stdClass $validation = null): string {
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, array_values(self::headings()), ',', '"', '');
+        // Lines end in CRLF for spreadsheet programs; line breaks inside a cell stay as they are.
+        fputcsv($handle, array_values(self::headings()), ',', '"', '', "\r\n");
         foreach (self::rows($cm, $validation) as $row) {
-            fputcsv($handle, array_values($row), ',', '"', '');
+            fputcsv($handle, array_values($row), ',', '"', '', "\r\n");
         }
         rewind($handle);
         $csv = stream_get_contents($handle);
         fclose($handle);
-        return "\xEF\xBB\xBF" . str_replace("\n", "\r\n", str_replace("\r\n", "\n", $csv));
+        return "\xEF\xBB\xBF" . $csv;
     }
 
     /**
