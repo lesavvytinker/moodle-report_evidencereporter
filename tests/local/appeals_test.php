@@ -53,7 +53,7 @@ final class appeals_test extends \advanced_testcase {
         $d->assign = $gen->create_module('assign', ['course' => $d->course->id, 'name' => 'Case study', 'grade' => 100]);
         $this->setUser($d->asha);
         $grade = ['userid' => $d->learner->id, 'rawgrade' => 40];
-        grade_update('mod/assign', $d->course->id, 'mod', 'assign', $d->assign->instance, 0, $grade);
+        grade_update('mod/assign', $d->course->id, 'mod', 'assign', $d->assign->id, 0, $grade);
         return $d;
     }
 
