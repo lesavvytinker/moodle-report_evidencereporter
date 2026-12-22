@@ -324,6 +324,9 @@ class compliance {
                 $result += marking::get_learners($courseid);
             }
         }
+        global $DB;
+        // Full records, for searching by email and ID number.
+        $result = $result ? $DB->get_records_list('user', 'id', array_keys($result)) : [];
         $search = \core_text::strtolower(trim($search));
         if ($search !== '') {
             $result = array_filter($result, fn($u) => str_contains(

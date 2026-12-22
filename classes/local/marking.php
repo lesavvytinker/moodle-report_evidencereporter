@@ -124,7 +124,8 @@ class marking {
         $comps = $DB->get_records_sql("SELECT c.id, c.path, c.competencyframeworkid
                                          FROM {competency_coursecomp} cc
                                          JOIN {competency} c ON c.id = cc.competencyid
-                                        WHERE cc.courseid = :courseid", ['courseid' => $courseid]);
+                                        WHERE cc.courseid = :courseid
+                                     ORDER BY cc.sortorder, cc.id", ['courseid' => $courseid]);
         $units = [];
         $frameworks = array_unique(array_map(fn($c) => (int) $c->competencyframeworkid, $comps));
         foreach ($frameworks as $frameworkid) {
