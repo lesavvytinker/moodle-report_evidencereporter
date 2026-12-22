@@ -16,9 +16,11 @@
 
 namespace report_evidencereporter\task;
 
+use report_evidencereporter\local\archives;
+
 /**
  * Background task: archive one course (every learner's evidence packs), as the person who asked, or the main admin for
- * automatic archives.
+ * automatic archives. If it's stopped partway, the next try carries on where it got to.
  *
  * @package    report_evidencereporter
  * @copyright  2026 Daniel Maloney
@@ -38,14 +40,17 @@ class archive_course extends \core\task\adhoc_task {
      * Make the archive.
      */
     public function execute(): void {
-        global $DB;
+        global $DB, $USER;
         $data = $this->get_custom_data();
         $courseid = (int) ($data->courseid ?? 0);
         if (!$courseid || !$DB->record_exists('course', ['id' => $courseid])) {
             mtrace('Course ' . $courseid . ' no longer exists; skipping.');
             return;
         }
-        $id = \report_evidencereporter\local\archives::build($courseid, (string) ($data->reason ?? 'manual'));
+        // Queued before 0.80.0 the archive wasn't recorded yet: use the one a first try recorded, or record it now.
+        $id = (int) ($data->archiveid ?? 0) ?: archives::unfinished($courseid)
+            ?: archives::create($courseid, (string) ($data->reason ?? archives::MANUAL), (int) $USER->id);
+        archives::run($id, (int) ($data->askedby ?? 0));
         mtrace('Archived course ' . $courseid . ' as archive ' . $id . '.');
     }
 }

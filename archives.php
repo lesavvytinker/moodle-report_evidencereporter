@@ -43,8 +43,10 @@ $baseurl = new moodle_url('/report/evidencereporter/archives.php');
 if ($action === 'make' && confirm_sesskey()) {
     $courseid = required_param('courseid', PARAM_INT);
     if ($courseid && $courseid != SITEID && $DB->record_exists('course', ['id' => $courseid])) {
-        archives::queue($courseid, (int) $USER->id);
-        redirect($baseurl, $str('archivequeued'), null, \core\output\notification::NOTIFY_SUCCESS);
+        if (archives::queue($courseid, (int) $USER->id)) {
+            redirect($baseurl, $str('archivequeued'), null, \core\output\notification::NOTIFY_SUCCESS);
+        }
+        redirect($baseurl, $str('archivealready'), null, \core\output\notification::NOTIFY_INFO);
     }
     redirect($baseurl);
 }
@@ -54,11 +56,19 @@ if ($id && !$archive) {
     throw new moodle_exception('invalidrecord', 'error', '', archives::TABLE);
 }
 
-// Download the whole archive, or one learner's file.
-if ($archive && $action === 'download' && confirm_sesskey()) {
-    [$path, $filename] = archives::download((int) $archive->id);
-    send_temp_file($path, $filename);
+// Try an unfinished archive again; prepare a download of a whole archive (both in the background).
+if ($archive && in_array($action, ['retry', 'download'], true) && confirm_sesskey()) {
+    $queued = $action === 'retry' ? archives::retry((int) $archive->id, (int) $USER->id)
+        : archives::queue_download((int) $archive->id, (int) $USER->id);
+    redirect(
+        new moodle_url($baseurl, ['id' => $archive->id]),
+        $str($queued ? ($action === 'retry' ? 'archivequeued' : 'archivedownloadqueued') : 'archivequeuefailed'),
+        null,
+        $queued ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_INFO
+    );
 }
+
+// Download one learner's file.
 if ($archive && $action === 'file' && confirm_sesskey()) {
     $name = required_param('file', PARAM_FILE);
     $file = archives::files((int) $archive->id)[$name] ?? null;
@@ -85,19 +95,42 @@ if ($archive && $action === 'delete') {
     exit;
 }
 
+// An archive's status, with how far it's got while it's being made.
+$status = function (stdClass $a) use ($str): string {
+    $colour = [archives::COMPLETE => 'bg-success text-white', archives::INCOMPLETE => 'bg-danger text-white',
+        archives::BUILDING => 'bg-secondary text-dark'];
+    $badge = html_writer::span($str('archivestatus_' . $a->status), 'badge ' . $colour[$a->status]);
+    return $badge . ($a->status === archives::BUILDING && $a->total
+        ? ' ' . html_writer::span($str('archiveprogress', ['included' => $a->learners, 'total' => $a->total]), 'small') : '');
+};
+
 echo $OUTPUT->header();
 
 if ($archive) {
     // One archive.
     echo html_writer::div(html_writer::link($baseurl, '← ' . $str('archives')), 'mb-2');
     echo $OUTPUT->heading(s($archive->coursename));
+    $building = $archive->status === archives::BUILDING;
+    $canretry = archives::can_retry($archive);
+    if ($archive->status === archives::INCOMPLETE) {
+        $failed = archives::failed((int) $archive->id);
+        echo $OUTPUT->notification(
+            ($failed ? $str('archiveincompletewarning', $failed) : $str('archiveincompletenote'))
+                . ($canretry ? ' ' . $str('archiveretrynote', archives::MAX_ATTEMPTS) : ''),
+            \core\output\notification::NOTIFY_WARNING
+        );
+    } else if ($building && $canretry) {
+        echo $OUTPUT->notification($str('archivestopped'), \core\output\notification::NOTIFY_WARNING);
+    }
     $details = [
+        get_string('status') => $status($archive),
         $str('archivecategory') => s($archive->categoryname),
         $str('archivedates') => s(($archive->startdate ? dates::date((int) $archive->startdate) : '-') . ' – '
             . ($archive->enddate ? dates::date((int) $archive->enddate) : '-')),
         $str('archivemade') => s(dates::datetime((int) $archive->timearchived) . ' (' . $str('archivereason_' . $archive->reason)
             . ')' . (($by = core_user::get_user($archive->archivedby)) ? ', ' . fullname($by) : '')),
-        $str('archivelearners') => (int) $archive->learners,
+        $str('archivelearners') => $archive->total > $archive->learners
+            ? s($str('bulkcounts', ['included' => $archive->learners, 'total' => $archive->total])) : (int) $archive->learners,
         $str('archivesize') => display_size((int) $archive->size),
         $str('archivekeepuntil') => s(dates::date((int) $archive->keepuntil)),
         $str('archivecoursenow') => $archive->coursedeleted
@@ -112,12 +145,14 @@ if ($archive) {
         $table->data[] = [html_writer::tag('strong', s($label)), $value];
     }
     echo html_writer::table($table);
-    $buttons = [$OUTPUT->single_button(
-        new moodle_url($baseurl, ['id' => $archive->id, 'action' => 'download', 'sesskey' => sesskey()]),
-        $str('archivedownload'),
-        'post',
-        ['primary' => true]
-    )];
+    $buttons = [];
+    if ($canretry) {
+        $buttons[] = $OUTPUT->single_button(
+            new moodle_url($baseurl, ['id' => $archive->id, 'action' => 'retry', 'sesskey' => sesskey()]),
+            $str('archiveretry'),
+            'post'
+        );
+    }
     if ((int) $archive->keepuntil <= time()) {
         $buttons[] = $OUTPUT->single_button(
             new moodle_url($baseurl, ['id' => $archive->id, 'action' => 'delete']),
@@ -125,7 +160,40 @@ if ($archive) {
             'get'
         );
     }
-    echo html_writer::div(implode(' ', $buttons), 'mb-3 d-flex gap-2');
+    if ($buttons) {
+        echo html_writer::div(implode(' ', $buttons), 'mb-3 d-flex gap-2');
+    }
+
+    // The whole archive: prepared in the background, in parts.
+    if (!$building) {
+        echo $OUTPUT->heading($str('archivedownloads'), 3);
+        echo html_writer::tag('p', $str('archivedownloadintro', (object) ['size' => display_size(archives::part_size())]));
+        $parts = archives::download_files((int) $archive->id, (int) $USER->id);
+        if (archives::download_pending((int) $archive->id, (int) $USER->id)) {
+            echo $OUTPUT->notification($str('archivedownloadpending'), \core\output\notification::NOTIFY_INFO);
+        } else {
+            if ($parts) {
+                $expires = (int) $parts[0]->get_timecreated() + archives::DOWNLOAD_DAYS * DAYSECS;
+                echo html_writer::tag('p', html_writer::tag('strong', s($str('archivedownloadready', dates::date($expires)))));
+                echo html_writer::alist(array_map(fn($file) => html_writer::link(moodle_url::make_pluginfile_url(
+                    $file->get_contextid(),
+                    $file->get_component(),
+                    $file->get_filearea(),
+                    $file->get_itemid(),
+                    $file->get_filepath(),
+                    $file->get_filename(),
+                    true
+                ), s($file->get_filename())) . ' (' . display_size((int) $file->get_filesize()) . ')', $parts));
+            }
+            echo html_writer::div($OUTPUT->single_button(
+                new moodle_url($baseurl, ['id' => $archive->id, 'action' => 'download', 'sesskey' => sesskey()]),
+                $str($parts ? 'archivedownloadagain' : 'archivedownload'),
+                'post',
+                $parts ? [] : ['primary' => true]
+            ), 'mb-3');
+        }
+    }
+    echo $OUTPUT->heading($str('archivelearners'), 3);
 
     $table = new html_table();
     $table->head = [get_string('fullnameuser'), get_string('idnumber'), get_string('status'), $str('bulkfile')];
@@ -178,7 +246,7 @@ if (!$list) {
 } else {
     $table = new html_table();
     $table->head = [$str('archivecourse'), $str('archivecategory'), $str('archivedates'), $str('archivemade'),
-        $str('archivelearners'), $str('archivekeepuntil'), ''];
+        get_string('status'), $str('archivelearners'), $str('archivekeepuntil')];
     $table->attributes['class'] = 'generaltable';
     foreach ($list as $a) {
         $table->data[] = [
@@ -188,12 +256,9 @@ if (!$list) {
             s(($a->startdate ? dates::date((int) $a->startdate) : '-') . ' – '
                 . ($a->enddate ? dates::date((int) $a->enddate) : '-')),
             s(dates::date((int) $a->timearchived) . ' (' . $str('archivereason_' . $a->reason) . ')'),
+            $status($a),
             (int) $a->learners,
             s(dates::date((int) $a->keepuntil)),
-            html_writer::link(
-                new moodle_url($baseurl, ['id' => $a->id, 'action' => 'download', 'sesskey' => sesskey()]),
-                $str('archivedownload')
-            ),
         ];
     }
     echo html_writer::table($table);

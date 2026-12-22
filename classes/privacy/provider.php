@@ -281,9 +281,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                   FROM {context} ctx
                   JOIN {files} f ON f.contextid = ctx.id
                  WHERE ctx.contextlevel = :contextlevel AND ctx.instanceid = :userid
-                   AND f.component = :component AND f.filearea = :filearea";
+                   AND f.component = :component AND f.filearea IN (:filearea, :archivearea)";
         $contextlist->add_from_sql($sql, ['contextlevel' => CONTEXT_USER, 'userid' => $userid,
-            'component' => 'report_evidencereporter', 'filearea' => bulk::FILEAREA]);
+            'component' => 'report_evidencereporter', 'filearea' => bulk::FILEAREA,
+            'archivearea' => archives::DOWNLOADAREA]);
         if (self::has_sample_data($userid) || self::has_archive_data($userid)) {
             $contextlist->add_system_context();
         }
@@ -460,8 +461,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         if ($context->contextlevel != CONTEXT_USER) {
             return;
         }
-        if (get_file_storage()->get_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA, false, 'id', false)) {
-            $userlist->add_user($context->instanceid);
+        foreach ([bulk::FILEAREA, archives::DOWNLOADAREA] as $area) {
+            if (get_file_storage()->get_area_files($context->id, 'report_evidencereporter', $area, false, 'id', false)) {
+                $userlist->add_user($context->instanceid);
+            }
         }
     }
 
@@ -539,6 +542,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         }
         if ($context->contextlevel == CONTEXT_USER) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
+            get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', archives::DOWNLOADAREA);
         }
     }
 
@@ -569,6 +573,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
+                get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', archives::DOWNLOADAREA);
             }
         }
     }
@@ -600,6 +605,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         }
         if ($context->contextlevel == CONTEXT_USER && in_array($context->instanceid, $userlist->get_userids())) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
+            get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', archives::DOWNLOADAREA);
         }
     }
 

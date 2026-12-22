@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.80.0 (2026-12-23)
+- **Big course archives are safer.** An archive now has a status: being made, complete or incomplete. If the background
+  task is interrupted, the next try carries on where it stopped instead of starting a second archive. Learners whose
+  evidence couldn't be included are tried again each night (up to 5 times) or with Try again. Only a complete archive
+  counts when a course is deleted.
+- **Whole-archive downloads are prepared in the background** and split into parts by size (setting: 2 GB). One learner's
+  evidence is never split. Every part has the full index, which says which part each learner is in. Parts are listed on
+  the archive's page, logged in the export register, only available to whoever asked, and deleted after 7 days (the
+  archive itself stays). One learner's file still downloads straight away.
+- **Less server disk space needed**: temporary files are cleared after each learner, not when the whole course is done.
+- **Emails** (editable): archive ready, archive incomplete (for automatic archives, to the compliance managers) and
+  archive download ready.
+- A download part is no longer made with a learner's file quietly left out if that file can't be read.
+- Upgrade: existing archives that were interrupted, or had errors, are marked incomplete and tried again.
+
 ## 0.79.0 (2026-12-23)
 - **Validators make their own independence declaration.** Someone with an account declares it in My validations: any part
   they had in designing, delivering or assessing the training, whether they're from outside the RTO, and that they'll

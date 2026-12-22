@@ -81,10 +81,13 @@ final class archives_test extends \advanced_testcase {
             $this->assertArrayHasKey($user->filename, $files);
         }
 
-        [$path, $filename] = archives::download($id);
+        $this->assertSame(archives::COMPLETE, $archive->status);
+        $parts = archives::build_download($id);
+        $this->assertCount(1, $parts);
+        $filename = $parts[0]->get_filename();
         $this->assertStringContainsString('CHCCCS007 T1', $filename);
         $zip = new \ZipArchive();
-        $this->assertTrue($zip->open($path));
+        $this->assertTrue($zip->open($parts[0]->copy_content_to_temp()));
         $names = [];
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $names[] = $zip->getNameIndex($i);
@@ -126,7 +129,9 @@ final class archives_test extends \advanced_testcase {
         $this->assertSame(1, archives::queue_due());
         $this->assertTrue(archives::pending((int) $d->course->id));
         $this->assertSame(0, archives::queue_due(), 'Already queued');
+        ob_start();
         $this->runAdhocTasks(\report_evidencereporter\task\archive_course::class);
+        ob_end_clean();
         $archives = archives::get_all((int) $d->course->id);
         $this->assertCount(1, $archives);
         $this->assertSame(archives::AUTO, reset($archives)->reason);
@@ -157,6 +162,183 @@ final class archives_test extends \advanced_testcase {
         $this->assertCount(1, $messages);
         $this->assertEquals($mia->id, $messages[0]->useridto);
         $this->assertStringContainsString('Other course', $messages[0]->subject);
+    }
+
+    /**
+     * An archive stopped partway: it's not complete, the course still counts as not archived if it's deleted, and the
+     * next try carries on, leaving learners already in it alone and trying the one it stopped on last.
+     */
+    public function test_carries_on(): void {
+        global $DB;
+        $d = $this->setup_data();
+        $id = archives::build((int) $d->course->id, archives::AUTO);
+        $ruby = $DB->get_record(archives::USERS, ['archiveid' => $id, 'userid' => $d->ruby->id]);
+        $finn = $DB->get_record(archives::USERS, ['archiveid' => $id, 'userid' => $d->finn->id]);
+        $rubyfile = (int) archives::files($id)[$ruby->filename]->get_id();
+
+        // As if the server stopped while Finn's packs were being made.
+        archives::files($id)[$finn->filename]->delete();
+        $DB->update_record(archives::USERS, (object) ['id' => $finn->id, 'filename' => '', 'failed' => 1]);
+        $DB->update_record(archives::TABLE, (object) ['id' => $id, 'status' => archives::BUILDING, 'learners' => 1,
+            'timecompleted' => 0]);
+        $this->assertFalse(archives::queue_download($id, (int) get_admin()->id), 'Not while it is being made');
+        $this->assertTrue(archives::can_retry(archives::get($id)));
+        $this->assertSame([], archives::due_courses(), 'Carried on with, not started again');
+        $this->assertSame(1, archives::resume_unfinished());
+        $this->assertSame(0, archives::resume_unfinished(), 'Already queued');
+        $this->assertSame(0, archives::queue((int) $d->course->id, (int) get_admin()->id), 'Already being made');
+        ob_start();
+        $this->runAdhocTasks(\report_evidencereporter\task\archive_course::class);
+        ob_end_clean();
+
+        $this->assertCount(1, archives::get_all((int) $d->course->id), 'The same archive');
+        $archive = archives::get($id);
+        $this->assertSame(archives::COMPLETE, $archive->status);
+        $this->assertEquals([2, 2, 2], [$archive->learners, $archive->total, $archive->attempts]);
+        $files = archives::files($id);
+        $this->assertCount(2, $files);
+        $this->assertSame($rubyfile, (int) $files[$ruby->filename]->get_id(), 'Ruby was already in it');
+        $this->assertEquals(array_sum(array_map(fn($f) => $f->get_filesize(), $files)), $archive->size);
+    }
+
+    /**
+     * After enough tries an unfinished archive is left incomplete and the compliance managers are told, once; trying again
+     * by hand starts the count again and tells whoever asked. A course deleted with only that is reported.
+     */
+    public function test_incomplete(): void {
+        global $DB;
+        $d = $this->setup_data();
+        $mia = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        assign_capability(validation::CAPABILITY, CAP_ALLOW, $role, \context_system::instance());
+        role_assign($role, $mia->id, \context_system::instance());
+        $sink = $this->redirectMessages();
+        $id = archives::build((int) $d->course->id, archives::AUTO);
+        $this->assertCount(0, $sink->get_messages(), 'Nothing to say about an automatic archive that worked');
+        $DB->set_field(archives::USERS, 'failed', 1, ['archiveid' => $id, 'userid' => $d->finn->id]);
+        $DB->update_record(archives::TABLE, (object) ['id' => $id, 'status' => archives::BUILDING,
+            'attempts' => archives::MAX_ATTEMPTS]);
+        $this->assertSame(0, archives::resume_unfinished());
+        $this->assertSame(archives::INCOMPLETE, archives::get($id)->status);
+        $this->assertSame(0, archives::resume_unfinished());
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertEquals($mia->id, $messages[0]->useridto);
+        $this->assertStringContainsString('incomplete', $messages[0]->subject);
+
+        // An incomplete archive can be downloaded, and says so.
+        $parts = archives::build_download($id);
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($parts[0]->copy_content_to_temp()));
+        $this->assertStringContainsString('incomplete', $zip->getFromName('README.txt'));
+        $zip->close();
+
+        $sink->clear();
+        $this->assertTrue(archives::retry($id, (int) get_admin()->id));
+        ob_start();
+        $this->runAdhocTasks(\report_evidencereporter\task\archive_course::class);
+        ob_end_clean();
+        $this->assertSame(archives::COMPLETE, archives::get($id)->status);
+        $this->assertEqualsCanonicalizing(
+            [(int) $mia->id, (int) get_admin()->id],
+            array_map(fn($m) => (int) $m->useridto, $sink->get_messages())
+        );
+        $this->assertFalse(archives::retry($id, (int) get_admin()->id), 'Nothing left to do');
+
+        // Deleted with only an unfinished archive: reported.
+        $sink->clear();
+        $DB->set_field(archives::TABLE, 'status', archives::BUILDING, ['id' => $id]);
+        $this->assertTrue(archives::course_deleted((int) $d->course->id, 'CHCCCS007', true));
+        $this->assertSame(archives::INCOMPLETE, archives::get($id)->status);
+        $this->assertCount(1, $sink->get_messages());
+        $sink->close();
+    }
+
+    /**
+     * Parts by size: in order, never over the limit, except one learner bigger than it.
+     */
+    public function test_plan_parts(): void {
+        $this->assertSame([['a', 'b'], ['c'], ['d', 'e']], archives::plan_parts(
+            ['a' => 40, 'b' => 60, 'c' => 250, 'd' => 1, 'e' => 99],
+            100
+        ));
+        $this->assertSame([[]], archives::plan_parts([], 100));
+    }
+
+    /**
+     * A download too big for one file: made in the background in parts, each logged; whoever asked is told; a part made
+     * before an interruption is kept; removed with the learner, and after a week.
+     */
+    public function test_download_in_parts(): void {
+        global $DB, $USER;
+        $d = $this->setup_data();
+        $id = archives::build((int) $d->course->id);
+        $admin = (int) $USER->id;
+        // The setting is in MB, so make the files look big enough for two parts.
+        set_config('archivepartsize', 1, 'report_evidencereporter');
+        $DB->set_field('files', 'filesize', 900 * 1024, ['filearea' => archives::FILEAREA, 'itemid' => $id]);
+        $DB->set_field_select('files', 'filesize', 0, "filearea = ? AND filename = '.'", [archives::FILEAREA]);
+
+        $sink = $this->redirectMessages();
+        $this->assertTrue(archives::queue_download($id, $admin));
+        $this->assertTrue(archives::download_pending($id, $admin));
+        $this->assertFalse(archives::queue_download($id, $admin), 'Already asked for');
+        ob_start();
+        $this->runAdhocTasks(\report_evidencereporter\task\archive_download::class);
+        ob_end_clean();
+        $messages = $sink->get_messages();
+        $sink->close();
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('download is ready', $messages[0]->subject);
+
+        $parts = archives::download_files($id, $admin);
+        $this->assertCount(2, $parts);
+        $this->assertStringContainsString('part 1 of 2', $parts[0]->get_filename());
+        $this->assertSame(2, $DB->count_records(exports::TABLE, ['type' => exports::TYPE_BULK]));
+        $learners = [];
+        foreach ($parts as $part) {
+            $zip = new \ZipArchive();
+            $this->assertTrue($zip->open($part->copy_content_to_temp()));
+            $this->assertSame(3, $zip->numFiles);
+            $this->assertStringContainsString('Ruby Reyes', $zip->getFromName('index.csv'));
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $learners[] = $zip->getNameIndex($i);
+            }
+            $zip->close();
+        }
+        $this->assertCount(4, array_unique($learners), 'Different learners in each part');
+
+        // Interrupted after the first part: only the second is made again.
+        $first = (int) $parts[0]->get_id();
+        $parts[1]->delete();
+        $parts = archives::build_download($id);
+        $this->assertCount(2, $parts);
+        $this->assertSame($first, (int) $parts[0]->get_id());
+
+        // Old downloads go; the archive stays.
+        $DB->set_field('files', 'timecreated', time() - 8 * DAYSECS, ['id' => $first]);
+        $this->assertSame(1, archives::delete_downloads());
+        $this->assertCount(1, archives::download_files($id, $admin));
+        archives::remove_users([(int) $d->ruby->id]);
+        $this->assertSame([], archives::download_files($id, $admin));
+        $this->assertCount(1, archives::files($id));
+    }
+
+    /**
+     * Temporary files are cleared as it goes, and two learners with the same name and ID number each keep their file.
+     */
+    public function test_temp_files_and_names(): void {
+        $d = $this->setup_data();
+        foreach ([1, 2] as $n) {
+            $this->getDataGenerator()->create_and_enrol($d->course, 'student', ['firstname' => 'Sam', 'lastname' => 'Same',
+                'idnumber' => 'S100']);
+        }
+        $before = glob(get_request_storage_directory() . '/*', GLOB_ONLYDIR);
+        $id = archives::build((int) $d->course->id);
+        archives::build_download($id);
+        $this->assertSame($before, glob(get_request_storage_directory() . '/*', GLOB_ONLYDIR));
+        $this->assertCount(4, archives::files($id));
+        $this->assertEquals(4, archives::get($id)->learners);
     }
 
     /**

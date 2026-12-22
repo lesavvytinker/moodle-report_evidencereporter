@@ -17,7 +17,8 @@
 namespace report_evidencereporter\task;
 
 /**
- * Scheduled task: archive courses that ended the set number of days ago (each in its own background task).
+ * Scheduled task: archive courses that ended the set number of days ago, and carry on with unfinished archives (each
+ * in its own background task).
  *
  * @package    report_evidencereporter
  * @copyright  2026 Daniel Maloney
@@ -37,6 +38,7 @@ class archive_ended extends \core\task\scheduled_task {
      * Queue the archives.
      */
     public function execute(): void {
+        mtrace('Carrying on with ' . \report_evidencereporter\local\archives::resume_unfinished() . ' unfinished archives.');
         mtrace('Queued ' . \report_evidencereporter\local\archives::queue_due() . ' course archives.');
     }
 }

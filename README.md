@@ -323,6 +323,22 @@ Each learner and unit gets a status, most serious first:
 
 Names link to the learner's evidence summary for the unit. Download every line (CSV, Excel and other formats) during the same session. The uploaded file isn't kept: each run is logged with who ran it, when, the file's name and SHA-256 checksum, and the totals, as a record that reconciliation is done.
 
+## Course archives
+
+*Site administration → Reports → Course archives* (capability *report/evidencereporter:archives*, managers by default)
+keeps every learner's evidence packs for a course at site level, so they survive the course being deleted.
+
+- **Made** automatically a set number of days after a course ends, or with *Archive now*. Both run in the background, one
+  learner at a time.
+- **Status:** *Being made* (with how many learners so far), *Complete*, or *Incomplete* when some learners' evidence
+  couldn't be included; the archive's page says who and why. If the task is interrupted, the next try carries on where it
+  stopped. Unfinished archives are tried again each night, up to 5 times, or with *Try again*.
+- **Downloading:** one learner's file downloads straight away. *Prepare download* makes the whole archive in the
+  background, split into parts no bigger than the setting (2 GB by default), and emails you when it's ready. Parts are
+  deleted after 7 days; the archive stays. The server needs free temporary space for about one part, plus room in Moodle's
+  file storage for the parts until they're deleted.
+- **Deleting a course** with results and no complete archive emails the compliance managers.
+
 ## Export register
 
 **Site administration → Reports → Export register** (capability *See the export register*, managers by default) records every evidence pack, bulk download and sample download as it's made: when, who, the type, the learner (or how many learners), what it covered, the redaction and feedback choices, the file name and size, and the **SHA-256 checksum of the ZIP**, plus the checksum of the manifest inside it.

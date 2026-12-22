@@ -136,10 +136,18 @@ function report_evidencereporter_pluginfile($course, $cm, $context, $filearea, $
         }
         send_stored_file($file, 0, 0, true, $options);
     }
-    if ($context->contextlevel != CONTEXT_USER || $filearea !== \report_evidencereporter\local\bulk::FILEAREA) {
+    // Bulk downloads and prepared archive downloads: only for whoever asked for them.
+    $isarchive = $filearea === \report_evidencereporter\local\archives::DOWNLOADAREA;
+    if (
+        $context->contextlevel != CONTEXT_USER
+        || ($filearea !== \report_evidencereporter\local\bulk::FILEAREA && !$isarchive)
+    ) {
         return false;
     }
     require_login(null, false);
+    if ($isarchive) {
+        require_capability(\report_evidencereporter\local\archives::CAPABILITY, context_system::instance());
+    }
     if ((int) $context->instanceid !== (int) $USER->id) {
         return false;
     }

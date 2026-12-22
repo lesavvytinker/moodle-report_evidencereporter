@@ -51,6 +51,9 @@ class email_templates {
         'appealassigned' => ['learner', 'name', 'course', 'due'],
         'appealdecided' => ['name', 'course', 'outcome'],
         'notarchived' => ['course'],
+        'archiveready' => ['course'],
+        'archiveincomplete' => ['course'],
+        'archivedownload' => ['course', 'days'],
     ];
     /** @var string[] Placeholders every email can use. */
     public const COMMON = ['recipient', 'site', 'org'];
@@ -329,6 +332,13 @@ class email_templates {
                     [$str('emaill_openappeal'), $url]];
             case 'notarchived':
                 return [[$str('archivecourse'), $v['course']], [$str('emaill_openarchives'), $url]];
+            case 'archiveready':
+            case 'archiveincomplete':
+                return [[$str('archivecourse'), $v['course']], [$str('archivelearners'), $str('bulkcounts', [
+                    'included' => $email === 'archiveready' ? 24 : 23, 'total' => 24])], [$str('emaill_openarchive'), $url]];
+            case 'archivedownload':
+                return [[$str('archivecourse'), $v['course']], [$str('archivefiles'), '3 (' . display_size(5 * 1024 ** 3) . ')'],
+                    [$str('emaill_download'), $url]];
             case 'appealdecided':
                 return [[$str('appealoutcome'), 'The answer to question 4 meets the criterion.'],
                     [$str('appealnextsteps'), 'Reassessed by Ben Assessor by 2 April 2027.'], [$str('emaill_openappeal'), $url]];

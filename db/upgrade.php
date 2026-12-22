@@ -872,5 +872,47 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027012700, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027013000) {
+        // Course archives have a status, so one that was interrupted is no longer taken for a finished one.
+        $table = new xmldb_table('report_evidencereporter_arc');
+        $fields = [
+            new xmldb_field('status', XMLDB_TYPE_CHAR, '12', null, XMLDB_NOTNULL, null, 'building', 'coursedeleted'),
+            new xmldb_field('total', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'status'),
+            new xmldb_field('attempts', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0', 'total'),
+            new xmldb_field('timecompleted', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'attempts'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        $table = new xmldb_table('report_evidencereporter_arcu');
+        $field = new xmldb_field('failed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'status');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // Learners with an error noted. An archive was only given its learner count when it finished: none means it was
+        // interrupted (or the course had no learners, and trying again finishes it straight away).
+        $error = rtrim(get_string('bulkerror', 'report_evidencereporter', ''));
+        $DB->set_field_select(
+            'report_evidencereporter_arcu',
+            'failed',
+            1,
+            $DB->sql_like('status', '?'),
+            [$DB->sql_like_escape($error) . '%']
+        );
+        foreach ($DB->get_records('report_evidencereporter_arc') as $archive) {
+            $failed = $DB->record_exists('report_evidencereporter_arcu', ['archiveid' => $archive->id, 'failed' => 1]);
+            $complete = $archive->learners > 0 && !$failed;
+            $DB->update_record('report_evidencereporter_arc', (object) [
+                'id' => $archive->id,
+                'status' => $complete ? 'complete' : 'incomplete',
+                'total' => $DB->count_records('report_evidencereporter_arcu', ['archiveid' => $archive->id]),
+                'timecompleted' => $complete ? $archive->timearchived : 0,
+            ]);
+        }
+        upgrade_plugin_savepoint(true, 2027013000, 'report', 'evidencereporter');
+    }
+
     return true;
 }

@@ -184,6 +184,13 @@ if ($hassiteconfig && $settings) {
         \report_evidencereporter\local\archives::KEEP_YEARS,
         PARAM_INT
     ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/archivepartsize',
+        get_string('settings_archivepartsize', 'report_evidencereporter'),
+        get_string('settings_archivepartsize_desc', 'report_evidencereporter'),
+        \report_evidencereporter\local\archives::PART_MB,
+        PARAM_INT
+    ));
 
     // Branding.
     $settings->add(new admin_setting_heading(

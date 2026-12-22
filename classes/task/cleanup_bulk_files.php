@@ -38,5 +38,6 @@ class cleanup_bulk_files extends \core\task\scheduled_task {
      */
     public function execute(): void {
         mtrace('Deleted ' . \report_evidencereporter\local\bulk::cleanup() . ' expired bulk downloads.');
+        mtrace('Deleted ' . \report_evidencereporter\local\archives::delete_downloads() . ' expired archive downloads.');
     }
 }
