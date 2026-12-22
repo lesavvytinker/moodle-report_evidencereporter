@@ -153,4 +153,65 @@ final class compliance_test extends \advanced_testcase {
         $this->assertSame($d->unitid, (int) $data->competencyid);
         $this->assertCount(2, $data->userids);
     }
+
+    /**
+     * Summaries: none checked with no time; all checked with time, then from the cache; a second unit in a sibling
+     * qualification under the top category; filters, sorting and totals; forgetting clears the cache.
+     */
+    public function test_summaries_filters_and_sorting(): void {
+        $d = $this->setup_data();
+        $gen = $this->getDataGenerator();
+        $cgen = $gen->get_plugin_generator('core_competency');
+        // A second qualification beside the first, under a parent.
+        $top = $gen->create_category(['name' => 'Community services']);
+        $d->category->update(['parent' => $top->id]);
+        $other = $gen->create_category(['name' => 'CHC43015', 'parent' => $top->id]);
+        $course2 = $gen->create_course(['category' => $other->id, 'shortname' => 'CHCAGE011 T1 2027']);
+        $fw = $cgen->create_framework(['shortname' => 'CHCAGE011', 'idnumber' => 'CHCAGE011-FW']);
+        $unit2 = $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'idnumber' => 'CHCAGE011',
+            'shortname' => 'Provide support to people living with dementia']);
+        $pc2 = $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'parentid' => $unit2->get('id')]);
+        $cgen->create_course_competency(['courseid' => $course2->id, 'competencyid' => $pc2->get('id')]);
+        $topid = (int) $top->id;
+
+        $none = compliance::summaries($topid, 0);
+        $this->assertSame(2, $none->total);
+        $this->assertSame(2, $none->pending);
+        $this->assertSame([], $none->rows);
+
+        $all = compliance::summaries($topid, 60);
+        $this->assertSame(0, $all->pending);
+        $this->assertCount(2, $all->rows);
+        $s1 = $all->rows[$d->unitid];
+        $s2 = $all->rows[(int) $unit2->get('id')];
+        $this->assertSame([(int) $d->category->id => 'CHC52025'], $s1->branches);
+        $this->assertSame([(int) $other->id => 'CHC43015'], $s2->branches);
+        $this->assertSame(1, $s1->toolsnotreviewed);
+        $this->assertSame(0, $s2->tools);
+        $this->assertCount(3, $s1->learnerids);
+        // From the cache, even with no time to check.
+        $this->assertCount(2, compliance::summaries($topid, 0)->rows);
+
+        $rows = $all->rows;
+        $this->assertSame([$d->unitid], array_keys(compliance::filter_sort($rows, ['issue' => 'notreviewed'])));
+        $this->assertSame([(int) $unit2->get('id')], array_keys(compliance::filter_sort($rows, ['issue' => 'notools'])));
+        $inother = compliance::filter_sort($rows, ['branch' => (int) $other->id]);
+        $this->assertSame([(int) $unit2->get('id')], array_keys($inother));
+        $this->assertCount(1, compliance::filter_sort($rows, ['unit' => 'dementia']));
+        $this->assertCount(1, compliance::filter_sort($rows, ['unit' => 'chcccs007 t1']));
+        $byunit = array_keys(compliance::filter_sort($rows, [], 'unit'));
+        $this->assertSame([(int) $unit2->get('id'), $d->unitid], $byunit, 'CHCAGE011 before CHCCCS007');
+        $this->assertSame(array_reverse($byunit), array_keys(compliance::filter_sort($rows, [], 'unit', true)));
+        $bylearners = compliance::filter_sort($rows, [], 'learners');
+        $this->assertSame($d->unitid, array_key_first($bylearners), 'Units without learners last');
+
+        $totals = compliance::totals_from_summaries($rows);
+        $this->assertSame(2, $totals->units);
+        $this->assertSame(2, $totals->red);
+        $this->assertSame(3, $totals->learners);
+        $this->assertSame(1, $totals->competent);
+
+        compliance::forget($topid);
+        $this->assertSame(2, compliance::summaries($topid, 0)->pending);
+    }
 }

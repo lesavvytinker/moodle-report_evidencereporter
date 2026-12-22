@@ -46,15 +46,20 @@ class compliance {
      *
      * @param int $categoryid
      * @param int|null $now
+     * @param int[]|null $only Just these units (default every unit in the category)
      * @return stdClass[] unitid => schedule row (see {@see validation_schedule::build()}) plus courseids, cms (cm_info[]),
      *     gaps, learners (userid => course ids), competent, assessors (userid => credential status or null),
      *     credentialissues, improvements (open items), overdueactions, level, reasons (string[])
      */
-    public static function units(int $categoryid, ?int $now = null): array {
+    public static function units(int $categoryid, ?int $now = null, ?array $only = null): array {
         global $DB;
         $now = $now ?? time();
-        $rows = validation_schedule::sort(validation_schedule::build($categoryid, $now));
+        $rows = validation_schedule::sort(validation_schedule::build($categoryid, $now, $only));
         $improvements = array_filter(improvements::get_all($now), fn($i) => $i->status === 'open');
+        // Courses are shared by the units they deliver (clusters): look each up once.
+        $learnersof = [];
+        $assessorsof = [];
+        $credential = [];
         foreach ($rows as $unitid => $row) {
             $row->courseids = $row->unit->courseids;
             $row->cms = [];
@@ -66,12 +71,18 @@ class compliance {
                     $row->cms[(int) $cmid] = $assessment->cm;
                 }
                 $row->gaps += (int) mapping_matrix::build($courseid, $unitid)->gaps;
-                foreach (array_keys(marking::get_learners($courseid)) as $userid) {
+                $learnersof[$courseid] ??= array_keys(marking::get_learners($courseid));
+                foreach ($learnersof[$courseid] as $userid) {
                     $row->learners[(int) $userid][] = $courseid;
                 }
-                $context = \context_course::instance($courseid);
-                foreach (get_enrolled_users($context, 'report/evidencereporter:marking', 0, 'u.id') as $user) {
-                    $row->assessors[(int) $user->id] = credentials::status((int) $user->id, $now);
+                if (!isset($assessorsof[$courseid])) {
+                    $context = \context_course::instance($courseid);
+                    $enrolled = get_enrolled_users($context, 'report/evidencereporter:marking', 0, 'u.id');
+                    $assessorsof[$courseid] = array_keys($enrolled);
+                }
+                foreach ($assessorsof[$courseid] as $userid) {
+                    $credential[$userid] ??= credentials::status((int) $userid, $now);
+                    $row->assessors[(int) $userid] = $credential[$userid];
                 }
             }
             $row->competent = self::count_competent($unitid, $row->courseids, array_keys($row->learners));
@@ -85,6 +96,262 @@ class compliance {
             $row->appealcounts = appeals::counts($row->appeals, $now);
             [$row->level, $row->reasons] = self::level($row);
         }
+        return $rows;
+    }
+
+    /** @var string Cache of each unit's summary row. */
+    public const CACHE = 'compliance';
+    /** @var int Units checked per batch while building the summaries. */
+    public const BATCH = 5;
+    /** @var string[] Columns the list can be sorted by. */
+    public const SORTS = ['light', 'unit', 'qualification', 'tools', 'gaps', 'validation', 'assessors', 'actions', 'appeals',
+        'learners'];
+    /** @var string[] Problems the list can be filtered to. */
+    public const ISSUES = ['notreviewed', 'changed', 'gaps', 'validation', 'credentials', 'actions', 'appeals', 'notools'];
+
+    /**
+     * A unit's row cut down to what the list, filters, sorting and tiles need (it's cached).
+     *
+     * @param stdClass $row From {@see units()}
+     * @param int $categoryid The category chosen (for the qualification each course sits in)
+     * @param int|null $now
+     * @return stdClass
+     */
+    public static function summary(stdClass $row, int $categoryid, ?int $now = null): stdClass {
+        $branches = [];
+        foreach ($row->courseids as $courseid) {
+            $branch = self::branch((int) $courseid, $categoryid);
+            $branches[$branch->id] = $branch->name;
+        }
+        $actions = [];
+        foreach ($row->improvements as $item) {
+            $actions[$item->key] = (bool) $item->overdue;
+        }
+        return (object) [
+            'unitid' => (int) $row->unit->id,
+            'label' => (string) $row->unit->label,
+            'courseids' => array_map('intval', $row->courseids),
+            'courses' => array_values($row->courses),
+            'branches' => $branches,
+            'level' => $row->level,
+            'reasons' => $row->reasons,
+            'tools' => (int) $row->tools,
+            'toolsnotreviewed' => (int) $row->toolsnotreviewed,
+            'toolschanged' => (int) $row->toolschanged,
+            'gaps' => (int) $row->gaps,
+            'status' => $row->status,
+            'due' => (int) $row->due,
+            'assessors' => count($row->assessors),
+            'credentialissues' => (int) $row->credentialissues,
+            'assessorissues' => array_keys(array_filter(
+                $row->assessors,
+                fn($st) => in_array($st, [credentials::LAPSED, credentials::MISSING], true)
+            )),
+            'actions' => count($row->improvements),
+            'overdueactions' => (int) $row->overdueactions,
+            'actionkeys' => $actions,
+            'appealsopen' => (int) ($row->appealcounts->open ?? 0),
+            'appealsoverdue' => (int) ($row->appealcounts->overdue ?? 0),
+            'learnerids' => array_map('intval', array_keys($row->learners)),
+            'competent' => (int) $row->competent,
+            'time' => $now ?? time(),
+        ];
+    }
+
+    /**
+     * The branch of the chosen category a course sits in: the chosen category's child that holds it (usually the
+     * qualification when the top level is chosen), or the chosen category itself.
+     *
+     * @param int $courseid
+     * @param int $categoryid
+     * @return stdClass id, name
+     */
+    public static function branch(int $courseid, int $categoryid): stdClass {
+        static $paths = [];
+        $course = get_course($courseid);
+        $category = \core_course_category::get((int) $course->category, IGNORE_MISSING, true);
+        $path = $category ? array_map('intval', array_values(array_filter(explode('/', $category->path)))) : [];
+        $at = $categoryid ? array_search($categoryid, $path, true) : -1;
+        $id = $at === false ? (int) $course->category : ($path[$at + 1] ?? ($categoryid ?: (int) $course->category));
+        if (!isset($paths[$id])) {
+            $branch = \core_course_category::get($id, IGNORE_MISSING, true);
+            $paths[$id] = $branch ? format_string($branch->name) : '';
+        }
+        return (object) ['id' => $id, 'name' => $paths[$id]];
+    }
+
+    /**
+     * Cache key for a unit's summary (its courses are part of it, so a new course means a fresh check).
+     *
+     * @param int $unitid
+     * @param int[] $courseids
+     * @param int $categoryid
+     * @return string
+     */
+    private static function cache_key(int $unitid, array $courseids, int $categoryid): string {
+        sort($courseids);
+        return 'u' . $unitid . 'c' . $categoryid . 'h' . substr(sha1(implode(',', $courseids)), 0, 16);
+    }
+
+    /**
+     * Every unit's summary for a category, from the cache where it's there; units not yet checked are checked a few at
+     * a time until the time budget runs out, so a big category (or the top level) builds over a few page loads instead
+     * of timing out.
+     *
+     * @param int $categoryid
+     * @param int $budget Seconds to spend checking units on this request
+     * @param bool $refresh Check every unit again
+     * @param int|null $now
+     * @return stdClass rows (unitid => summary), pending (units still to check), total, checkedat (oldest check)
+     */
+    public static function summaries(int $categoryid, int $budget = 15, bool $refresh = false, ?int $now = null): stdClass {
+        $now = $now ?? time();
+        $start = microtime(true);
+        $cache = \cache::make('report_evidencereporter', self::CACHE);
+        $units = validation_schedule::get_units($categoryid);
+        $keys = [];
+        foreach ($units as $unitid => $unit) {
+            $keys[(int) $unitid] = self::cache_key((int) $unitid, $unit->courseids, $categoryid);
+        }
+        if ($refresh) {
+            self::forget($categoryid);
+        }
+        $cached = $keys ? $cache->get_many(array_values($keys)) : [];
+        $rows = [];
+        $todo = [];
+        foreach ($keys as $unitid => $key) {
+            if (!empty($cached[$key])) {
+                $rows[$unitid] = $cached[$key];
+            } else {
+                $todo[] = $unitid;
+            }
+        }
+        while ($todo && microtime(true) - $start < $budget) {
+            $batch = array_splice($todo, 0, self::BATCH);
+            $store = [];
+            foreach (self::units($categoryid, $now, $batch) as $unitid => $row) {
+                $rows[(int) $unitid] = self::summary($row, $categoryid, $now);
+                $store[$keys[(int) $unitid]] = $rows[(int) $unitid];
+            }
+            $cache->set_many($store);
+        }
+        $times = array_map(fn($r) => (int) $r->time, $rows);
+        return (object) [
+            'rows' => $rows,
+            'pending' => count($todo),
+            'total' => count($keys),
+            'checkedat' => $times ? min($times) : $now,
+        ];
+    }
+
+    /**
+     * Forget a category's cached summaries, so every unit is checked again.
+     *
+     * @param int $categoryid
+     */
+    public static function forget(int $categoryid): void {
+        $keys = [];
+        foreach (validation_schedule::get_units($categoryid) as $unitid => $unit) {
+            $keys[] = self::cache_key((int) $unitid, $unit->courseids, $categoryid);
+        }
+        if ($keys) {
+            \cache::make('report_evidencereporter', self::CACHE)->delete_many($keys);
+        }
+    }
+
+    /**
+     * Keep a unit's cached summary up to date after checking it in full (the unit page).
+     *
+     * @param stdClass $row From {@see units()}
+     * @param int $categoryid
+     */
+    public static function remember(stdClass $row, int $categoryid): void {
+        $cache = \cache::make('report_evidencereporter', self::CACHE);
+        $cache->set(self::cache_key((int) $row->unit->id, $row->courseids, $categoryid), self::summary($row, $categoryid));
+    }
+
+    /**
+     * Does a summary have a problem of this kind?
+     *
+     * @param stdClass $s
+     * @param string $issue One of {@see ISSUES}
+     * @return bool
+     */
+    public static function has_issue(stdClass $s, string $issue): bool {
+        switch ($issue) {
+            case 'notreviewed':
+                return $s->toolsnotreviewed > 0;
+            case 'changed':
+                return $s->toolschanged > 0;
+            case 'gaps':
+                return $s->gaps > 0;
+            case 'validation':
+                return in_array($s->status, ['overdue', 'duesoon', 'never'], true);
+            case 'credentials':
+                return $s->credentialissues > 0;
+            case 'actions':
+                return $s->actions > 0;
+            case 'appeals':
+                return $s->appealsopen > 0;
+            case 'notools':
+                return $s->tools === 0;
+        }
+        return true;
+    }
+
+    /**
+     * Filter and sort summaries.
+     *
+     * @param stdClass[] $rows
+     * @param array $filters light (red, amber, green), issue (see {@see ISSUES}), branch (category id), unit (text)
+     * @param string $sort One of {@see SORTS}
+     * @param bool $desc
+     * @return stdClass[]
+     */
+    public static function filter_sort(array $rows, array $filters, string $sort = 'light', bool $desc = false): array {
+        $light = (string) ($filters['light'] ?? '');
+        $issue = (string) ($filters['issue'] ?? '');
+        $branch = (int) ($filters['branch'] ?? 0);
+        $text = \core_text::strtolower(trim((string) ($filters['unit'] ?? '')));
+        $rows = array_filter($rows, function ($s) use ($light, $issue, $branch, $text) {
+            return ($light === '' || $s->level === $light)
+                && ($issue === '' || self::has_issue($s, $issue))
+                && (!$branch || isset($s->branches[$branch]))
+                && ($text === '' || strpos(\core_text::strtolower($s->label . ' ' . implode(' ', $s->courses)), $text) !== false);
+        });
+        $order = [self::RED => 0, self::AMBER => 1, self::GREEN => 2];
+        $validation = ['overdue' => 0, 'never' => 1, 'duesoon' => 2, 'ok' => 3];
+        $key = function (stdClass $s) use ($sort, $order, $validation) {
+            switch ($sort) {
+                case 'unit':
+                    return [\core_text::strtolower($s->label)];
+                case 'qualification':
+                    return [\core_text::strtolower(implode(', ', $s->branches)), \core_text::strtolower($s->label)];
+                case 'tools':
+                    return [-$s->toolsnotreviewed, -$s->toolschanged, $s->tools];
+                case 'gaps':
+                    return [-$s->gaps];
+                case 'validation':
+                    return [$validation[$s->status] ?? 9, $s->due ?: PHP_INT_MAX];
+                case 'assessors':
+                    return [-$s->credentialissues, -$s->assessors];
+                case 'actions':
+                    return [-$s->overdueactions, -$s->actions];
+                case 'appeals':
+                    return [-$s->appealsoverdue, -$s->appealsopen];
+                case 'learners':
+                    $n = count($s->learnerids);
+                    return [$n ? $s->competent / $n : 2, -$n];
+            }
+            return [$order[$s->level] ?? 3, -count($s->reasons)];
+        };
+        uasort($rows, function ($a, $b) use ($key, $desc) {
+            $cmp = $key($a) <=> $key($b);
+            if ($cmp === 0) {
+                return strcmp($a->label, $b->label);
+            }
+            return $desc ? -$cmp : $cmp;
+        });
         return $rows;
     }
 
@@ -135,11 +402,42 @@ class compliance {
     }
 
     /**
-     * Totals for the tiles at the top of the dashboard.
+     * Totals for the tiles at the top of the dashboard, from the summaries.
+     *
+     * @param stdClass[] $rows From {@see summaries()}
+     * @return stdClass units, red, amber, green, notreviewed, gaps, overdue (validations overdue or never done),
+     *     credentialissues (assessors), openactions, overdueactions, learners, competent, appeals (open)
+     */
+    public static function totals_from_summaries(array $rows): stdClass {
+        $totals = (object) ['units' => count($rows), 'red' => 0, 'amber' => 0, 'green' => 0, 'notreviewed' => 0, 'gaps' => 0,
+            'overdue' => 0, 'credentialissues' => 0, 'openactions' => 0, 'overdueactions' => 0, 'learners' => 0,
+            'competent' => 0, 'appeals' => 0];
+        $issues = [];
+        $actions = [];
+        $learners = [];
+        foreach ($rows as $s) {
+            $totals->{$s->level}++;
+            $totals->notreviewed += $s->toolsnotreviewed;
+            $totals->gaps += $s->gaps;
+            $totals->overdue += in_array($s->status, ['overdue', 'never'], true) ? 1 : 0;
+            $totals->competent += $s->competent;
+            $totals->appeals += $s->appealsopen;
+            $issues += array_flip($s->assessorissues);
+            $actions = $s->actionkeys + $actions;
+            $learners += array_flip($s->learnerids);
+        }
+        $totals->credentialissues = count($issues);
+        $totals->openactions = count($actions);
+        $totals->overdueactions = count(array_filter($actions));
+        $totals->learners = count($learners);
+        return $totals;
+    }
+
+    /**
+     * Totals for the tiles at the top of the dashboard, from full rows.
      *
      * @param stdClass[] $rows From {@see units()}
-     * @return stdClass units, red, amber, green, notreviewed, gaps, overdue (validations overdue or never done),
-     *     credentialissues (assessors), openactions, overdueactions, learners, competent
+     * @return stdClass See {@see totals_from_summaries()}
      */
     public static function totals(array $rows): stdClass {
         $totals = (object) ['units' => count($rows), 'red' => 0, 'amber' => 0, 'green' => 0, 'notreviewed' => 0, 'gaps' => 0,
@@ -367,7 +665,7 @@ class compliance {
         \core_php_time_limit::raise(0);
         raise_memory_limit(MEMORY_HUGE);
         $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
-        $rows = self::units($categoryid);
+        $rows = self::units($categoryid, null, [$unitid]);
         if (!isset($rows[$unitid])) {
             throw new \moodle_exception('invalidrecord', 'error', '', 'competency');
         }

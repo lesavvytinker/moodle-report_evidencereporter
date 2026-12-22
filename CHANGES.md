@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.77.1 (2026-12-23)
+- **Compliance dashboard no longer times out on big categories (or the top level).** The list now uses each unit's
+  summary, cached for 30 minutes; units not yet checked are checked a few at a time (about 15 seconds a page load) and
+  the page carries on by itself until all are done, showing what's ready meanwhile. "Checked at" time and a Refresh now
+  button. The unit page checks just that unit (and refreshes its summary); unit audit packs build just that unit.
+- **10 units to a page** by default (10, 25, 50, 100 or all, remembered), with a paging bar.
+- **Sorting**: click a column heading (light, unit, qualification, tools, mapping, validation, assessors, actions,
+  appeals, learners) to sort; again to reverse.
+- **Filters**: light, problem (tools not reviewed or changed, mapping gaps, validation due, credentials, actions,
+  appeals, no tools), qualification (when the category chosen holds several) and a unit or course search.
+- Bigger qualification picker with a Show button; the links to the schedule, validation log and so on are now buttons;
+  an Open appeals tile; a Qualification column when more than one is shown.
+
 ## 0.77.0 (2026-12-22)
 - **Pre-use reviews carry over at rollover.** A restored (or duplicated) activity remembers the one it was copied from
   (same site only). With no review of its own, it carries that activity's latest pre-use review, checked against the

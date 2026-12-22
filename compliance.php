@@ -39,6 +39,25 @@ $userid = optional_param('userid', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
 $show = optional_param('show', '', PARAM_ALPHA);
 $search = optional_param('q', '', PARAM_TEXT);
+$issue = optional_param('issue', '', PARAM_ALPHA);
+$branch = optional_param('branch', 0, PARAM_INT);
+$unitsearch = optional_param('uq', '', PARAM_TEXT);
+$sort = optional_param('sort', 'light', PARAM_ALPHA);
+$dir = optional_param('dir', 'asc', PARAM_ALPHA);
+$page = optional_param('page', 0, PARAM_INT);
+$perpage = optional_param('perpage', 0, PARAM_INT);
+$refresh = optional_param('refresh', 0, PARAM_BOOL);
+if ($perpage) {
+    set_user_preference('report_evidencereporter_cmperpage', $perpage);
+} else {
+    $perpage = (int) get_user_preferences('report_evidencereporter_cmperpage', 10);
+}
+if (!in_array($sort, compliance::SORTS, true)) {
+    $sort = 'light';
+}
+if (!in_array($issue, compliance::ISSUES, true)) {
+    $issue = '';
+}
 
 admin_externalpage_setup('report_evidencereporter_compliance');
 require_capability(validation::CAPABILITY, context_system::instance());
@@ -64,7 +83,17 @@ $badge = function (string $level) use ($str): string {
 };
 $name = fn(int $id) => ($u = core_user::get_user($id)) ? fullname($u) : '-';
 
-$rows = $categoryid ? compliance::units($categoryid) : [];
+// Only the unit being looked at is checked in full; the list uses cached summaries (built a few units at a time).
+$rows = $categoryid && $unitid ? compliance::units($categoryid, null, [$unitid]) : [];
+if ($unitid && isset($rows[$unitid])) {
+    compliance::remember($rows[$unitid], $categoryid);
+}
+// Check every unit again.
+if ($categoryid && $refresh && confirm_sesskey()) {
+    compliance::forget($categoryid);
+    redirect(new moodle_url($base, array_filter(['show' => $show, 'issue' => $issue, 'branch' => $branch, 'uq' => $unitsearch,
+        'sort' => $sort, 'dir' => $dir])));
+}
 
 // Downloads and queued packs for a unit.
 if ($unitid && isset($rows[$unitid]) && $action && confirm_sesskey()) {
@@ -100,15 +129,15 @@ echo $OUTPUT->heading($str('cmtitle'));
 
 // Choose the qualification.
 $categories = core_course_category::make_categories_list('moodle/category:viewcourselist');
-$select = new single_select(
-    new moodle_url('/report/evidencereporter/compliance.php'),
-    'categoryid',
-    $categories,
-    $categoryid,
-    ['' => $str('cmchoosecategory')]
-);
-$select->set_label($str('cmcategory'));
-echo html_writer::div($OUTPUT->render($select), 'mb-3');
+echo html_writer::start_tag('form', ['method' => 'get', 'action' => (new moodle_url('/report/evidencereporter/compliance.php'))
+    ->out_omit_querystring(), 'class' => 'mb-3']);
+echo html_writer::label($str('cmcategory'), 'cm-category', false, ['class' => 'form-label fw-bold']);
+echo html_writer::start_div('d-flex flex-wrap gap-2 align-items-center');
+echo html_writer::select($categories, 'categoryid', $categoryid, ['' => $str('cmchoosecategory')], ['id' => 'cm-category',
+    'class' => 'form-select form-select-lg', 'style' => 'max-width: 48rem; min-width: 20rem']);
+echo html_writer::tag('button', $str('cmshowcategory'), ['type' => 'submit', 'class' => 'btn btn-primary btn-lg']);
+echo html_writer::end_div();
+echo html_writer::end_tag('form');
 if (!$categoryid) {
     echo html_writer::tag('p', $str('cmintro'));
     echo $OUTPUT->footer();
@@ -122,14 +151,17 @@ $links = [
     [new moodle_url('/report/evidencereporter/bulk.php'), $str('bulkdownloads')],
     [new moodle_url('/report/evidencereporter/exports.php'), $str('exportregister')],
 ];
-echo html_writer::div(implode(' · ', array_map(fn($l) => html_writer::link($l[0], $l[1]), $links)), 'small mb-3');
+echo html_writer::div(implode(' ', array_map(
+    fn($l) => html_writer::link($l[0], $l[1], ['class' => 'btn btn-outline-secondary']),
+    $links
+)), 'd-flex flex-wrap gap-2 mb-3');
 
 if ($userid) {
     // One learner: every unit in the qualification, with their summary and evidence pack.
     $learner = core_user::get_user($userid, '*', MUST_EXIST);
     $inscope = [];
-    foreach ($rows as $row) {
-        foreach ($row->courseids as $courseid) {
+    foreach (\report_evidencereporter\local\validation_schedule::get_units($categoryid) as $unit) {
+        foreach ($unit->courseids as $courseid) {
             $inscope[$courseid] = true;
         }
     }
@@ -361,13 +393,20 @@ if ($unitid && isset($rows[$unitid])) {
     exit;
 }
 
-// The qualification at a glance.
-if (!$rows) {
+// The qualification at a glance, from each unit's cached summary.
+$summaries = compliance::summaries($categoryid, 15);
+if (!$summaries->total) {
     echo $OUTPUT->notification($str('cmnounits'), 'info');
     echo $OUTPUT->footer();
     exit;
 }
-$totals = compliance::totals($rows);
+$allrows = $summaries->rows;
+if ($summaries->pending) {
+    $a = (object) ['done' => count($allrows), 'total' => $summaries->total];
+    echo $OUTPUT->notification($str('cmchecking', $a), 'info', false);
+    $PAGE->requires->js_init_code('setTimeout(function() { window.location.reload(); }, 1500);');
+}
+$totals = compliance::totals_from_summaries($allrows);
 $tile = fn(string $value, string $label, string $class = '') => html_writer::div(html_writer::div(
     html_writer::div($value, 'h3 mb-0') . html_writer::div($label, 'small'),
     'card-body p-2'
@@ -384,8 +423,18 @@ echo html_writer::div(
             $totals->openactions . ($totals->overdueactions ? ' (' . $totals->overdueactions . ')' : ''),
             $str('cmtile_actions')
         )
+        . $tile($totals->appeals, $str('cmtile_appeals'))
         . $tile($totals->competent, $str('cmtile_competent', $totals->learners)),
-    'd-flex flex-wrap gap-2 mb-3 er-cm-tiles'
+    'd-flex flex-wrap gap-2 mb-2 er-cm-tiles'
+);
+echo html_writer::div(
+    s($str('cmcheckedat', dates::datetime((int) $summaries->checkedat))) . ' '
+        . html_writer::link(
+            new moodle_url($base, ['refresh' => 1, 'sesskey' => sesskey()]),
+            $str('cmrefresh'),
+            ['class' => 'btn btn-outline-secondary btn-sm ms-2']
+        ),
+    'small text-muted mb-3'
 );
 
 // Find a learner.
@@ -393,7 +442,7 @@ echo html_writer::start_tag('form', ['method' => 'get', 'action' => $base->out_o
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'categoryid', 'value' => $categoryid]);
 echo html_writer::label($str('cmfindlearner'), 'cm-q', false, ['class' => 'visually-hidden']);
 echo html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'cm-q', 'value' => $search,
-    'class' => 'form-control w-auto', 'placeholder' => $str('cmfindlearner')]);
+    'class' => 'form-control', 'style' => 'max-width: 24rem', 'placeholder' => $str('cmfindlearner')]);
 echo html_writer::tag('button', get_string('search'), ['type' => 'submit', 'class' => 'btn btn-secondary']);
 echo html_writer::end_tag('form');
 if ($search !== '') {
@@ -403,43 +452,122 @@ if ($search !== '') {
     echo $items ? html_writer::alist($items) : html_writer::tag('p', $str('cmnomatch'), ['class' => 'text-muted']);
 }
 
-// Filter by light.
-$filters = ['' => $str('cmshow_all'), 'red' => $str('cmshow_red'), 'amber' => $str('cmshow_amber')];
-echo html_writer::div(implode(' ', array_map(
-    fn($key, $label) => html_writer::link(
-        new moodle_url($base, $key !== '' ? ['show' => $key] : []),
-        $label,
-        ['class' => 'btn btn-sm ' . ($show === $key ? 'btn-primary' : 'btn-outline-secondary')]
-    ),
-    array_keys($filters),
-    $filters
-)), 'mb-2');
+// Filters.
+$params = array_filter(['show' => $show, 'issue' => $issue, 'branch' => $branch, 'uq' => $unitsearch, 'sort' => $sort,
+    'dir' => $dir]);
+$listurl = new moodle_url($base, $params);
+$branches = [];
+foreach ($allrows as $r) {
+    $branches += $r->branches;
+}
+asort($branches);
+echo html_writer::start_tag('form', ['method' => 'get', 'action' => $base->out_omit_querystring(),
+    'class' => 'card card-body mb-3 er-cm-filters']);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'categoryid', 'value' => $categoryid]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sort', 'value' => $sort]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'dir', 'value' => $dir]);
+echo html_writer::start_div('d-flex flex-wrap gap-3 align-items-end');
+$field = function (string $label, string $id, string $control): string {
+    return html_writer::div(html_writer::label($label, $id, false, ['class' => 'form-label small mb-1']) . $control);
+};
+$lights = ['' => $str('cmshow_all'), 'red' => $str('cmlevel_red'), 'amber' => $str('cmlevel_amber'),
+    'green' => $str('cmlevel_green')];
+echo $field($str('cmfilter_light'), 'cm-show', html_writer::select($lights, 'show', $show, false, ['id' => 'cm-show',
+    'class' => 'form-select']));
+$issues = ['' => $str('cmissue_any')];
+foreach (compliance::ISSUES as $key) {
+    $issues[$key] = $str('cmissue_' . $key);
+}
+echo $field($str('cmfilter_issue'), 'cm-issue', html_writer::select($issues, 'issue', $issue, false, ['id' => 'cm-issue',
+    'class' => 'form-select']));
+if (count($branches) > 1) {
+    echo $field($str('cmfilter_branch'), 'cm-branch', html_writer::select(
+        [0 => $str('cmbranch_all')] + $branches,
+        'branch',
+        $branch,
+        false,
+        ['id' => 'cm-branch', 'class' => 'form-select', 'style' => 'max-width: 28rem']
+    ));
+}
+echo $field($str('cmfilter_unit'), 'cm-uq', html_writer::empty_tag('input', ['type' => 'search', 'name' => 'uq', 'id' => 'cm-uq',
+    'value' => $unitsearch, 'class' => 'form-control', 'placeholder' => $str('cmfilter_unitplaceholder')]));
+echo $field($str('cmperpage'), 'cm-perpage', html_writer::select(
+    [10 => 10, 25 => 25, 50 => 50, 100 => 100, 100000 => get_string('all')],
+    'perpage',
+    $perpage,
+    false,
+    ['id' => 'cm-perpage', 'class' => 'form-select']
+));
+echo html_writer::div(
+    html_writer::tag('button', $str('cmapplyfilters'), ['type' => 'submit', 'class' => 'btn btn-primary'])
+        . ' ' . html_writer::link($base, $str('cmclearfilters'), ['class' => 'btn btn-outline-secondary'])
+);
+echo html_writer::end_div();
+echo html_writer::end_tag('form');
 
+$filtered = compliance::filter_sort(
+    $allrows,
+    ['light' => $show, 'issue' => $issue, 'branch' => $branch, 'unit' => $unitsearch],
+    $sort,
+    $dir === 'desc'
+);
+$count = count($filtered);
+$perpage = max(10, $perpage);
+$page = max(0, min($page, (int) floor(max(0, $count - 1) / $perpage)));
+$pagerows = array_slice($filtered, $page * $perpage, $perpage, true);
+echo html_writer::tag('p', $str('cmshowing', (object) ['from' => $count ? $page * $perpage + 1 : 0,
+    'to' => $page * $perpage + count($pagerows), 'count' => $count, 'total' => $summaries->total]), ['class' => 'small mb-1']);
+
+// Column headings sort the list; again to reverse.
+$heading = function (string $key, string $label) use ($listurl, $sort, $dir, $str): string {
+    $next = $sort === $key && $dir === 'asc' ? 'desc' : 'asc';
+    $arrow = $sort === $key ? ($dir === 'asc' ? ' ▲' : ' ▼') : '';
+    return html_writer::link(new moodle_url($listurl, ['sort' => $key, 'dir' => $next, 'page' => 0]), $label . $arrow, [
+        'title' => $str('cmsortby', $label)]);
+};
 $table = new html_table();
-$table->head = ['', $str('scheduleunit'), $str('cmcol_tools'), $str('cmcol_mapping'), $str('cmcol_validation'),
-    $str('cmcol_assessors'), $str('cmcol_actions'), $str('cmcol_learners'), $str('cmcol_why')];
+$table->head = [
+    $heading('light', $str('cmcol_light')),
+    $heading('unit', $str('scheduleunit')),
+];
+if (count($branches) > 1) {
+    $table->head[] = $heading('qualification', $str('cmcol_qualification'));
+}
+$table->head = array_merge($table->head, [
+    $heading('tools', $str('cmcol_tools')),
+    $heading('gaps', $str('cmcol_mapping')),
+    $heading('validation', $str('cmcol_validation')),
+    $heading('assessors', $str('cmcol_assessors')),
+    $heading('actions', $str('cmcol_actions')),
+    $heading('appeals', $str('appeals')),
+    $heading('learners', $str('cmcol_learners')),
+    $str('cmcol_why'),
+]);
 $table->attributes['class'] = 'generaltable er-cm-units';
-$order = ['red' => 0, 'amber' => 1, 'green' => 2];
-uasort($rows, fn($a, $b) => [$order[$a->level], $a->unit->label] <=> [$order[$b->level], $b->unit->label]);
-foreach ($rows as $id => $row) {
-    if ($show !== '' && $row->level !== $show) {
-        continue;
+foreach ($pagerows as $id => $r) {
+    $cells = [
+        $badge($r->level),
+        html_writer::link(new moodle_url($base, ['unitid' => $id]), s($r->label))
+            . html_writer::div(s(implode(', ', $r->courses)), 'small text-muted'),
+    ];
+    if (count($branches) > 1) {
+        $cells[] = s(implode(', ', $r->branches));
     }
-    $table->data[] = [
-        $badge($row->level),
-        html_writer::link(new moodle_url($base, ['unitid' => $id]), s($row->unit->label))
-            . html_writer::div(s(implode(', ', $row->courses)), 'small text-muted'),
-        $str('cmcell_tools', (object) ['reviewed' => $row->tools - $row->toolsnotreviewed, 'tools' => $row->tools]),
-        $row->gaps ? $str('cmreason_gaps', $row->gaps) : '✓',
-        s($str('schedulestatus_' . $row->status)) . ($row->due ? html_writer::div(
-            s($str('cmvalue_due', dates::date($row->due))),
+    $cells = array_merge($cells, [
+        $str('cmcell_tools', (object) ['reviewed' => $r->tools - $r->toolsnotreviewed, 'tools' => $r->tools]),
+        $r->gaps ? $str('cmreason_gaps', $r->gaps) : '✓',
+        s($str('schedulestatus_' . $r->status)) . ($r->due ? html_writer::div(
+            s($str('cmvalue_due', dates::date($r->due))),
             'small text-muted'
         ) : ''),
-        $row->credentialissues ? $str('cmreason_credentials', $row->credentialissues) : count($row->assessors),
-        count($row->improvements) . ($row->overdueactions ? ' (' . $str('cmoverduen', $row->overdueactions) . ')' : ''),
-        $str('cmcell_learners', (object) ['competent' => $row->competent, 'learners' => count($row->learners)]),
-        html_writer::tag('small', s(implode('; ', $row->reasons))),
-    ];
+        $r->credentialissues ? $str('cmreason_credentials', $r->credentialissues) : $r->assessors,
+        $r->actions . ($r->overdueactions ? ' (' . $str('cmoverduen', $r->overdueactions) . ')' : ''),
+        $r->appealsopen . ($r->appealsoverdue ? ' (' . $str('cmoverduen', $r->appealsoverdue) . ')' : ''),
+        $str('cmcell_learners', (object) ['competent' => $r->competent, 'learners' => count($r->learnerids)]),
+        html_writer::tag('small', s(implode('; ', $r->reasons))),
+    ]);
+    $table->data[] = $cells;
 }
-echo html_writer::table($table);
+echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('cmnomatchunits'), ['class' => 'text-muted']);
+echo $OUTPUT->paging_bar($count, $page, $perpage, $listurl);
 echo $OUTPUT->footer();

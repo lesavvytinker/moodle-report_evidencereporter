@@ -118,6 +118,10 @@ class validation_schedule {
      * @return stdClass[] unitid => (id, label, courseids int[])
      */
     public static function get_units(int $categoryid): array {
+        static $cache = [];
+        if (isset($cache[$categoryid]) && !(defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
+            return $cache[$categoryid];
+        }
         $category = \core_course_category::get($categoryid);
         $courseids = array_merge([], ...array_map(
             fn($c) => [(int) $c->id],
@@ -131,6 +135,7 @@ class validation_schedule {
             }
         }
         uasort($units, fn($a, $b) => strcmp($a->label, $b->label));
+        $cache[$categoryid] = $units;
         return $units;
     }
 
@@ -139,13 +144,17 @@ class validation_schedule {
      *
      * @param int $categoryid
      * @param int|null $now
+     * @param int[]|null $only Just these units (default every unit)
      * @return stdClass[] unitid => (unit, courses, lastvalidated, lastvalidationid, disagreements, tools, toolsnotreviewed,
      *     toolschanged, nsrate, graded, rating, risk, years, due, status: overdue, duesoon, ok, never)
      */
-    public static function build(int $categoryid, ?int $now = null): array {
+    public static function build(int $categoryid, ?int $now = null, ?array $only = null): array {
         global $DB;
         $now = $now ?? time();
         $units = self::get_units($categoryid);
+        if ($only !== null) {
+            $units = array_intersect_key($units, array_flip(array_map('intval', $only)));
+        }
         if (!$units) {
             return [];
         }
