@@ -243,6 +243,13 @@ class compliance {
                 $params + ['pre' => validation::TYPE_PRE]
             ));
         }
+        // Reviews carried by copies restored at rollover.
+        foreach ($cmids as $cmid) {
+            $review = validation::latest_preuse((int) $cmid);
+            if ($review && !empty($review->carriedfor)) {
+                $ids[] = (int) $review->id;
+            }
+        }
         if (!$ids) {
             return [];
         }

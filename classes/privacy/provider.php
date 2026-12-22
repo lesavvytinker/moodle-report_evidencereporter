@@ -29,6 +29,7 @@ use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
 use report_evidencereporter\local\observations;
 use report_evidencereporter\local\appeals;
+use report_evidencereporter\local\archives;
 use report_evidencereporter\local\placements;
 use report_evidencereporter\local\release_hold;
 use report_evidencereporter\local\sampling;
@@ -211,6 +212,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'comment' => 'privacy:metadata:obsm:comment',
             'markedby' => 'privacy:metadata:obsm:markedby',
         ], 'privacy:metadata:obsm');
+        $collection->add_database_table(archives::USERS, [
+            'userid' => 'privacy:metadata:arcu:userid',
+            'filename' => 'privacy:metadata:arcu:filename',
+        ], 'privacy:metadata:arcu');
+        $collection->add_database_table(archives::TABLE, [
+            'archivedby' => 'privacy:metadata:arc:archivedby',
+        ], 'privacy:metadata:arc');
         $collection->add_database_table(appeals::TABLE, [
             'userid' => 'privacy:metadata:apl:userid',
             'decision' => 'privacy:metadata:apl:decision',
@@ -276,7 +284,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                    AND f.component = :component AND f.filearea = :filearea";
         $contextlist->add_from_sql($sql, ['contextlevel' => CONTEXT_USER, 'userid' => $userid,
             'component' => 'report_evidencereporter', 'filearea' => bulk::FILEAREA]);
-        if (self::has_sample_data($userid)) {
+        if (self::has_sample_data($userid) || self::has_archive_data($userid)) {
             $contextlist->add_system_context();
         }
         $sql = "SELECT ctx.id
@@ -358,6 +366,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                     $userlist->add_from_sql($field, "SELECT $field FROM {" . $table . "} WHERE $field > 0", []);
                 }
             }
+            $userlist->add_from_sql('userid', "SELECT userid FROM {" . archives::USERS . "}", []);
+            $userlist->add_from_sql('archivedby', "SELECT archivedby FROM {" . archives::TABLE . "} WHERE archivedby > 0", []);
             return;
         }
         if (in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])) {
@@ -465,6 +475,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             if ($context->contextlevel == CONTEXT_SYSTEM) {
                 self::export_samples((int) $contextlist->get_user()->id);
                 self::export_validations((int) $contextlist->get_user()->id);
+                self::export_archives((int) $contextlist->get_user()->id);
             }
             if ($context->contextlevel == CONTEXT_MODULE) {
                 self::export_adjustments($context, (int) $contextlist->get_user()->id);
@@ -508,6 +519,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             $DB->delete_records(validation::VALIDATORS);
             $DB->delete_records(validation::FINDINGS);
             $DB->delete_records(validation::TABLE);
+            archives::remove_users($DB->get_fieldset_select(archives::USERS, 'DISTINCT userid', '1 = 1'));
+            $DB->set_field(archives::TABLE, 'archivedby', 0);
         }
         if ($context->contextlevel == CONTEXT_MODULE) {
             $DB->delete_records(reasonable_adjustments::TABLE, ['cmid' => $context->instanceid]);
@@ -538,6 +551,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         foreach ($contextlist->get_contexts() as $context) {
             if ($context->contextlevel == CONTEXT_SYSTEM) {
                 self::delete_sample_data([(int) $contextlist->get_user()->id]);
+                archives::remove_users([(int) $contextlist->get_user()->id]);
+                archives::anonymise_staff([(int) $contextlist->get_user()->id]);
             }
             if ($context->contextlevel == CONTEXT_MODULE) {
                 self::delete_adjustments((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
@@ -567,6 +582,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         $context = $userlist->get_context();
         if ($context->contextlevel == CONTEXT_SYSTEM) {
             self::delete_sample_data(array_map('intval', $userlist->get_userids()));
+            archives::remove_users(array_map('intval', $userlist->get_userids()));
+            archives::anonymise_staff(array_map('intval', $userlist->get_userids()));
         }
         if ($context->contextlevel == CONTEXT_MODULE) {
             self::delete_adjustments((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
@@ -855,6 +872,60 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         ];
         if (array_filter($data)) {
             writer::with_context($context)->export_data($folder, (object) $data);
+        }
+    }
+
+    /**
+     * Is the user in a course archive, or did they make one?
+     *
+     * @param int $userid
+     * @return bool
+     */
+    protected static function has_archive_data(int $userid): bool {
+        global $DB;
+        return $DB->record_exists(archives::USERS, ['userid' => $userid])
+            || $DB->record_exists(archives::TABLE, ['archivedby' => $userid]);
+    }
+
+    /**
+     * Export the course archives a user is in (and the evidence file kept for them), and those they made.
+     *
+     * @param int $userid
+     */
+    protected static function export_archives(int $userid): void {
+        global $DB;
+        $context = \context_system::instance();
+        $time = fn($t) => \core_privacy\local\request\transform::datetime($t);
+        $in = [];
+        $files = [];
+        foreach ($DB->get_records(archives::USERS, ['userid' => $userid]) as $row) {
+            $archive = archives::get((int) $row->archiveid);
+            if (!$archive) {
+                continue;
+            }
+            $in[] = (object) ['course' => $archive->coursename, 'archived' => $time((int) $archive->timearchived),
+                'keepuntil' => $time((int) $archive->keepuntil), 'file' => $row->filename, 'status' => $row->status];
+            // Only their own file from the archive.
+            if (!isset($files[(int) $archive->id])) {
+                $files[(int) $archive->id] = archives::files((int) $archive->id);
+            }
+            $file = $row->filename !== '' ? ($files[(int) $archive->id][$row->filename] ?? null) : null;
+            if ($file) {
+                writer::with_context($context)->export_file(
+                    [get_string('archives', 'report_evidencereporter'), $archive->shortname],
+                    $file
+                );
+            }
+        }
+        $made = [];
+        foreach ($DB->get_records(archives::TABLE, ['archivedby' => $userid]) as $archive) {
+            $made[] = (object) ['course' => $archive->coursename, 'archived' => $time((int) $archive->timearchived)];
+        }
+        if ($in || $made) {
+            writer::with_context($context)->export_data(
+                [get_string('archives', 'report_evidencereporter')],
+                (object) ['archivesyouarein' => $in, 'archivesyoumade' => $made]
+            );
         }
     }
 

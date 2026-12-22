@@ -39,6 +39,7 @@ class observer {
         local\feedback_surveys::delete_for_activity((int) $event->objectid);
         local\checklist_mappings::delete_for_activity((int) $event->objectid);
         local\observations::delete_for_activity((int) $event->objectid);
+        local\rollover::delete_for_activity((int) $event->objectid);
     }
 
     /**
@@ -185,6 +186,17 @@ class observer {
         global $DB;
         local\declaration_defaults::delete_for_context((int) $event->contextid);
         if ($event instanceof \core\event\course_deleted) {
+            // Results were recorded here (unit status changes): it should have been archived first.
+            $hadresults = $DB->record_exists(local\status_log::TABLE, ['courseid' => (int) $event->objectid]);
+            try {
+                local\archives::course_deleted(
+                    (int) $event->objectid,
+                    (string) ($event->other['fullname'] ?? $event->objectid),
+                    $hadresults
+                );
+            } catch (\Throwable $e) {
+                debugging('Evidence Reporter archives: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
             $DB->delete_records(local\status_log::TABLE, ['courseid' => (int) $event->objectid]);
             local\placements::delete_for_course((int) $event->objectid);
             local\appeals::delete_for_course((int) $event->objectid);

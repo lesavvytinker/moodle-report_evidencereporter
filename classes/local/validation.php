@@ -16,6 +16,7 @@
 
 namespace report_evidencereporter\local;
 
+use cm_info;
 use stdClass;
 
 /**
@@ -160,13 +161,15 @@ class validation {
      * Whether the tool has a different version now from the one a finalised pre-use review covered.
      *
      * @param stdClass $validation
+     * @param int|null $cmid The tool to compare (default the one reviewed; a restored copy when the review carried over)
      * @return bool
      */
-    public static function is_stale(stdClass $validation): bool {
+    public static function is_stale(stdClass $validation, ?int $cmid = null): bool {
         if (!self::is_preuse($validation) || !self::is_final($validation)) {
             return false;
         }
-        return trim((string) tool_details::get((int) $validation->cmid)->toolversion) !== trim((string) $validation->toolversion);
+        $version = trim((string) tool_details::get($cmid ?? (int) $validation->cmid)->toolversion);
+        return $version !== trim((string) $validation->toolversion);
     }
 
     /**
@@ -174,18 +177,21 @@ class validation {
      * marking guide, competencies). Reviews finalised before fingerprints were kept have none.
      *
      * @param stdClass $validation
+     * @param cm_info|null $cm The tool to compare (default the one reviewed; a restored copy when the review carried over)
      * @return string[] See {@see tool_fingerprint::PARTS}
      */
-    public static function changed_parts(stdClass $validation): array {
+    public static function changed_parts(stdClass $validation, ?cm_info $cm = null): array {
         if (!self::is_preuse($validation) || !self::is_final($validation) || empty($validation->toolhashes)) {
             return [];
         }
-        $cm = self::get_tool($validation);
+        $cm = $cm ?? self::get_tool($validation);
         return $cm ? tool_fingerprint::changed($cm, json_decode((string) $validation->toolhashes, true) ?: []) : [];
     }
 
     /**
-     * The latest finalised pre-use review of a tool.
+     * The latest finalised pre-use review of a tool: its own, or, for a copy restored at rollover (or duplicated) with
+     * none of its own, the review it carries from the activity it was copied from. A carried review has carriedfor set to
+     * the copy's cmid (its cmid is still the activity reviewed).
      *
      * @param int $cmid
      * @return stdClass|null
@@ -200,7 +206,27 @@ class validation {
             0,
             1
         );
-        return $records ? reset($records) : null;
+        if ($records) {
+            return reset($records);
+        }
+        $origin = rollover::origin($cmid);
+        if (!$origin || (int) $origin->origincmid === $cmid) {
+            return null;
+        }
+        $records = $DB->get_records(
+            self::TABLE,
+            ['type' => self::TYPE_PRE, 'cmid' => (int) $origin->origincmid, 'status' => self::FINAL],
+            'timefinalised DESC, id DESC',
+            '*',
+            0,
+            1
+        );
+        if (!$records) {
+            return null;
+        }
+        $review = reset($records);
+        $review->carriedfor = $cmid;
+        return $review;
     }
 
     /**
@@ -212,6 +238,7 @@ class validation {
      * @return stdClass status (reviewed, stale or none), version (now), reviewedversion, date, reviewers, line (text)
      */
     public static function tool_status(int $cmid, ?identity $identity = null): stdClass {
+        global $DB;
         $now = trim((string) tool_details::get($cmid)->toolversion);
         $review = self::latest_preuse($cmid);
         $result = (object) ['status' => 'none', 'version' => $now, 'reviewedversion' => '', 'date' => '',
@@ -226,8 +253,19 @@ class validation {
         $result->reviewedversion = trim((string) $review->toolversion);
         $result->date = dates::date((int) $review->timefinalised);
         $result->reviewers = implode(', ', array_unique($names));
-        $result->status = self::is_stale($review) ? 'stale' : 'reviewed';
-        $result->changed = $result->status === 'reviewed' ? self::changed_parts($review) : [];
+        $carried = !empty($review->carriedfor);
+        $cm = null;
+        if ($carried) {
+            $course = $DB->get_field('course_modules', 'course', ['id' => $cmid]);
+            try {
+                $cm = $course ? get_fast_modinfo((int) $course)->get_cm($cmid) : null;
+            } catch (\moodle_exception $e) {
+                $cm = null;
+            }
+        }
+        $result->carried = $carried;
+        $result->status = self::is_stale($review, $cmid) ? 'stale' : 'reviewed';
+        $result->changed = $result->status === 'reviewed' && (!$carried || $cm) ? self::changed_parts($review, $cm) : [];
         $a = (object) ['date' => $result->date, 'reviewers' => $result->reviewers,
             'version' => $result->reviewedversion !== '' ? $result->reviewedversion : '-', 'now' => $now !== '' ? $now : '-',
             'parts' => tool_fingerprint::describe($result->changed)];
@@ -237,6 +275,9 @@ class validation {
             $result->line = get_string('toolstatus_changed', 'report_evidencereporter', $a);
         } else {
             $result->line = get_string('toolstatus_' . $result->status, 'report_evidencereporter', $a);
+        }
+        if ($carried) {
+            $result->line .= ' ' . get_string('toolstatus_carried', 'report_evidencereporter', rollover::source_name($cmid));
         }
         return $result;
     }

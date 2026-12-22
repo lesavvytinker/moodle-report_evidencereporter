@@ -409,6 +409,58 @@ class notifications {
         return $sent;
     }
 
+    /**
+     * Tell people once that a reviewed tool changed since its review (without a new version).
+     *
+     * @param cm_info $cm The tool now (for a carried review, the copy)
+     * @param stdClass $review Its latest finalised pre-use review
+     * @param int[] $managers
+     * @param int $now
+     * @return int Sent
+     */
+    private static function tool_changed(cm_info $cm, stdClass $review, array $managers, int $now): int {
+        $parts = tool_fingerprint::changed($cm, json_decode((string) $review->toolhashes, true) ?: []);
+        if (!$parts) {
+            return 0;
+        }
+        $sent = 0;
+        $state = substr(hash('sha256', json_encode(tool_fingerprint::parts($cm))), 0, 40);
+        $saved = in_array('gradingform', $parts, true) ? tool_fingerprint::gradingform_saved($cm) : null;
+        $who = $saved && $saved->userid && ($u = \core_user::get_user($saved->userid)) ? fullname($u) : '';
+        $values = self::tool_words($cm) + ['reviewed' => dates::date((int) $review->timefinalised)];
+        $reviewurl = new moodle_url('/report/evidencereporter/validation.php', ['id' => $review->id]);
+        [$toolline, $toollink] = self::tool_lines($cm, trim((string) $review->toolversion) ?: '-');
+        $locked = [$toolline, [self::str('emaill_changed'), tool_fingerprint::describe($parts) . ($who !== ''
+            ? '. ' . self::str('ntf_savedby', ['name' => $who,
+                'date' => dates::datetime($saved->time, 'strftimedatetimeshort')]) : '')],
+            [self::str('emaill_reviewedon'), $values['reviewed']], [self::str('emaill_openreview'), $reviewurl], $toollink];
+        $recipients = self::active(array_merge(
+            $managers,
+            self::reviewers((int) $review->id),
+            self::course_builders((int) $cm->course)
+        ));
+        foreach ($recipients as $userid) {
+            if (self::sent('toolchanged', 'cm:' . $cm->id, $userid, $state)) {
+                continue;
+            }
+            if (
+                self::send_email(
+                    'toolchanged',
+                    'toolchanged',
+                    $userid,
+                    $values,
+                    $locked,
+                    $reviewurl,
+                    format_string($review->name)
+                )
+            ) {
+                self::log('toolchanged', 'cm:' . $cm->id, $userid, $state, $now);
+                $sent++;
+            }
+        }
+        return $sent;
+    }
+
     // Appeals.
 
     /**
@@ -525,46 +577,24 @@ class notifications {
         );
         foreach ($reviews as $review) {
             $cm = validation::get_tool($review);
-            if (!$cm) {
+            if ($cm) {
+                $sent += self::tool_changed($cm, $review, $managers, $now);
+            }
+        }
+        // Copies restored at rollover carrying another activity's review: checked against the copy itself.
+        foreach (rollover::carrying() as $origin) {
+            $review = validation::latest_preuse((int) $origin->cmid);
+            if (!$review || empty($review->toolhashes)) {
                 continue;
             }
-            $parts = tool_fingerprint::changed($cm, json_decode((string) $review->toolhashes, true) ?: []);
-            if (!$parts) {
-                continue;
+            $course = $DB->get_field('course_modules', 'course', ['id' => $origin->cmid]);
+            try {
+                $cm = $course ? get_fast_modinfo((int) $course)->get_cm((int) $origin->cmid) : null;
+            } catch (\moodle_exception $e) {
+                $cm = null;
             }
-            $state = substr(hash('sha256', json_encode(tool_fingerprint::parts($cm))), 0, 40);
-            $saved = in_array('gradingform', $parts, true) ? tool_fingerprint::gradingform_saved($cm) : null;
-            $who = $saved && $saved->userid && ($u = \core_user::get_user($saved->userid)) ? fullname($u) : '';
-            $values = self::tool_words($cm) + ['reviewed' => dates::date((int) $review->timefinalised)];
-            $reviewurl = new moodle_url('/report/evidencereporter/validation.php', ['id' => $review->id]);
-            [$toolline, $toollink] = self::tool_lines($cm, trim((string) $review->toolversion) ?: '-');
-            $locked = [$toolline, [self::str('emaill_changed'), tool_fingerprint::describe($parts) . ($who !== ''
-                ? '. ' . self::str('ntf_savedby', ['name' => $who,
-                    'date' => dates::datetime($saved->time, 'strftimedatetimeshort')]) : '')],
-                [self::str('emaill_reviewedon'), $values['reviewed']], [self::str('emaill_openreview'), $reviewurl], $toollink];
-            $recipients = self::active(array_merge(
-                $managers,
-                self::reviewers((int) $review->id),
-                self::course_builders((int) $cm->course)
-            ));
-            foreach ($recipients as $userid) {
-                if (self::sent('toolchanged', 'cm:' . $cm->id, $userid, $state)) {
-                    continue;
-                }
-                if (
-                    self::send_email(
-                        'toolchanged',
-                        'toolchanged',
-                        $userid,
-                        $values,
-                        $locked,
-                        $reviewurl,
-                        format_string($review->name)
-                    )
-                ) {
-                    self::log('toolchanged', 'cm:' . $cm->id, $userid, $state, $now);
-                    $sent++;
-                }
+            if ($cm) {
+                $sent += self::tool_changed($cm, $review, $managers, $now);
             }
         }
 
@@ -587,6 +617,10 @@ class notifications {
                 $params
             );
             foreach ($cms as $record) {
+                if (validation::latest_preuse((int) $record->id)) {
+                    // Carries the review of the activity it was copied from.
+                    continue;
+                }
                 try {
                     $cm = get_fast_modinfo((int) $record->course)->get_cm((int) $record->id);
                 } catch (\moodle_exception $e) {

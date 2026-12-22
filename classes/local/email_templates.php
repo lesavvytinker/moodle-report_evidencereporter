@@ -50,6 +50,7 @@ class email_templates {
         'appeallodged' => ['learner', 'name', 'course', 'due'],
         'appealassigned' => ['learner', 'name', 'course', 'due'],
         'appealdecided' => ['name', 'course', 'outcome'],
+        'notarchived' => ['course'],
     ];
     /** @var string[] Placeholders every email can use. */
     public const COMMON = ['recipient', 'site', 'org'];
@@ -326,6 +327,8 @@ class email_templates {
                 return [[$str('appealdecision'), 'Not satisfactory, Asha Assessor, 12 March 2027'],
                     [$str('appealgrounds'), 'I answered question 4 as the case study asked.'], [$str('appealdue'), $v['due']],
                     [$str('emaill_openappeal'), $url]];
+            case 'notarchived':
+                return [[$str('archivecourse'), $v['course']], [$str('emaill_openarchives'), $url]];
             case 'appealdecided':
                 return [[$str('appealoutcome'), 'The answer to question 4 meets the criterion.'],
                     [$str('appealnextsteps'), 'Reassessed by Ben Assessor by 2 April 2027.'], [$str('emaill_openappeal'), $url]];

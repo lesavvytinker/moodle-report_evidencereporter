@@ -312,6 +312,17 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
             new pix_icon('i/report', '')
         );
     }
+    // Rollover check: for people who edit the course.
+    if (has_capability('moodle/course:update', $context)) {
+        $navigation->add(
+            get_string('rollovertitle', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/rollover.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterrollover',
+            new pix_icon('i/restore', '')
+        );
+    }
     // Appeals: staff who manage them, and learners who can lodge one.
     if (
         \report_evidencereporter\local\appeals::can_manage((int) $course->id)

@@ -180,4 +180,13 @@ $capabilities = [
             'student' => CAP_ALLOW,
         ],
     ],
+    // Course archives: see, make and download every learner's evidence kept after a course ends or is deleted.
+    'report/evidencereporter:archives' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'riskbitmask' => RISK_PERSONAL,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
 ];

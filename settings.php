@@ -31,6 +31,12 @@ $ADMIN->add('reports', new admin_externalpage(
     'report/evidencereporter:validate'
 ));
 $ADMIN->add('reports', new admin_externalpage(
+    'report_evidencereporter_archives',
+    get_string('archives', 'report_evidencereporter'),
+    new moodle_url('/report/evidencereporter/archives.php'),
+    'report/evidencereporter:archives'
+));
+$ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_bulk',
     get_string('bulkdownloads', 'report_evidencereporter'),
     new moodle_url('/report/evidencereporter/bulk.php'),
@@ -149,6 +155,33 @@ if ($hassiteconfig && $settings) {
         get_string('settings_appealdays', 'report_evidencereporter'),
         get_string('settings_appealdays_desc', 'report_evidencereporter'),
         \report_evidencereporter\local\appeals::DUE_DAYS,
+        PARAM_INT
+    ));
+
+    // Course archives.
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/archivesheading',
+        get_string('settings_archives', 'report_evidencereporter'),
+        get_string('settings_archives_desc', 'report_evidencereporter')
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'report_evidencereporter/archiveauto',
+        get_string('settings_archiveauto', 'report_evidencereporter'),
+        get_string('settings_archiveauto_desc', 'report_evidencereporter'),
+        1
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/archivedays',
+        get_string('settings_archivedays', 'report_evidencereporter'),
+        get_string('settings_archivedays_desc', 'report_evidencereporter'),
+        \report_evidencereporter\local\archives::AFTER_DAYS,
+        PARAM_INT
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/archiveyears',
+        get_string('settings_archiveyears', 'report_evidencereporter'),
+        get_string('settings_archiveyears_desc', 'report_evidencereporter'),
+        \report_evidencereporter\local\archives::KEEP_YEARS,
         PARAM_INT
     ));
 

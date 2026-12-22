@@ -18,8 +18,12 @@ declare(strict_types=1);
 
 namespace report_evidencereporter;
 
+use report_evidencereporter\local\checklist_mappings;
 use report_evidencereporter\local\feedback_surveys;
+use report_evidencereporter\local\rollover;
 use report_evidencereporter\local\tool_details;
+use report_evidencereporter\local\tool_fingerprint;
+use report_evidencereporter\local\validation;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\backup_report_evidencereporter_plugin::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\restore_report_evidencereporter_plugin::class)]
@@ -129,5 +133,112 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame('v2', tool_details::get((int) $copy->id)->toolversion);
         $surveycopy = duplicate_module($course, get_fast_modinfo($course)->get_cm($survey->cmid));
         $this->assertSame((int) $assign->cmid, feedback_surveys::get_links((int) $course->id)[$surveycopy->id]);
+    }
+
+    /**
+     * A course with a unit (one criterion) and an assessment linked to it, version 1.0, with a finalised pre-use review.
+     *
+     * @return \stdClass course, assign, criterion, reviewid
+     */
+    private function reviewed_course(): \stdClass {
+        global $DB;
+        set_config('enabled', 1, 'core_competency');
+        $gen = $this->getDataGenerator();
+        $cgen = $gen->get_plugin_generator('core_competency');
+        $d = new \stdClass();
+        $d->course = $gen->create_course(['shortname' => 'CHCCCS007 T1 2027']);
+        $fw = $cgen->create_framework();
+        $unit = $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'idnumber' => 'CHCCCS007']);
+        $d->criterion = $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'parentid' => $unit->get('id')]);
+        $cgen->create_course_competency(['courseid' => $d->course->id, 'competencyid' => $d->criterion->get('id')]);
+        $d->assign = $gen->create_module('assign', ['course' => $d->course->id, 'name' => 'Task A', 'grade' => 100,
+            'intro' => 'Answer every question.']);
+        $cgen->create_course_module_competency(['cmid' => $d->assign->cmid, 'competencyid' => $d->criterion->get('id')]);
+        tool_details::save((int) $d->assign->cmid, (object) ['toolversion' => '1.0', 'reviewdate' => time(),
+            'reviewedby' => 'Colin Builder']);
+        $cm = get_fast_modinfo($d->course)->get_cm($d->assign->cmid);
+        $d->reviewid = validation::create_preuse('Pre-use review: Task A 1.0', (int) $d->assign->cmid);
+        $DB->update_record(validation::TABLE, (object) ['id' => $d->reviewid, 'status' => validation::FINAL,
+            'timefinalised' => time() - DAYSECS, 'toolhashes' => json_encode(tool_fingerprint::parts($cm))]);
+        return $d;
+    }
+
+    /**
+     * Rollover: the restored copy carries the original's pre-use review while unchanged; changing its instructions
+     * makes it out of date; a copy of the copy still carries the first review; the rollover check is all green.
+     */
+    public function test_review_carries_over(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $d = $this->reviewed_course();
+        $this->assertSame('reviewed', validation::tool_status((int) $d->assign->cmid)->status);
+
+        $t2 = $this->backup_and_restore($d->course);
+        $copy = array_values(get_fast_modinfo($t2)->get_instances_of('assign'))[0];
+        $origin = rollover::origin((int) $copy->id);
+        $this->assertEquals($d->assign->cmid, $origin->sourcecmid);
+        $this->assertEquals($d->assign->cmid, $origin->origincmid);
+        $review = validation::latest_preuse((int) $copy->id);
+        $this->assertEquals($d->reviewid, $review->id);
+        $this->assertEquals($copy->id, $review->carriedfor);
+        $status = validation::tool_status((int) $copy->id);
+        $this->assertSame('reviewed', $status->status);
+        $this->assertTrue($status->carried);
+        $this->assertStringContainsString('CHCCCS007 T1 2027', $status->line);
+
+        $check = rollover::check($t2);
+        $this->assertSame(['CHCCCS007 T1 2027'], array_values($check->sources));
+        $row = $check->rows[(int) $copy->id];
+        $this->assertSame(rollover::OK, $row->checks['tool'][0]);
+        $this->assertSame(rollover::OK, $row->checks['review'][0]);
+        $this->assertSame(rollover::OK, $row->checks['links'][0]);
+
+        // A copy of the copy (Term 3) still carries the Term 1 review.
+        $t3 = $this->backup_and_restore(get_course($t2));
+        $copy3 = array_values(get_fast_modinfo($t3)->get_instances_of('assign'))[0];
+        $this->assertEquals($d->assign->cmid, rollover::origin((int) $copy3->id)->origincmid);
+        $this->assertSame('reviewed', validation::tool_status((int) $copy3->id)->status);
+
+        // Changing the copy's instructions makes its carried review out of date (the original's stays current).
+        $DB->set_field('assign', 'intro', 'Answer any three questions.', ['id' => $copy->instance]);
+        rebuild_course_cache($t2, true);
+        $this->assertSame('stale', validation::tool_status((int) $copy->id)->status);
+        $this->assertSame(['instructions'], validation::tool_status((int) $copy->id)->changed);
+        $this->assertSame('reviewed', validation::tool_status((int) $d->assign->cmid)->status);
+        $this->assertSame(rollover::WARN, rollover::check($t2)->rows[(int) $copy->id]->checks['review'][0]);
+
+        // Deleting the copy forgets where it came from.
+        course_delete_module((int) $copy->id);
+        $this->assertNull(rollover::origin((int) $copy->id));
+    }
+
+    /**
+     * Checklist item mappings come across, pointing at the restored items.
+     */
+    public function test_checklist_mappings_restored(): void {
+        global $DB;
+        \report_evidencereporter\local\checklist_items::reset_cache();
+        if (!\report_evidencereporter\local\checklist_items::is_installed()) {
+            $this->markTestSkipped('The Checklist activity (mod_checklist) is not installed.');
+        }
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $d = $this->reviewed_course();
+        $gen = $this->getDataGenerator();
+        $checklist = $gen->create_module('checklist', ['course' => $d->course->id, 'name' => 'Observation']);
+        $itemid = (int) $DB->insert_record('checklist_item', ['checklist' => $checklist->id, 'userid' => 0,
+            'displaytext' => 'Greets client', 'position' => 1, 'itemoptional' => 0]);
+        checklist_mappings::set_item((int) $checklist->cmid, $itemid, [(int) $d->criterion->get('id')]);
+
+        $t2 = $this->backup_and_restore($d->course);
+        $copy = array_values(get_fast_modinfo($t2)->get_instances_of('checklist'))[0];
+        $maps = $DB->get_records(checklist_mappings::TABLE, ['cmid' => $copy->id]);
+        $this->assertCount(1, $maps);
+        $map = reset($maps);
+        $this->assertNotEquals($itemid, (int) $map->itemid);
+        $this->assertSame('Greets client', $DB->get_field('checklist_item', 'displaytext', ['id' => $map->itemid]));
+        $this->assertSame((int) $copy->instance, (int) $DB->get_field('checklist_item', 'checklist', ['id' => $map->itemid]));
+        $this->assertEquals($d->criterion->get('id'), $map->competencyid);
     }
 }

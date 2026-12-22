@@ -15,8 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Backs up Evidence Reporter's settings for an activity, with the activity: its assessment tool details, and (for a
- * Feedback activity) the assessment it asks about; and for a course, its RA and LLN default for everyone. No learner
+ * Backs up Evidence Reporter's settings for an activity, with the activity: its assessment tool details, where it came
+ * from (so its pre-use review carries over), its checklist item mappings, and (for a Feedback activity) the assessment
+ * it asks about; and for a course, its RA and LLN default for everyone. No learner
  * data: RA and LLN, learners' own defaults, adjustments and attempt history stay with the course they were recorded in.
  *
  * @package    report_evidencereporter
@@ -38,6 +39,24 @@ class backup_report_evidencereporter_plugin extends backup_plugin {
             'resources', 'instructions', 'adjustments', 'timemodified']);
         $wrapper->add_child($tool);
         $tool->set_source_table('report_evidencereporter_tool', ['cmid' => backup::VAR_MODID]);
+
+        // Where this activity came from: itself, and the activity whose pre-use review it already carries, if any.
+        $origin = new backup_nested_element('origin', ['id'], ['sourcecmid', 'origincmid']);
+        $wrapper->add_child($origin);
+        $origin->set_source_sql(
+            'SELECT cm.id, cm.id AS sourcecmid, COALESCE(o.origincmid, 0) AS origincmid
+               FROM {course_modules} cm
+          LEFT JOIN {report_evidencereporter_orig} o ON o.cmid = cm.id
+              WHERE cm.id = ?',
+            [backup::VAR_MODID]
+        );
+
+        // Checklist items mapped to competencies.
+        $clmaps = new backup_nested_element('clmaps');
+        $clmap = new backup_nested_element('clmap', ['id'], ['itemid', 'competencyid']);
+        $wrapper->add_child($clmaps);
+        $clmaps->add_child($clmap);
+        $clmap->set_source_table('report_evidencereporter_clmap', ['cmid' => backup::VAR_MODID]);
 
         $feedbackfor = new backup_nested_element('feedbackfor', ['id'], ['assesscmid']);
         $wrapper->add_child($feedbackfor);

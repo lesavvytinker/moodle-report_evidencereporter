@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.77.0 (2026-12-22)
+- **Pre-use reviews carry over at rollover.** A restored (or duplicated) activity remembers the one it was copied from
+  (same site only). With no review of its own, it carries that activity's latest pre-use review, checked against the
+  copy's own instructions, grade, rubric or marking guide and competencies: unchanged, it stays reviewed ("carried over
+  from ..."); changed, it shows as changed since the review and the usual tool-changed emails go out. Copies of copies
+  carry the first review. Carried copies aren't reported as new unreviewed assessments; the compliance dashboard lists
+  the carried review with the unit's records.
+- **Checklist item mappings** now come across with backup and restore, pointing at the restored items.
+- **Rollover check** (course navigation, for course editors): every assessment linked to a unit, the activity it was
+  copied from, and whether its tool details, pre-use review, competency links and checklist mappings came across
+  (compared with the original), plus the course's RA and LLN default; OK, Check or Missing.
+- **Course archives** (Site administration > Reports > Course archives): every learner's evidence packs for the units a
+  course delivers, one file per learner, stored at site level so they survive the course being deleted. Made
+  automatically a set number of days after a course ends (settings: on by default, 30 days; only courses ending after
+  this version is installed), or on request (for example before deleting a course). Kept at least 7 years (setting);
+  can't be deleted before. Download whole (with an index and README, logged in the export register) or one learner's
+  file. Learners with ended enrolments are included.
+- **Deleted without an archive**: when a course with unit results is deleted and has no archive, compliance managers
+  are emailed (editable email). Archives of deleted courses are marked.
+- New capability report/evidencereporter:archives (managers, site level). Tables report_evidencereporter_orig, arc and
+  arcu (upgrade 2027012700); privacy export (a learner's own file only), removal of a learner's file, anonymising who
+  made an archive.
+
 ## 0.76.0 (2026-12-22)
 - **Assessment appeals** (course navigation: Appeals). A learner lodges an appeal against an assessment decision
   and/or a unit result, with their grounds; staff can lodge one for a learner. The decision as it stood (grade or

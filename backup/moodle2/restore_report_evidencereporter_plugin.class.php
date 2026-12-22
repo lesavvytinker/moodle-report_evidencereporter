@@ -33,6 +33,8 @@ class restore_report_evidencereporter_plugin extends restore_plugin {
         return [
             new restore_path_element('evidencereporter_tool', $this->get_pathfor('/tool')),
             new restore_path_element('evidencereporter_feedbackfor', $this->get_pathfor('/feedbackfor')),
+            new restore_path_element('evidencereporter_origin', $this->get_pathfor('/origin')),
+            new restore_path_element('evidencereporter_clmap', $this->get_pathfor('/clmaps/clmap')),
         ];
     }
 
@@ -105,11 +107,70 @@ class restore_report_evidencereporter_plugin extends restore_plugin {
     }
 
     /**
-     * Once the whole course is restored: point the survey at the restored copy of its assessment.
+     * Where the activity came from. On the same site, the restored copy carries the pre-use review of the activity it
+     * was copied from (or the one that activity already carried), checked against the copy's own instructions, grade,
+     * rubric and competencies, so an unchanged tool stays reviewed after rollover and a changed one is flagged.
+     *
+     * @param array|stdClass $data
+     */
+    public function process_evidencereporter_origin($data) {
+        global $DB;
+        if (!$this->task->is_samesite()) {
+            return;
+        }
+        $data = (object) $data;
+        $cmid = (int) $this->task->get_moduleid();
+        $sourcecmid = (int) $data->sourcecmid;
+        if (!$sourcecmid || $sourcecmid === $cmid || $DB->record_exists('report_evidencereporter_orig', ['cmid' => $cmid])) {
+            return;
+        }
+        $reviewed = $DB->record_exists('report_evidencereporter_val', ['type' => 'pre', 'cmid' => $sourcecmid,
+            'status' => 'final']);
+        $DB->insert_record('report_evidencereporter_orig', [
+            'cmid' => $cmid,
+            'sourcecmid' => $sourcecmid,
+            'origincmid' => $reviewed || !(int) $data->origincmid ? $sourcecmid : (int) $data->origincmid,
+            'timecreated' => time(),
+        ]);
+    }
+
+    /**
+     * Checklist item mappings: kept with the original item IDs until the checklist's items are restored.
+     *
+     * @param array|stdClass $data
+     */
+    public function process_evidencereporter_clmap($data) {
+        global $DB, $USER;
+        $data = (object) $data;
+        $now = time();
+        $DB->insert_record('report_evidencereporter_clmap', [
+            'cmid' => (int) $this->task->get_moduleid(),
+            'itemid' => -(int) $data->itemid,
+            'competencyid' => (int) $data->competencyid,
+            'usermodified' => (int) $USER->id,
+            'timecreated' => $now,
+        ]);
+    }
+
+    /**
+     * Once the whole course is restored: point checklist mappings at the restored items (dropping any whose item or
+     * competency isn't here), and the survey at the restored copy of its assessment.
      */
     public function after_restore_module() {
         global $DB;
         $cmid = (int) $this->task->get_moduleid();
+        foreach ($DB->get_records_select('report_evidencereporter_clmap', 'cmid = ? AND itemid < 0', [$cmid]) as $map) {
+            $itemid = (int) $this->get_mappingid('checklist_item', -(int) $map->itemid);
+            if (
+                $itemid && $DB->record_exists('competency', ['id' => $map->competencyid])
+                && !$DB->record_exists('report_evidencereporter_clmap', ['cmid' => $cmid, 'itemid' => $itemid,
+                    'competencyid' => $map->competencyid])
+            ) {
+                $DB->set_field('report_evidencereporter_clmap', 'itemid', $itemid, ['id' => $map->id]);
+            } else {
+                $DB->delete_records('report_evidencereporter_clmap', ['id' => $map->id]);
+            }
+        }
         $record = $DB->get_record('report_evidencereporter_fbk', ['cmid' => $cmid]);
         if (!$record) {
             return;
