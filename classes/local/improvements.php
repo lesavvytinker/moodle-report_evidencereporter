@@ -140,7 +140,8 @@ class improvements {
      *
      * @param int|null $now
      * @return stdClass[] key, source, sourcelabel, sourceurl, raised, finding, action, ownerid, duedate, status, overdue,
-     *     closednote, closedby, timeclosed, effective, effectivenote, reviewedby, timereviewed, context (what it's about)
+     *     closednote, closedby, timeclosed, effective, effectivenote, reviewedby, timereviewed, context (what it's about),
+     *     courseid, cmid, validationid (what it's linked to, 0 when nothing)
      */
     public static function get_all(?int $now = null): array {
         global $DB;
@@ -222,6 +223,9 @@ class improvements {
             'reviewedby' => (int) ($r->reviewedby ?? 0),
             'timereviewed' => (int) ($r->timereviewed ?? 0),
             'context' => $context,
+            'courseid' => (int) ($r->courseid ?? 0),
+            'cmid' => (int) ($r->cmid ?? ($r->vcmid ?? 0)),
+            'validationid' => (int) ($r->validationid ?? 0),
         ];
     }
 

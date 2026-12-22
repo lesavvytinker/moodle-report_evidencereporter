@@ -168,6 +168,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'privacy:metadata:preference:checkbeforemarking'
         );
         $collection->add_user_preference(observations::PREFERENCE, 'privacy:metadata:preference:obslayout');
+        $collection->add_user_preference('report_evidencereporter_cmcategory', 'privacy:metadata:preference:cmcategory');
         $collection->add_database_table(declaration_defaults::TABLE, [
             'userid' => 'privacy:metadata:ddef:userid',
             'ra' => 'privacy:metadata:ddef:ra',
@@ -1105,6 +1106,15 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 \report_evidencereporter\local\before_marking::PREFERENCE,
                 \core_privacy\local\request\transform::yesno($value),
                 get_string('privacy:metadata:preference:checkbeforemarking', 'report_evidencereporter')
+            );
+        }
+        $category = get_user_preferences('report_evidencereporter_cmcategory', null, $userid);
+        if ($category !== null) {
+            writer::export_user_preference(
+                'report_evidencereporter',
+                'report_evidencereporter_cmcategory',
+                $category,
+                get_string('privacy:metadata:preference:cmcategory', 'report_evidencereporter')
             );
         }
         $layout = get_user_preferences(observations::PREFERENCE, null, $userid);

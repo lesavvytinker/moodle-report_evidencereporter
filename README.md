@@ -423,6 +423,10 @@ If the [Checklist](https://moodle.org/plugins/mod_checklist) activity is install
 
 Checklists record competency evidence when they're completed, so set the checklist's activity completion (for example, a required percentage of items) to match what counts as competent.
 
+### Compliance dashboard
+
+**Site administration > Reports > Compliance dashboard** (for compliance managers: the validate capability) shows a qualification at a glance. Choose its course category and each unit gets a red, amber or green light, with the reason: tools without a current pre-use review, mapping gaps, validation overdue or never done, assessors without current credentials, and open or overdue improvement actions. Open a unit to see everything about it and **download its audit pack** (one ZIP with an index), or make its learners' evidence packs in the background. Find a learner to see every unit they're doing, with their summary and evidence pack.
+
 ### Observing learners
 
 For teacher-marked checklists, **Observe learners** (in the checklist's More menu, on the marking page, or from the Marking nudge block) marks learners by tapping, without changing the Checklist plugin:

@@ -25,6 +25,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $ADMIN->add('reports', new admin_externalpage(
+    'report_evidencereporter_compliance',
+    get_string('cmtitle', 'report_evidencereporter'),
+    new moodle_url('/report/evidencereporter/compliance.php'),
+    'report/evidencereporter:validate'
+));
+$ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_bulk',
     get_string('bulkdownloads', 'report_evidencereporter'),
     new moodle_url('/report/evidencereporter/bulk.php'),

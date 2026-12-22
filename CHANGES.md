@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.74.0 (2026-12-22)
+- **Compliance dashboard** (Site administration > Reports; validate capability). Choose a qualification (course
+  category) and every unit it delivers is listed with a red (Fix), amber (Check) or green (OK) light and why: tools
+  without a current pre-use review, criteria not assessed (mapping gaps), validation overdue, due soon or never done,
+  assessors without current credentials, open and overdue improvement actions, tools changed since the last validation.
+  Tiles across the top total them; filter to units to fix or check.
+- **A unit's page** pulls everything together: the checks; its tools with their pre-use review, assessor guide and
+  review; mapping matrix per course; validations and pre-use reviews; its line in the validation schedule; assessors
+  and their credentials; open improvement actions; and its learners (Competent, Not yet competent, In progress, Not
+  started) with their evidence summary and pack for the unit.
+- **Download the unit's audit pack**: one ZIP with an index of the checks and files, the mapping matrix, a blank
+  assessor guide per tool, pre-use reviews and validation reports with supporting documents, the schedule line,
+  assessors and credentials, improvement actions and learners' results; learner names can be hidden. Recorded in the
+  export register as a Unit audit pack.
+- **Make learners' evidence packs for the unit** (all, or only Competent, Not yet competent and so on), made in the
+  background and collected in Bulk evidence downloads.
+- **Find a learner** by name, email or ID number: every unit in the qualification with its status, assessments, and
+  their evidence summary and pack per unit or for everything.
+
 ## 0.73.0 (2026-12-22)
 - **Rows and columns.** Observing a group now has three layouts, remembered for each user: **Learners down the side**
   (as before), **Items down the side** (learners across the top), and **One item at a time** (the item's full wording,

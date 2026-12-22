@@ -36,8 +36,10 @@ class exports {
     public const TYPE_BULK = 'bulk';
     /** @var string A validation sample's download. */
     public const TYPE_SAMPLE = 'sample';
+    /** @var string A unit's audit pack, from the compliance dashboard. */
+    public const TYPE_UNIT = 'unit';
     /** @var string[] All types. */
-    public const TYPES = [self::TYPE_PACK, self::TYPE_BULK, self::TYPE_SAMPLE];
+    public const TYPES = [self::TYPE_PACK, self::TYPE_BULK, self::TYPE_SAMPLE, self::TYPE_UNIT];
 
     /**
      * Record an export.
