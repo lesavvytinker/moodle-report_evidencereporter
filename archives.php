@@ -190,8 +190,10 @@ if (!$list) {
             s(dates::date((int) $a->timearchived) . ' (' . $str('archivereason_' . $a->reason) . ')'),
             (int) $a->learners,
             s(dates::date((int) $a->keepuntil)),
-            html_writer::link(new moodle_url($baseurl, ['id' => $a->id, 'action' => 'download', 'sesskey' => sesskey()]),
-                $str('archivedownload')),
+            html_writer::link(
+                new moodle_url($baseurl, ['id' => $a->id, 'action' => 'download', 'sesskey' => sesskey()]),
+                $str('archivedownload')
+            ),
         ];
     }
     echo html_writer::table($table);

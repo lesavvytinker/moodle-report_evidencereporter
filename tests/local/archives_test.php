@@ -54,7 +54,7 @@ final class archives_test extends \advanced_testcase {
         $d->finn = $gen->create_and_enrol($d->course, 'student', ['firstname' => 'Finn', 'lastname' => 'Fletcher']);
         $d->ruby = $gen->create_user(['firstname' => 'Ruby', 'lastname' => 'Reyes']);
         $gen->enrol_user($d->ruby->id, $d->course->id, 'student', 'manual', time() - 100 * DAYSECS, time() - 50 * DAYSECS);
-        $d->other = $gen->create_course(['enddate' => time() - 40 * DAYSECS]);
+        $d->other = $gen->create_course(['startdate' => time() - 120 * DAYSECS, 'enddate' => time() - 40 * DAYSECS]);
         return $d;
     }
 
