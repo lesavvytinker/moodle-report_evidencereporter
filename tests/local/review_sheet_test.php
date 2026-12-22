@@ -59,7 +59,7 @@ final class review_sheet_test extends \advanced_testcase {
         $d->cm = get_fast_modinfo($d->course)->get_cm($d->task->cmid);
         $d->vera = $gen->create_user(['firstname' => 'Vera', 'lastname' => 'Validator']);
         $d->id = validation::create_preuse('Pre-use review: Assessment 1', (int) $d->task->cmid);
-        validation::add_validator($d->id, (object) ['userid' => $d->vera->id, 'declared' => 1]);
+        validation::add_validator($d->id, (object) ['userid' => $d->vera->id]);
         return $d;
     }
 
@@ -142,6 +142,7 @@ final class review_sheet_test extends \advanced_testcase {
         $d = $this->setup_review();
         validation::set_check($d->id, 'validity', 'yes', 'Looks right.');
         $this->setUser($d->vera);
+        validation::declare_independence((int) validation::get_validators($d->id)[0]->id, (object) []);
         validation::confirm((int) validation::get_validators($d->id)[0]->id);
         $this->setAdminUser();
 
@@ -249,6 +250,7 @@ final class review_sheet_test extends \advanced_testcase {
             validation::set_check($d->id, $check, 'yes', '');
         }
         $this->setUser($d->vera);
+        validation::declare_independence((int) validation::get_validators($d->id)[0]->id, (object) []);
         validation::confirm((int) validation::get_validators($d->id)[0]->id);
         $this->setAdminUser();
         $this->assertSame([], validation::finalise($d->id));
@@ -288,6 +290,7 @@ final class review_sheet_test extends \advanced_testcase {
         $this->assertSame((int) $d->vera->id, (int) $finding->createdby);
         $this->assertSame(0, (int) $finding->ownerid);
 
+        validation::declare_independence((int) validation::get_validators($d->id)[0]->id, (object) []);
         validation::confirm((int) validation::get_validators($d->id)[0]->id);
         $this->setAdminUser();
         $colin = $this->getDataGenerator()->create_user(['firstname' => 'Colin', 'lastname' => 'Builder']);
@@ -315,6 +318,7 @@ final class review_sheet_test extends \advanced_testcase {
             validation::set_check($d->id, $check, 'yes', '');
         }
         $this->setUser($d->vera);
+        validation::declare_independence((int) validation::get_validators($d->id)[0]->id, (object) []);
         validation::confirm((int) validation::get_validators($d->id)[0]->id);
         $this->setAdminUser();
         $this->assertSame([], validation::finalise($d->id));

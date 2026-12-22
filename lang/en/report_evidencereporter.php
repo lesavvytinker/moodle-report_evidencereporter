@@ -702,7 +702,7 @@ $string['email_reviewrequested_message'] = '{by} says {name} (version {version})
 
 Start the review from the link below and add the validator.
 
-An internal validator (with a Moodle login) is emailed a link to My validations, where they answer each check, suggest findings and confirm.
+An internal validator (with a Moodle login) is emailed a link to My validations, where they declare their independence, answer each check, suggest findings and confirm.
 
 For an external validator, send them the review sheet, the blank assessor guide and the mapping matrix. They fill in the Review and Sign-off tabs of the review sheet and send it back as it is. On the review, choose Import review sheet, check the preview and import it. If they signed it and they\'re on the review under the same name, their confirmation is recorded for you. Then give each action an owner and a due date, and finalise.';
 $string['email_reviewrequested_subject'] = 'Pre-use review asked for: {name}';
@@ -725,7 +725,7 @@ $string['email_unreviewed'] = 'New assessment with no review';
 $string['email_unreviewed_message'] = '{name} was added to {course} after the course started and has no pre-use review. Review it before learners are assessed with it.';
 $string['email_unreviewed_subject'] = 'New assessment with no pre-use review: {name}';
 $string['email_validationconfirm'] = 'Validator asked to confirm';
-$string['email_validationconfirm_message'] = 'You have been named as a validator on "{name}". Read the record and confirm it at the link below. On a pre-use review that isn\'t finalised yet, you answer the checks there too.';
+$string['email_validationconfirm_message'] = 'You have been named as a validator on "{name}". At the link below, make your independence declaration, then read the record and confirm it. On a pre-use review that isn\'t finalised yet, you answer the checks there too.';
 $string['email_validationconfirm_subject'] = 'Please confirm the validation "{name}"';
 $string['emailback'] = 'Back to all emails';
 $string['emailcolour'] = 'Colour';
@@ -1921,7 +1921,7 @@ $string['rsheetfacts'] = 'What to look at';
 $string['rsheetfinding'] = 'Finding';
 $string['rsheetgetanswers'] = 'Getting the validators\' answers';
 $string['rsheetguide'] = 'Blank assessor guide (PDF)';
-$string['rsheetinternal'] = 'A validator with a Moodle login answers the checks themselves: add them under Validators and they\'re emailed a link to My validations, where they answer each check, suggest findings, add any documents and confirm.';
+$string['rsheetinternal'] = 'A validator with a Moodle login answers the checks themselves: add them under Validators and they\'re emailed a link to My validations, where they declare their independence, answer each check, suggest findings, add any documents and confirm.';
 $string['rsheetmapping'] = 'Mapping matrix';
 $string['rsheetnotes'] = 'Notes';
 $string['rsheetnumber'] = '#';
@@ -2613,8 +2613,19 @@ $string['validatorconfirmstatementfor'] = 'Record that {$a} confirmed they took 
 $string['validatorcredentials'] = 'Credentials';
 $string['validatorcredentials_help'] = 'The validator\'s training and assessment credential and vocational competency. For someone on this site, leave it empty to use their assessor credentials from their profile.';
 $string['validatordeclaration'] = 'Independence declaration';
-$string['validatordeclarationtext'] = 'The validator declares any part they had in designing, delivering or assessing this training, and that they will judge it fairly.';
+$string['validatordeclaration_help'] = 'Someone on this site makes their own declaration in My validations, so leave this empty for them: ticking it has no effect. For someone from outside, tick it when they\'ve given you their declaration.';
+$string['validatordeclarationexternal'] = 'For someone from outside only: they\'ve declared any part they had in designing, delivering or assessing this training, and that they will judge it fairly.';
+$string['validatordeclarationself'] = 'I declare any part I had in designing, delivering or assessing this training, as ticked above, and that I will judge it fairly.';
+$string['validatordeclarebutton'] = 'Save my declaration';
+$string['validatordeclarechange'] = 'You can change it until the record is finalised.';
 $string['validatordeclaredon'] = 'Declared {$a}';
+$string['validatordeclaredone'] = 'Your independence declaration has been recorded.';
+$string['validatordeclarefirst'] = 'Make your independence declaration before you confirm the record.';
+$string['validatordeclareintro'] = 'Tick any part you had in this training or assessment, then make your declaration. If you had no part in it, leave those boxes empty.';
+$string['validatordeclareneeded'] = 'Tick the declaration to save it.';
+$string['validatordeclarenow'] = 'Declare now';
+$string['validatordeclareself'] = 'Only the validator can make their own independence declaration.';
+$string['validatordeclarewaiting'] = 'They declare it in My validations.';
 $string['validatordelivered'] = 'Delivered or assessed this training';
 $string['validatordeliveredshort'] = 'Delivered or assessed';
 $string['validatordesigned'] = 'Designed this training or assessment';

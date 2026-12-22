@@ -597,6 +597,16 @@ if ($validators) {
                     $str('validatorconfirmrecord')
                 ), 'small');
         }
+        $declaration = $v->declared ? $str('validatordeclaredon', dates::date((int) $v->timedeclared))
+            : $str('validatornotdeclared');
+        if (!$final && !$v->declared && $v->userid) {
+            $declaration .= html_writer::div(validation::is_self($v)
+                ? html_writer::link(
+                    new moodle_url('/report/evidencereporter/myvalidations.php', ['id' => $id]),
+                    $str('validatordeclarenow')
+                )
+                : $str('validatordeclarewaiting'), 'small');
+        }
         $roles = array_filter([
             $v->designed ? $str('validatordesignedshort') : '',
             $v->delivered ? $str('validatordeliveredshort') : '',
@@ -607,7 +617,7 @@ if ($validators) {
             s($v->organisation),
             s($v->credentials),
             implode(', ', $roles),
-            $v->declared ? $str('validatordeclaredon', dates::date((int) $v->timedeclared)) : $str('validatornotdeclared'),
+            $declaration,
             $confirm,
             $final ? '' : html_writer::link(new moodle_url($url, ['action' => 'removevalidator', 'validatorid' => $v->id,
                 'sesskey' => sesskey()]), get_string('remove')),

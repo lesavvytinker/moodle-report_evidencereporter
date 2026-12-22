@@ -352,7 +352,7 @@ class notifications {
         $validation = validation::get($validationid);
         $reviewed = validation::reviewed_hash($validation);
         foreach (validation::get_validators($validationid) as $validator) {
-            if (validation::confirmation_state($validator, $reviewed) !== validation::CONFIRM_DONE) {
+            if (!$validator->declared || validation::confirmation_state($validator, $reviewed) !== validation::CONFIRM_DONE) {
                 return false;
             }
         }

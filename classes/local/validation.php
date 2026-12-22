@@ -446,7 +446,8 @@ class validation {
         if ($name === '') {
             throw new \coding_exception('A validator needs a user or a name');
         }
-        $declared = !empty($data->declared);
+        // Someone on this site makes their own declaration, in My validations: nobody can tick it for them.
+        $declared = !$userid && !empty($data->declared);
         $id = (int) $DB->insert_record(self::VALIDATORS, (object) [
             'validationid' => $validationid,
             'userid' => $userid,
@@ -465,6 +466,34 @@ class validation {
             self::notify_validator($validationid, $userid);
         }
         return $id;
+    }
+
+    /**
+     * A validator's own independence declaration: any part they had in designing, delivering or assessing the training,
+     * and that they'll judge it fairly. Only the validator can make it, and they can change it until the record is
+     * finalised. What they declare replaces what was entered when they were added.
+     *
+     * @param int $validatorid
+     * @param stdClass $data designed, delivered, independent
+     */
+    public static function declare_independence(int $validatorid, stdClass $data): void {
+        global $DB;
+        $validator = $DB->get_record(self::VALIDATORS, ['id' => $validatorid], '*', MUST_EXIST);
+        $validationid = (int) $validator->validationid;
+        self::require_draft($validationid);
+        if (!self::is_self($validator)) {
+            throw new \moodle_exception('validatordeclareself', 'report_evidencereporter');
+        }
+        $DB->update_record(self::VALIDATORS, (object) [
+            'id' => $validatorid,
+            'designed' => empty($data->designed) ? 0 : 1,
+            'delivered' => empty($data->delivered) ? 0 : 1,
+            'independent' => empty($data->independent) ? 0 : 1,
+            'declared' => 1,
+            'timedeclared' => time(),
+        ]);
+        self::touch($validationid);
+        notifications::validator_confirmed($validationid);
     }
 
     /**
@@ -1040,6 +1069,9 @@ class validation {
         self::require_draft($validationid);
         $self = self::is_self($validator);
         $note = trim($note);
+        if ($self && !$validator->declared) {
+            throw new \moodle_exception('validatordeclarefirst', 'report_evidencereporter');
+        }
         if (!$self) {
             require_capability(self::CAPABILITY, \context_system::instance());
             if ($note === '') {

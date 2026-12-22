@@ -56,7 +56,8 @@ class validation_validator_form extends \moodleform {
         $mform->addElement('advcheckbox', 'designed', '', $str('validatordesigned'));
         $mform->addElement('advcheckbox', 'delivered', '', $str('validatordelivered'));
         $mform->addElement('advcheckbox', 'independent', '', $str('validatorindependent'));
-        $mform->addElement('advcheckbox', 'declared', $str('validatordeclaration'), $str('validatordeclarationtext'));
+        $mform->addElement('advcheckbox', 'declared', $str('validatordeclaration'), $str('validatordeclarationexternal'));
+        $mform->addHelpButton('declared', 'validatordeclaration', 'report_evidencereporter');
         $this->add_action_buttons(false, $str('validatoradd'));
     }
 

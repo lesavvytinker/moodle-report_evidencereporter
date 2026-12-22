@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.79.0 (2026-12-23)
+- **Validators make their own independence declaration.** Someone with an account declares it in My validations: any part
+  they had in designing, delivering or assessing the training, whether they're from outside the RTO, and that they'll
+  judge it fairly. Whoever adds them can no longer tick it for them; any involvement entered when adding them is the
+  starting point. They declare before they can confirm, and can change it until the record is finalised.
+- For validators from outside without an account, the declaration is still recorded when adding them.
+- The validation log shows who still has to declare, and My validations lists each declaration.
+- The "Ready to finalise" email now waits for every validator's declaration as well as their confirmation.
+- The email to a new validator asks for the declaration first. If you've edited that email, update your wording.
+- Declarations already recorded stay as they are; a validator can redo theirs while the record is a draft.
+
 ## 0.78.0 (2026-12-23)
 - **Confirmed coverage in the mapping matrix.** Items the Mapping tracker (0.6.0 or later) has confirmed as covered
   although below their target (for example PE1 "on at least 3 occasions" covered by three checklist items) show

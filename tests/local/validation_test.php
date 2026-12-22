@@ -77,7 +77,7 @@ final class validation_test extends \advanced_testcase {
         );
 
         // Asha assessed two of the sampled judgements, and is the only validator.
-        validation::add_validator($id, (object) ['userid' => $asha->id, 'declared' => 1]);
+        validation::add_validator($id, (object) ['userid' => $asha->id]);
         $warnings = validation::independence_warnings($validation);
         $this->assertStringContainsString('Asha Assessor assessed 2', implode(' ', $warnings));
         $this->assertContains(get_string('validationwarnnoindependent', 'report_evidencereporter'), $warnings);
@@ -195,7 +195,7 @@ final class validation_test extends \advanced_testcase {
         $vera = $this->getDataGenerator()->create_user(['firstname' => 'Vera', 'lastname' => 'Validator']);
         $id = validation::create('T1 validation', $sampleid);
         $sink = $this->redirectMessages();
-        $veraid = validation::add_validator($id, (object) ['userid' => $vera->id, 'declared' => 1]);
+        $veraid = validation::add_validator($id, (object) ['userid' => $vera->id]);
         $messages = $sink->get_messages();
         $sink->close();
         $this->assertCount(1, $messages);
@@ -210,8 +210,9 @@ final class validation_test extends \advanced_testcase {
         );
         $this->assertCount(1, validation::for_validator((int) $vera->id));
 
-        // Vera confirms: her name, the date and time.
+        // Vera declares her independence, then confirms: her name, the date and time.
         $this->setUser($vera);
+        validation::declare_independence($veraid, (object) []);
         validation::confirm($veraid);
         $record = $DB->get_record(validation::VALIDATORS, ['id' => $veraid]);
         $this->assertEquals(1, $record->confirmed);
@@ -256,6 +257,81 @@ final class validation_test extends \advanced_testcase {
         $this->assertTrue(validation::verify($validation));
         $DB->set_field(validation::VALIDATORS, 'confirmnote', 'Changed later', ['id' => $irisid]);
         $this->assertFalse(validation::verify($validation));
+    }
+
+    /**
+     * A validator with an account makes their own independence declaration: whoever adds them can't tick it for them, and
+     * nobody else can make it. It comes before confirming, can be changed while a draft, and locks when finalised.
+     */
+    public function test_validator_declares(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$sampleid, , , , $itemids] = $this->setup_sample();
+        $vera = $this->getDataGenerator()->create_user(['firstname' => 'Vera', 'lastname' => 'Validator']);
+        $id = validation::create('T1 validation', $sampleid);
+        foreach ($itemids as $itemid) {
+            if (in_array($itemid, array_column(validation::get_items(validation::get($id)), 'id'))) {
+                validation::set_judgement($id, (int) $itemid, 'agree', '');
+            }
+        }
+
+        // The tick is ignored for someone on this site; the involvement entered is kept as a starting point.
+        $veraid = validation::add_validator($id, (object) ['userid' => $vera->id, 'designed' => 1, 'declared' => 1]);
+        $record = $DB->get_record(validation::VALIDATORS, ['id' => $veraid]);
+        $this->assertEquals(0, $record->declared);
+        $this->assertEquals(0, $record->timedeclared);
+        $this->assertEquals(1, $record->designed);
+        $undeclared = get_string('validationmissingdeclaration', 'report_evidencereporter', 'Vera Validator');
+        $this->assertContains($undeclared, validation::missing(validation::get($id)));
+
+        // Nobody else can make it, not even whoever records validations.
+        try {
+            validation::declare_independence($veraid, (object) []);
+            $this->fail('Only Vera can declare');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('validatordeclareself', $e->errorcode);
+        }
+
+        // A confirmation recorded for her doesn't make it ready to finalise.
+        $sink = $this->redirectMessages();
+        validation::confirm($veraid, 'Told me by phone');
+        $this->assertSame([$undeclared], validation::finalise($id));
+
+        // Vera declares before she confirms.
+        $this->setUser($vera);
+        try {
+            validation::confirm($veraid);
+            $this->fail('Declare first');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('validatordeclarefirst', $e->errorcode);
+        }
+        $this->assertCount(0, $sink->get_messages());
+        validation::declare_independence($veraid, (object) ['delivered' => 1]);
+        $record = $DB->get_record(validation::VALIDATORS, ['id' => $veraid]);
+        $this->assertEquals([0, 1, 0, 1], [$record->designed, $record->delivered, $record->independent, $record->declared]);
+        $this->assertGreaterThan(0, (int) $record->timedeclared);
+        $this->assertContains(
+            get_string('validationwarndeclared', 'report_evidencereporter', 'Vera Validator'),
+            validation::independence_warnings(validation::get($id))
+        );
+        // Everyone has now declared and confirmed, so the recorder is told.
+        $this->assertCount(1, $sink->get_messages());
+        $sink->close();
+
+        // Changing the declaration doesn't undo a confirmation.
+        validation::confirm($veraid);
+        validation::declare_independence($veraid, (object) []);
+        $record = $DB->get_record(validation::VALIDATORS, ['id' => $veraid]);
+        $this->assertEquals(0, $record->delivered);
+        $this->assertSame(validation::CONFIRM_DONE, validation::confirmation_state($record));
+
+        // Locked once finalised.
+        $this->setAdminUser();
+        $this->assertSame([], validation::finalise($id));
+        $this->setUser($vera);
+        $this->expectException(\moodle_exception::class);
+        validation::declare_independence($veraid, (object) []);
     }
 
     /**

@@ -166,7 +166,8 @@ sampling*), from start to sign-off:
 1. **Start** a validation from a sample. Its judgements (other than any swapped out) are what the validators review.
 2. **Validators:** someone on this site (their assessor credentials are copied in from their profile) or from outside
    (name, organisation and credentials). Tick their involvement (designed, delivered or assessed, from outside the
-   RTO) and their **independence declaration**.
+   RTO). Someone on this site makes their own **independence declaration** in *My validations*, before they confirm;
+   for someone from outside, tick it when they've given you theirs.
 3. **Judgements:** for each sampled judgement, open the evidence and record *Agree*, *Agree, with notes* or
    *Disagree* (with a reason), plus an overall summary.
 4. **Findings:** strengths, and improvements with the action agreed, who's responsible and when it's due.
@@ -460,7 +461,7 @@ Evidence Reporter emails people when it's their turn, and when an assessment too
 **Straight away**
 - **Pre-use review asked for**: tick "This tool is ready: ask for its pre-use review" in Assessment tool details and save. Everyone who keeps the validation log is told.
 - **Pre-use review finalised**: whoever asked, and the course's editing teachers, are told it's approved, or which checks weren't met.
-- **Ready to finalise**: when every validator has confirmed, whoever is recording the validation is told.
+- **Ready to finalise**: when every validator has declared their independence and confirmed, whoever is recording the validation is told.
 - **Action for you**: when someone is given an action (a finalised validation or pre-use review, or the improvement register).
 - **Changed after its pre-use review**: the tool's instructions, grade settings, grading method, rubric or marking guide, or linked competencies changed with the same version. The compliance managers, the reviewers and the course's editing teachers are told once per change, with who last saved the rubric or guide. The tool's status shows "changed since" until it has a new version and review. An assessment added to a running course with no pre-use review is reported the same way.
 

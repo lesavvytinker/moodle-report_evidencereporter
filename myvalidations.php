@@ -26,6 +26,7 @@
 
 require_once(__DIR__ . '/../../config.php');
 
+use report_evidencereporter\local\dates;
 use report_evidencereporter\local\tool_review;
 use report_evidencereporter\local\validation;
 use report_evidencereporter\local\validation_documents;
@@ -64,13 +65,16 @@ if (!$id) {
         exit;
     }
     $table = new html_table();
-    $table->head = [$str('validationname'), $str('validationtype'), $str('validationstatus'), $str('validatorconfirmation')];
+    $table->head = [$str('validationname'), $str('validationtype'), $str('validationstatus'),
+        $str('validatordeclaration'), $str('validatorconfirmation')];
     foreach ($mine as $v) {
         $validator = $DB->get_record(validation::VALIDATORS, ['id' => $v->validatorid], '*', MUST_EXIST);
         $table->data[] = [
             html_writer::link(new moodle_url($listurl, ['id' => $v->id]), format_string($v->name)),
             $str('validationtype_' . $v->type),
             validation::is_final($v) ? $str('validationstatus_final') : $str('validationstatus_draft'),
+            $validator->declared ? $str('validatordeclaredon', dates::date((int) $validator->timedeclared))
+                : $str('validatornotdeclared'),
             s(validation::confirmation_text($validator, validation::reviewed_hash($v))),
         ];
     }
@@ -94,13 +98,24 @@ if ($action === 'report') {
 }
 if ($action === 'confirm' && !$final) {
     require_sesskey();
+    if (!$validator->declared) {
+        redirect($url, $str('validatordeclarefirst'), null, \core\output\notification::NOTIFY_ERROR);
+    }
     validation::confirm((int) $validator->id);
     redirect($url, $str('validatorconfirmdone'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 // A draft: the validator adds supporting documents; on a pre-use review they answer the checks and suggest findings.
-$answerform = $suggestform = $documentsform = null;
+$declareform = $answerform = $suggestform = $documentsform = null;
 if (!$final) {
+    // Their own independence declaration, starting from the involvement entered when they were added.
+    $declareform = new \report_evidencereporter\form\validation_declaration_form($url);
+    $declareform->set_data(['id' => $id, 'designed' => $validator->designed, 'delivered' => $validator->delivered,
+        'independent' => $validator->independent, 'declared' => $validator->declared]);
+    if ($action === 'declare' && ($data = $declareform->get_data())) {
+        validation::declare_independence((int) $validator->id, $data);
+        redirect($url, $str('validatordeclaredone'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
     $documentsform = new \report_evidencereporter\form\validation_documents_form($url, ['add' => true]);
     $documentsform->set_data(['id' => $id]);
     if ($action === 'adddocuments' && ($data = $documentsform->get_data())) {
@@ -117,7 +132,7 @@ if (validation::can_answer($validation, (int) $USER->id)) {
         $by = $c && (int) $c->userid ? core_user::get_user((int) $c->userid) : null;
         $checkhtml[$check] = tool_review::facts_html($facts, $check) . ($by
             ? html_writer::div($str('preuseansweredby', ['name' => fullname($by),
-                'when' => \report_evidencereporter\local\dates::datetime((int) $c->timemodified)]), 'small text-muted mb-2')
+                'when' => dates::datetime((int) $c->timemodified)]), 'small text-muted mb-2')
             : '');
     }
     $answerform = new \report_evidencereporter\form\validation_checks_form($url, ['checks' => $checkhtml,
@@ -156,6 +171,13 @@ $state = validation::confirmation_state($validator, $reviewed);
 echo html_writer::tag('p', html_writer::tag('strong', $str('validatorconfirmation') . ': ')
     . s(validation::confirmation_text($validator, $reviewed)));
 
+if ($declareform) {
+    echo $OUTPUT->heading($str('validatordeclaration'), 4);
+    echo html_writer::tag('p', $validator->declared
+        ? $str('validatordeclaredon', dates::date((int) $validator->timedeclared)) . '. ' . $str('validatordeclarechange')
+        : $str('validatordeclareintro'));
+    $declareform->display();
+}
 if ($answerform) {
     echo $OUTPUT->heading($str('myvalidationanswer'), 4);
     echo html_writer::tag('p', $str('myvalidationanswerintro'));
@@ -176,6 +198,8 @@ if ($documentsform) {
 }
 if ($final) {
     echo $OUTPUT->notification($str('myvalidationfinal'), \core\output\notification::NOTIFY_INFO);
+} else if (!$validator->declared) {
+    echo $OUTPUT->notification($str('validatordeclarefirst'), \core\output\notification::NOTIFY_INFO);
 } else if ($state !== validation::CONFIRM_DONE) {
     // The statement, then the record it's about.
     $button = new single_button(

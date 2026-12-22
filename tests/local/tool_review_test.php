@@ -130,7 +130,7 @@ final class tool_review_test extends \advanced_testcase {
         $this->assertSame([], validation::get_items($v));
         $this->assertSame((int) $d->taska->cmid, (int) validation::get_tool($v)->id);
 
-        validation::add_validator($id, (object) ['userid' => $vera->id, 'declared' => 1]);
+        validation::add_validator($id, (object) ['userid' => $vera->id]);
         $missing = validation::missing(validation::get($id));
         $this->assertContains(get_string('preusemissingchecks', 'report_evidencereporter', 8), $missing);
 
@@ -145,8 +145,9 @@ final class tool_review_test extends \advanced_testcase {
         );
         validation::set_check($id, 'validity', 'no', 'Criterion 3 is not assessed anywhere in the course.');
 
-        // Vera confirms the record herself.
+        // Vera declares her independence and confirms the record herself.
         $this->setUser($vera);
+        validation::declare_independence((int) validation::get_validators($id)[0]->id, (object) []);
         validation::confirm((int) validation::get_validators($id)[0]->id);
         $this->setAdminUser();
         $this->assertSame([], validation::missing(validation::get($id)));
@@ -238,7 +239,7 @@ final class tool_review_test extends \advanced_testcase {
         $this->setAdminUser();
         $colin = $this->getDataGenerator()->create_and_enrol($d->course, 'editingteacher');
         $id = validation::create_preuse('Review', (int) $d->taska->cmid);
-        validation::add_validator($id, (object) ['userid' => $colin->id, 'declared' => 1]);
+        validation::add_validator($id, (object) ['userid' => $colin->id]);
         $warnings = validation::independence_warnings(validation::get($id));
         $this->assertNotEmpty(array_filter($warnings, fn($w) => str_contains($w, fullname($colin))));
     }

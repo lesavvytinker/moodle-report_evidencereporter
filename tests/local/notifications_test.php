@@ -85,11 +85,12 @@ final class notifications_test extends \advanced_testcase {
     private function review(stdClass $d, string $notmet = ''): int {
         $this->setAdminUser();
         $id = validation::create_preuse('Pre-use review: Assessment 1', (int) $d->task->cmid);
-        validation::add_validator($id, (object) ['userid' => $d->vera->id, 'declared' => 1]);
+        validation::add_validator($id, (object) ['userid' => $d->vera->id]);
         foreach (array_keys(tool_review::CHECKS) as $check) {
             validation::set_check($id, $check, $check === $notmet ? 'no' : 'yes', $check === $notmet ? 'Fix it.' : '');
         }
         $this->setUser($d->vera);
+        validation::declare_independence((int) validation::get_validators($id)[0]->id, (object) []);
         validation::confirm((int) validation::get_validators($id)[0]->id);
         $this->setAdminUser();
         $this->assertSame([], validation::finalise($id));
