@@ -186,6 +186,7 @@ class observer {
         local\declaration_defaults::delete_for_context((int) $event->contextid);
         if ($event instanceof \core\event\course_deleted) {
             $DB->delete_records(local\status_log::TABLE, ['courseid' => (int) $event->objectid]);
+            local\placements::delete_for_course((int) $event->objectid);
         }
     }
 

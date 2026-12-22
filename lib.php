@@ -261,6 +261,7 @@ function report_evidencereporter_extend_navigation_module($navigation, $cm) {
  * @param context $context
  */
 function report_evidencereporter_extend_navigation_course($navigation, $course, $context) {
+    global $USER;
     if (has_capability('report/evidencereporter:marking', $context)) {
         $navigation->add(
             get_string('marking', 'report_evidencereporter'),
@@ -309,6 +310,21 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
             null,
             'evidencereporterfeedback',
             new pix_icon('i/report', '')
+        );
+    }
+    // Work placements: staff who manage them, and learners who have one in the course.
+    if (
+        \report_evidencereporter\local\placements::can_manage((int) $course->id)
+        || (has_capability('report/evidencereporter:logplacement', $context)
+            && \report_evidencereporter\local\placements::for_course((int) $course->id, (int) $USER->id))
+    ) {
+        $navigation->add(
+            get_string('plctitle', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/placement.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterplacements',
+            new pix_icon('i/calendar', '')
         );
     }
     if (\report_evidencereporter\local\rule_outcomes::can_manage($context)) {

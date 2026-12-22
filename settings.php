@@ -124,6 +124,20 @@ if ($hassiteconfig && $settings) {
 
     $settings->add(new \report_evidencereporter\admin\setting_frameworkprofiles());
 
+    // Work placements.
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/placementsheading',
+        get_string('settings_placements', 'report_evidencereporter'),
+        ''
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/placementlinkdays',
+        get_string('settings_placementlinkdays', 'report_evidencereporter'),
+        get_string('settings_placementlinkdays_desc', 'report_evidencereporter'),
+        \report_evidencereporter\local\placements::LINK_DAYS,
+        PARAM_INT
+    ));
+
     // Branding.
     $settings->add(new admin_setting_heading(
         'report_evidencereporter/brandingheading',

@@ -142,4 +142,24 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Work placements: set up learners' placements and supervisors, send the supervisor's sign-off link, see and
+    // verify every learner's hours in the course.
+    'report/evidencereporter:placements' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+    // Log your own work placement hours, for your workplace supervisor to confirm.
+    'report/evidencereporter:logplacement' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'student' => CAP_ALLOW,
+        ],
+    ],
 ];

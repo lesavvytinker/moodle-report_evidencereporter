@@ -46,6 +46,7 @@ class email_templates {
         'toolgap' => ['sender', 'activity', 'course'],
         'bulkready' => ['filename', 'days'],
         'dailysummary' => ['count'],
+        'supervisorlink' => ['learner', 'workplace', 'course', 'linkdays'],
     ];
     /** @var string[] Placeholders every email can use. */
     public const COMMON = ['recipient', 'site', 'org'];
@@ -270,7 +271,8 @@ class email_templates {
             . 'programs', 'version' => '1.0', 'by' => 'Colin Builder', 'checks' => $str('preusecheck_validity'),
             'from' => 'Pre-use review: Assessment 1', 'due' => dates::date(time() + 14 * DAYSECS),
             'reviewed' => dates::date(time() - 30 * DAYSECS), 'sender' => 'Asha Assessor', 'activity' => 'Assessment 1',
-            'filename' => 'Evidence packs.zip', 'days' => 7, 'count' => 3];
+            'filename' => 'Evidence packs.zip', 'days' => 7, 'count' => 3, 'learner' => 'Ellie Learner',
+            'workplace' => 'Sunshine Coast Community Care', 'linkdays' => 30];
         $url = new moodle_url('/report/evidencereporter/validation.php');
         $locked = self::locked_sample($email, $values, $url);
         return [$values, $locked];
@@ -312,6 +314,10 @@ class email_templates {
                 return [[$str('emaill_missing'), 'Tool version, Reviewed before use on'], [$str('emaill_editsettings'), $url]];
             case 'bulkready':
                 return [[$str('emaill_file'), $v['filename'] . ' (12 learners)'], [$str('emaill_download'), $url]];
+            case 'supervisorlink':
+                return [[$str('plclearner'), $v['learner']], [$str('plcworkplace'), $v['workplace']],
+                    [$str('plccourse'), $v['course']], [$str('plcwaitingcount'), '3'], [$str('emaill_plcopen'), $url],
+                    [$str('plclinkuntil'), dates::date(time() + 30 * DAYSECS)]];
             case 'dailysummary':
                 return [[$str('sum_section_marking')], ['- CHCCCS007 T1 2027: 2 waiting over 14 days'],
                     [$str('emaill_openmarking'), $url]];

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.75.0 (2026-12-22)
+- **Work placements** (course navigation: Work placements). Staff set up each learner's placement: the workplace,
+  the supervisor (name, position, phone and the email address the sign-off link goes to), dates and the hours required
+  (for example 400). Only staff can set or change the supervisor's email, so a learner can't send the link to
+  themselves.
+- **Logging hours.** The learner (or staff) logs each shift or day: the date, the hours (7.5 or 7:30) and what they
+  did. Hours can be changed or deleted until the supervisor confirms them.
+- **The supervisor's link.** Email the supervisor a link (or copy it, shown once) that opens one page for this learner's
+  placement only, with no Moodle account and nothing else on the site. They confirm each day's hours (correcting them
+  if needed) or query them with a comment, can write a report on the learner, type their name and tick a declaration.
+  Each sign-off is kept with the name typed, the address the link went to, the time, IP address, browser and a SHA-256
+  fingerprint of what was signed; confirmed hours are locked and the page flags a sign-off that no longer matches.
+  Queried hours go back to the learner and return to the supervisor when fixed. Links work for 30 days (setting:
+  Supervisor links work for), only a hash of the link is stored, a new link stops the old one, staff can stop a link,
+  and changing the supervisor's email stops it too.
+- **Verification.** The supervisor collects supplementary evidence; the assessor records how they verified the
+  supervisor and the hours (for example a phone call), with their name and date.
+- **Progress** per learner: hours confirmed against hours required with a progress bar, hours waiting and queried, the
+  link's state and when it was last opened, and verification.
+- **Evidence packs** have a Work placements folder: a PDF per placement with its details, every entry, each sign-off
+  (report, declaration, where it was signed from, fingerprint check) and the verification. Supervisor names and email
+  are hidden with staff names, and the learner's name is taken out of free text when names are hidden.
+- **Editable email**: Workplace supervisor's sign-off link (Emails page).
+- New capabilities report/evidencereporter:placements (teachers, managers) and report/evidencereporter:logplacement
+  (students). Tables report_evidencereporter_plc, plce and plcs (upgrade 2027012500); privacy export, delete and
+  anonymise; deleted with the course.
+
 ## 0.74.0 (2026-12-22)
 - **Compliance dashboard** (Site administration > Reports; validate capability). Choose a qualification (course
   category) and every unit it delivers is listed with a red (Fix), amber (Check) or green (OK) light and why: tools

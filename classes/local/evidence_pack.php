@@ -180,6 +180,7 @@ class evidence_pack {
             $source->add_records_to_pack($this, $competencyids);
         }
         $this->add_prior_learning();
+        $this->add_placements();
         $this->add_readme();
         $this->add_index();
 
@@ -397,6 +398,29 @@ class evidence_pack {
                 ) as $file
             ) {
                 $this->add_file($folder, $file);
+            }
+        }
+    }
+
+    /**
+     * Work placement records (hours, supervisor sign-offs, verification) in the courses covered, if the current user is
+     * the learner or manages placements there.
+     */
+    private function add_placements(): void {
+        global $USER;
+        $courseids = $this->scope->get_courseid() ? [$this->scope->get_courseid()] : array_keys($this->scope->get_courses());
+        foreach ($courseids as $courseid) {
+            if ((int) $USER->id !== $this->userid && !placements::can_manage((int) $courseid)) {
+                continue;
+            }
+            foreach (placements::for_course((int) $courseid, $this->userid) as $placement) {
+                $folder = '04 ' . get_string('plctitle', 'report_evidencereporter');
+                $title = get_string('plcrecord', 'report_evidencereporter') . ' - ' . $placement->workplace;
+                $this->add_content(
+                    $folder . '/' . $this->safe_name($title) . '.pdf',
+                    $this->html_to_pdf($title, '<table border="1" cellpadding="4" width="100%">' . $this->learner_rows()
+                        . '</table><br>' . placements::record_html($placement, $this->identity))
+                );
             }
         }
     }

@@ -28,6 +28,7 @@ use report_evidencereporter\local\attempt_snapshots;
 use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
 use report_evidencereporter\local\observations;
+use report_evidencereporter\local\placements;
 use report_evidencereporter\local\release_hold;
 use report_evidencereporter\local\sampling;
 use report_evidencereporter\local\status_log;
@@ -209,6 +210,38 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'comment' => 'privacy:metadata:obsm:comment',
             'markedby' => 'privacy:metadata:obsm:markedby',
         ], 'privacy:metadata:obsm');
+        $collection->add_database_table(placements::TABLE, [
+            'userid' => 'privacy:metadata:plc:userid',
+            'workplace' => 'privacy:metadata:plc:workplace',
+            'supervisorname' => 'privacy:metadata:plc:supervisorname',
+            'supervisoremail' => 'privacy:metadata:plc:supervisoremail',
+            'startdate' => 'privacy:metadata:plc:startdate',
+            'enddate' => 'privacy:metadata:plc:enddate',
+            'notes' => 'privacy:metadata:plc:notes',
+            'createdby' => 'privacy:metadata:plc:createdby',
+            'tokenby' => 'privacy:metadata:plc:tokenby',
+            'verifiedby' => 'privacy:metadata:plc:verifiedby',
+            'verifynote' => 'privacy:metadata:plc:verifynote',
+        ], 'privacy:metadata:plc');
+        $collection->add_database_table(placements::ENTRIES, [
+            'entrydate' => 'privacy:metadata:plce:entrydate',
+            'minutes' => 'privacy:metadata:plce:minutes',
+            'activities' => 'privacy:metadata:plce:activities',
+            'enteredby' => 'privacy:metadata:plce:enteredby',
+            'supervisorcomment' => 'privacy:metadata:plce:supervisorcomment',
+        ], 'privacy:metadata:plce');
+        $collection->add_database_table(placements::SIGNOFFS, [
+            'signedname' => 'privacy:metadata:plcs:signedname',
+            'supervisoremail' => 'privacy:metadata:plcs:supervisoremail',
+            'comment' => 'privacy:metadata:plcs:comment',
+            'ip' => 'privacy:metadata:plcs:ip',
+            'useragent' => 'privacy:metadata:plcs:useragent',
+        ], 'privacy:metadata:plcs');
+        $collection->add_external_location_link('supervisoremail', [
+            'learner' => 'privacy:metadata:supervisoremail:learner',
+            'workplace' => 'privacy:metadata:supervisoremail:workplace',
+            'entries' => 'privacy:metadata:supervisoremail:entries',
+        ], 'privacy:metadata:supervisoremail');
         $collection->add_database_table(release_hold::TABLE, [
             'userid' => 'privacy:metadata:hold:userid',
         ], 'privacy:metadata:hold');
@@ -274,6 +307,16 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                   JOIN {" . status_log::TABLE . "} s ON s.courseid = ctx.instanceid
                  WHERE ctx.contextlevel = :courselevel AND s.userid = :u1";
         $contextlist->add_from_sql($sql, ['courselevel' => CONTEXT_COURSE, 'u1' => $userid]);
+        // Work placements: the learner's own, or ones the user set up, made a link for, verified or logged hours on.
+        $sql = "SELECT ctx.id
+                  FROM {context} ctx
+                  JOIN {" . placements::TABLE . "} p ON p.courseid = ctx.instanceid
+                 WHERE ctx.contextlevel = :courselevel
+                   AND (p.userid = :u1 OR p.createdby = :u2 OR p.tokenby = :u3 OR p.verifiedby = :u4
+                        OR EXISTS (SELECT 1 FROM {" . placements::ENTRIES . "} e
+                                    WHERE e.placementid = p.id AND e.enteredby = :u5))";
+        $contextlist->add_from_sql($sql, ['courselevel' => CONTEXT_COURSE, 'u1' => $userid, 'u2' => $userid,
+            'u3' => $userid, 'u4' => $userid, 'u5' => $userid]);
         return $contextlist;
     }
 
@@ -308,6 +351,20 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 $userlist->add_from_sql(
                     'userid',
                     "SELECT userid FROM {" . status_log::TABLE . "} WHERE courseid = :courseid",
+                    ['courseid' => $context->instanceid]
+                );
+                foreach (['userid', 'createdby', 'tokenby', 'verifiedby'] as $field) {
+                    $userlist->add_from_sql(
+                        $field,
+                        "SELECT $field FROM {" . placements::TABLE . "} WHERE courseid = :courseid AND $field > 0",
+                        ['courseid' => $context->instanceid]
+                    );
+                }
+                $userlist->add_from_sql(
+                    'enteredby',
+                    "SELECT e.enteredby FROM {" . placements::ENTRIES . "} e
+                       JOIN {" . placements::TABLE . "} p ON p.id = e.placementid
+                      WHERE p.courseid = :courseid AND e.enteredby > 0",
                     ['courseid' => $context->instanceid]
                 );
             }
@@ -391,6 +448,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             }
             if ($context->contextlevel == CONTEXT_COURSE) {
                 self::export_status_changes($context, (int) $contextlist->get_user()->id);
+                self::export_placements($context, (int) $contextlist->get_user()->id);
             }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 foreach (bulk::get_files((int) $context->instanceid) as $file) {
@@ -434,6 +492,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         }
         if ($context->contextlevel == CONTEXT_COURSE) {
             $DB->delete_records(status_log::TABLE, ['courseid' => $context->instanceid]);
+            placements::delete_for_course((int) $context->instanceid);
         }
         if ($context->contextlevel == CONTEXT_USER) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -458,6 +517,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             }
             if ($context->contextlevel == CONTEXT_COURSE) {
                 self::delete_status_changes((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
+                placements::delete_for_course((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
+                placements::anonymise_staff((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
             }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -483,6 +544,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         }
         if ($context->contextlevel == CONTEXT_COURSE) {
             self::delete_status_changes((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
+            placements::delete_for_course((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
+            placements::anonymise_staff((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
         }
         if ($context->contextlevel == CONTEXT_USER && in_array($context->instanceid, $userlist->get_userids())) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -557,6 +620,64 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             [get_string('datasourcestatuschanges', 'report_evidencereporter')],
             (object) ['changes' => $data]
         );
+    }
+
+    /**
+     * Export a user's work placements in a course: their own (with every entry and sign-off), and those they set up,
+     * made a supervisor's link for, verified or logged hours on.
+     *
+     * @param \context $context
+     * @param int $userid
+     */
+    protected static function export_placements(\context $context, int $userid): void {
+        $time = fn($t) => $t ? \core_privacy\local\request\transform::datetime($t) : '';
+        $own = [];
+        $involved = [];
+        foreach (placements::for_course((int) $context->instanceid) as $placement) {
+            $entries = placements::entries((int) $placement->id);
+            $loggedhere = array_filter($entries, fn($e) => (int) $e->enteredby === $userid);
+            if ((int) $placement->userid === $userid) {
+                $own[] = (object) [
+                    'workplace' => $placement->workplace,
+                    'supervisor' => $placement->supervisorname,
+                    'supervisoremail' => $placement->supervisoremail,
+                    'start' => $time((int) $placement->startdate),
+                    'end' => $time((int) $placement->enddate),
+                    'hoursrequired' => placements::hours((int) $placement->minutesrequired),
+                    'entries' => array_values(array_map(fn($e) => (object) [
+                        'date' => $time((int) $e->entrydate),
+                        'hours' => placements::hours((int) $e->minutes),
+                        'activities' => $e->activities,
+                        'status' => placements::status_text($e),
+                        'hoursconfirmed' => placements::hours((int) $e->confirmedminutes),
+                        'supervisorcomment' => $e->supervisorcomment,
+                        'loggedbyyou' => \core_privacy\local\request\transform::yesno((int) $e->enteredby === $userid),
+                    ], $entries)),
+                    'signoffs' => array_values(array_map(fn($so) => (object) [
+                        'signedname' => $so->signedname,
+                        'signed' => $time((int) $so->timesigned),
+                        'report' => $so->comment,
+                    ], placements::signoffs((int) $placement->id))),
+                ];
+            } else if (
+                in_array($userid, [(int) $placement->createdby, (int) $placement->tokenby, (int) $placement->verifiedby], true)
+                    || $loggedhere
+            ) {
+                $involved[] = (object) [
+                    'workplace' => $placement->workplace,
+                    'setup' => \core_privacy\local\request\transform::yesno((int) $placement->createdby === $userid),
+                    'linkmade' => \core_privacy\local\request\transform::yesno((int) $placement->tokenby === $userid),
+                    'verified' => (int) $placement->verifiedby === $userid ? (string) $placement->verifynote : '',
+                    'hoursyoulogged' => placements::hours((int) array_sum(array_map(fn($e) => (int) $e->minutes, $loggedhere))),
+                ];
+            }
+        }
+        if ($own || $involved) {
+            writer::with_context($context)->export_data(
+                [get_string('plctitle', 'report_evidencereporter')],
+                (object) ['yourplacements' => $own, 'placementsyouworkedon' => $involved]
+            );
+        }
     }
 
     /**
