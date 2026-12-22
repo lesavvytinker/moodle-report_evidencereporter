@@ -140,9 +140,9 @@ if (!$placement) {
                     ['style' => 'height: .5rem']
                 );
             }
+            $queried = $str('plcqueriedcount', placements::hours($totals->queried));
             $waiting = placements::hours($totals->waiting)
-                . ($totals->queried ? ' ' . html_writer::span($str('plcqueriedcount', placements::hours($totals->queried)),
-                    'badge bg-warning text-dark') : '');
+                . ($totals->queried ? ' ' . html_writer::span($queried, 'badge bg-warning text-dark') : '');
             $table->data[] = [
                 html_writer::link(
                     new moodle_url('/report/evidencereporter/placement.php', ['id' => $p->id]),
@@ -380,10 +380,11 @@ if (!$entries) {
     foreach ($entries as $entry) {
         $actions = '';
         if ($canlog && (int) $entry->status !== placements::CONFIRMED) {
-            $actions = html_writer::link(new moodle_url($placementurl, ['action' => 'entry', 'entry' => $entry->id]),
-                get_string('edit'))
-                . ' · ' . html_writer::link(new moodle_url($placementurl, ['action' => 'deleteentry', 'entry' => $entry->id,
-                    'sesskey' => sesskey()]), get_string('delete'));
+            $editurl = new moodle_url($placementurl, ['action' => 'entry', 'entry' => $entry->id]);
+            $deleteurl = new moodle_url($placementurl, ['action' => 'deleteentry', 'entry' => $entry->id,
+                'sesskey' => sesskey()]);
+            $actions = html_writer::link($editurl, get_string('edit')) . ' · '
+                . html_writer::link($deleteurl, get_string('delete'));
         }
         $table->data[] = [
             s(dates::date((int) $entry->entrydate)),
@@ -416,8 +417,8 @@ if (!$signoffs) {
         $intact = placements::signoff_intact($placement, $signoff);
         $table->data[] = [
             s(dates::datetime((int) $signoff->timesigned)),
-            s($signoff->signedname) . ($canmanage ? html_writer::div(s($signoff->supervisoremail . ' · ' . $signoff->ip),
-                'small text-muted') : ''),
+            s($signoff->signedname) . ($canmanage
+                ? html_writer::div(s($signoff->supervisoremail . ' · ' . $signoff->ip), 'small text-muted') : ''),
             s($str('plcsignedsummary', (object) ['entries' => $signoff->entries,
                 'hours' => placements::hours((int) $signoff->confirmedminutes)])),
             nl2br(s((string) $signoff->comment)),

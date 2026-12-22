@@ -267,13 +267,18 @@ final class placements_test extends \advanced_testcase {
         $d = $this->setup_data();
         $e1 = placements::add_entry($d->placementid, mktime(0, 0, 0, 2, 3, 2027), 450, 'Client intake with Ellie');
         $placement = placements::get($d->placementid);
-        placements::sign($placement, [$e1 => ['status' => placements::CONFIRMED, 'minutes' => 450]], 'Sam Supervisor',
-            'Good work.');
+        placements::sign(
+            $placement,
+            [$e1 => ['status' => placements::CONFIRMED, 'minutes' => 450]],
+            'Sam Supervisor',
+            'Good work.'
+        );
         placements::verify($d->placementid, 'Phoned the workplace on 10 Feb');
         $placement = placements::get($d->placementid);
         $html = placements::record_html($placement);
-        foreach (['Sunshine Coast Community Care', 'Sam Supervisor', 'sam@example.com', 'Client intake', 'Good work.',
-                'Phoned the workplace', '7.5', get_string('plcintact', 'report_evidencereporter')] as $text) {
+        $expected = ['Sunshine Coast Community Care', 'Sam Supervisor', 'sam@example.com', 'Client intake', 'Good work.',
+            'Phoned the workplace', '7.5', get_string('plcintact', 'report_evidencereporter')];
+        foreach ($expected as $text) {
             $this->assertStringContainsString($text, $html);
         }
         $identity = identity::from_flags(\core_user::get_user($d->learner->id), ['redactname' => 1, 'redactstaff' => 1]);
@@ -294,12 +299,14 @@ final class placements_test extends \advanced_testcase {
         placements::verify($d->placementid, 'Phoned');
         $context = \context_course::instance($d->course->id);
 
-        $this->assertContains($context->id, provider::get_contexts_for_userid((int) $d->learner->id)->get_contextids());
-        $this->assertContains($context->id, provider::get_contexts_for_userid((int) $d->trainer->id)->get_contextids());
+        $contexts = fn($user) => array_map('intval', provider::get_contexts_for_userid((int) $user->id)->get_contextids());
+        $this->assertContains((int) $context->id, $contexts($d->learner));
+        $this->assertContains((int) $context->id, $contexts($d->trainer));
         $userlist = new \core_privacy\local\request\userlist($context, 'report_evidencereporter');
         provider::get_users_in_context($userlist);
-        $this->assertContains((int) $d->learner->id, $userlist->get_userids());
-        $this->assertContains((int) $d->trainer->id, $userlist->get_userids());
+        $userids = array_map('intval', $userlist->get_userids());
+        $this->assertContains((int) $d->learner->id, $userids);
+        $this->assertContains((int) $d->trainer->id, $userids);
 
         writer::reset();
         provider::export_user_data(new approved_contextlist($d->learner, 'report_evidencereporter', [$context->id]));
