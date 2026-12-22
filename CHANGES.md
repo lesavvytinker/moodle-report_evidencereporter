@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.78.0 (2026-12-23)
+- **Confirmed coverage in the mapping matrix.** Items the Mapping tracker (0.6.0 or later) has confirmed as covered
+  although below their target (for example PE1 "on at least 3 occasions" covered by three checklist items) show
+  "Confirmed covered by ... on ...: why" under the item, in the matrix page, its PDF and CSV/Excel, and so in the unit's
+  audit pack.
+
 ## 0.77.1 (2026-12-23)
 - **Compliance dashboard no longer times out on big categories (or the top level).** The list now uses each unit's
   summary, cached for 30 minutes; units not yet checked are checked a few at a time (about 15 seconds a page load) and

@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'report_evidencereporter';
-$plugin->version   = 2027012701;
+$plugin->version   = 2027012800;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 502];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.77.1';
+$plugin->release   = '0.78.0';

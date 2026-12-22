@@ -1143,6 +1143,7 @@ $string['messageprovider:toolgap'] = 'Assessment tool details missing (an assess
 $string['messageprovider:validationconfirm'] = 'Validations you\'re asked to confirm';
 $string['mmchecklistitem'] = 'Item {$a}';
 $string['mmcode'] = 'Code';
+$string['mmconfirmed'] = 'Confirmed covered by {$a->by} on {$a->date}: {$a->note}';
 $string['mmcovered'] = 'Assessed';
 $string['mmcriterion'] = 'Unit, element or criterion';
 $string['mmdownload'] = 'Download as';

@@ -176,12 +176,48 @@ class mapping_matrix {
                 $gaps++;
             }
         }
+        // Items the Mapping tracker has confirmed as covered although below their target.
+        $confirmations = self::confirmations($courseid);
+        foreach ($rows as $row) {
+            $row->confirmed = $confirmations[$row->id] ?? null;
+        }
         return (object) [
             'unit' => $unit,
             'rows' => $rows,
             'tasks' => array_values($tasks),
             'gaps' => $gaps,
         ];
+    }
+
+    /**
+     * Confirmations from the Mapping tracker block (0.6.0 or later): items confirmed as covered in a course although
+     * fewer activities are mapped than their target, with why, who and when.
+     *
+     * @param int $courseid
+     * @return string[] competencyid => "Confirmed covered by ... on ...: note"
+     */
+    public static function confirmations(int $courseid): array {
+        $class = '\\block_mappingtracker\\local\\coverage';
+        if (!class_exists($class) || !method_exists($class, 'confirmations')) {
+            return [];
+        }
+        // Once per course per request: a matrix is built for each unit.
+        $cache = \cache::make_from_params(\cache_store::MODE_REQUEST, 'report_evidencereporter', 'mmconfirmations');
+        $result = $cache->get($courseid);
+        if ($result !== false) {
+            return $result;
+        }
+        $result = [];
+        try {
+            foreach ($class::confirmations($courseid) as $competencyid => $c) {
+                $result[(int) $competencyid] = get_string('mmconfirmed', 'report_evidencereporter', (object) [
+                    'by' => $c->by, 'date' => dates::date((int) $c->time), 'note' => $c->note]);
+            }
+        } catch (\Throwable $e) {
+            debugging('Evidence Reporter: Mapping tracker confirmations unavailable: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+        $cache->set($courseid, $result);
+        return $result;
     }
 
     /**
@@ -278,7 +314,8 @@ class mapping_matrix {
             foreach ($matrix->tasks as $task) {
                 $line[] = self::cell_text($row, $task->cmid);
             }
-            $line[] = $row->covered ? get_string('yes') : $str('mmgap');
+            $line[] = ($row->covered ? get_string('yes') : $str('mmgap'))
+                . (!empty($row->confirmed) ? ' (' . $row->confirmed . ')' : '');
             $rows[] = $line;
         }
         return [$columns, $rows];
@@ -349,6 +386,9 @@ class mapping_matrix {
         foreach ($matrix->rows as $row) {
             $indent = $forpdf ? str_repeat('&nbsp;&nbsp;&nbsp;', $row->depth) : '';
             $label = $indent . \html_writer::tag('strong', s($row->idnumber)) . ' ' . s($row->name);
+            if (!empty($row->confirmed)) {
+                $label .= ($forpdf ? '<br>' . $indent : '') . \html_writer::div(s($row->confirmed), 'small text-success');
+            }
             $cells = [new \html_table_cell($label)];
             if (!$forpdf && $row->depth) {
                 $cells[0]->style = 'padding-left: ' . (0.5 + $row->depth * 1.25) . 'rem';

@@ -108,4 +108,42 @@ final class mapping_matrix_test extends \advanced_testcase {
         $this->assertSame(1, $matrix->gaps);
         $this->assertStringContainsString(get_string('mmnotasks', 'report_evidencereporter'), mapping_matrix::html($matrix));
     }
+
+    /**
+     * An item the Mapping tracker has confirmed as covered (below its target) shows the confirmation in the matrix,
+     * its table and the PDF.
+     */
+    public function test_confirmations(): void {
+        if (!method_exists('\\block_mappingtracker\\local\\coverage', 'confirm')) {
+            $this->markTestSkipped('Needs Mapping tracker 0.6.0 or later.');
+        }
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('enabled', 1, 'core_competency');
+        $gen = $this->getDataGenerator();
+        $cgen = $gen->get_plugin_generator('core_competency');
+        $fw = $cgen->create_framework();
+        $unit = (int) $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'idnumber' => 'CHCCCS019',
+            'shortname' => 'CHCCCS019'])->get('id');
+        $pe = (int) $cgen->create_competency(['competencyframeworkid' => $fw->get('id'), 'idnumber' => 'PE1',
+            'shortname' => 'PE1 crisis intervention on at least 3 occasions', 'parentid' => $unit])->get('id');
+        $course = $gen->create_course();
+        foreach ([$unit, $pe] as $id) {
+            $cgen->create_course_competency(['courseid' => $course->id, 'competencyid' => $id]);
+        }
+        $task = $gen->create_module('assign', ['course' => $course->id, 'name' => 'Observation']);
+        $cgen->create_course_module_competency(['cmid' => $task->cmid, 'competencyid' => $pe]);
+
+        $this->assertTrue(\block_mappingtracker\local\coverage::confirm(
+            (int) $course->id,
+            $pe,
+            'Items 18, 19 and 20 are three occasions.'
+        ));
+        $matrix = mapping_matrix::build((int) $course->id, $unit);
+        $row = array_values(array_filter($matrix->rows, fn($r) => $r->id === $pe))[0];
+        $this->assertStringContainsString('Items 18, 19 and 20 are three occasions.', $row->confirmed);
+        [, $lines] = mapping_matrix::table($matrix);
+        $this->assertStringContainsString('three occasions', end($lines)[array_key_last(end($lines))]);
+        $this->assertStringContainsString('Confirmed covered by', mapping_matrix::html($matrix));
+    }
 }
