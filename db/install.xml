@@ -648,5 +648,41 @@
         <KEY NAME="placementid" TYPE="foreign" FIELDS="placementid" REFTABLE="report_evidencereporter_plc" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
+    <TABLE NAME="report_evidencereporter_apl" COMMENT="Assessment appeals: the decision appealed, the grounds, the independent reviewer and the outcome.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The learner appealing"/>
+        <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The assessment appealed (0: the unit only)"/>
+        <FIELD NAME="competencyid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The unit appealed (0: the assessment only)"/>
+        <FIELD NAME="decision" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="The decision appealed, as it stood when lodged"/>
+        <FIELD NAME="assessorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who made that decision"/>
+        <FIELD NAME="timedecision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="grounds" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Why the learner disagrees"/>
+        <FIELD NAME="lodgedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The learner, or staff lodging for them"/>
+        <FIELD NAME="timelodged" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="duedate" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="lodged" SEQUENCE="false" COMMENT="lodged, review, upheld, notupheld, withdrawn"/>
+        <FIELD NAME="reviewerid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who reviews it (never the original assessor)"/>
+        <FIELD NAME="timeassigned" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="outcome" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Reasons for the outcome (or the withdrawal note)"/>
+        <FIELD NAME="nextsteps" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What happens now"/>
+        <FIELD NAME="decidedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timedecided" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timenotified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the learner was told"/>
+        <FIELD NAME="externalto" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Referred for independent review to"/>
+        <FIELD NAME="externalnote" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timeexternal" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="courseid" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

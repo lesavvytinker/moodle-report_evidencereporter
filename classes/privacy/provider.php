@@ -28,6 +28,7 @@ use report_evidencereporter\local\attempt_snapshots;
 use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
 use report_evidencereporter\local\observations;
+use report_evidencereporter\local\appeals;
 use report_evidencereporter\local\placements;
 use report_evidencereporter\local\release_hold;
 use report_evidencereporter\local\sampling;
@@ -210,6 +211,18 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'comment' => 'privacy:metadata:obsm:comment',
             'markedby' => 'privacy:metadata:obsm:markedby',
         ], 'privacy:metadata:obsm');
+        $collection->add_database_table(appeals::TABLE, [
+            'userid' => 'privacy:metadata:apl:userid',
+            'decision' => 'privacy:metadata:apl:decision',
+            'assessorid' => 'privacy:metadata:apl:assessorid',
+            'grounds' => 'privacy:metadata:apl:grounds',
+            'lodgedby' => 'privacy:metadata:apl:lodgedby',
+            'reviewerid' => 'privacy:metadata:apl:reviewerid',
+            'outcome' => 'privacy:metadata:apl:outcome',
+            'nextsteps' => 'privacy:metadata:apl:nextsteps',
+            'decidedby' => 'privacy:metadata:apl:decidedby',
+            'externalto' => 'privacy:metadata:apl:externalto',
+        ], 'privacy:metadata:apl');
         $collection->add_database_table(placements::TABLE, [
             'userid' => 'privacy:metadata:plc:userid',
             'workplace' => 'privacy:metadata:plc:workplace',
@@ -317,6 +330,14 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                                     WHERE e.placementid = p.id AND e.enteredby = :u5))";
         $contextlist->add_from_sql($sql, ['courselevel' => CONTEXT_COURSE, 'u1' => $userid, 'u2' => $userid,
             'u3' => $userid, 'u4' => $userid, 'u5' => $userid]);
+        // Appeals: the learner's own, or ones the user lodged, made the decision in, reviewed or decided.
+        $sql = "SELECT ctx.id
+                  FROM {context} ctx
+                  JOIN {" . appeals::TABLE . "} a ON a.courseid = ctx.instanceid
+                 WHERE ctx.contextlevel = :courselevel
+                   AND (a.userid = :u1 OR a.lodgedby = :u2 OR a.assessorid = :u3 OR a.reviewerid = :u4 OR a.decidedby = :u5)";
+        $contextlist->add_from_sql($sql, ['courselevel' => CONTEXT_COURSE, 'u1' => $userid, 'u2' => $userid,
+            'u3' => $userid, 'u4' => $userid, 'u5' => $userid]);
         return $contextlist;
     }
 
@@ -353,6 +374,13 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                     "SELECT userid FROM {" . status_log::TABLE . "} WHERE courseid = :courseid",
                     ['courseid' => $context->instanceid]
                 );
+                foreach (['userid', 'lodgedby', 'assessorid', 'reviewerid', 'decidedby'] as $field) {
+                    $userlist->add_from_sql(
+                        $field,
+                        "SELECT $field FROM {" . appeals::TABLE . "} WHERE courseid = :courseid AND $field > 0",
+                        ['courseid' => $context->instanceid]
+                    );
+                }
                 foreach (['userid', 'createdby', 'tokenby', 'verifiedby'] as $field) {
                     $userlist->add_from_sql(
                         $field,
@@ -449,6 +477,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             if ($context->contextlevel == CONTEXT_COURSE) {
                 self::export_status_changes($context, (int) $contextlist->get_user()->id);
                 self::export_placements($context, (int) $contextlist->get_user()->id);
+                self::export_appeals($context, (int) $contextlist->get_user()->id);
             }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 foreach (bulk::get_files((int) $context->instanceid) as $file) {
@@ -493,6 +522,7 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
         if ($context->contextlevel == CONTEXT_COURSE) {
             $DB->delete_records(status_log::TABLE, ['courseid' => $context->instanceid]);
             placements::delete_for_course((int) $context->instanceid);
+            appeals::delete_for_course((int) $context->instanceid);
         }
         if ($context->contextlevel == CONTEXT_USER) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -519,6 +549,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
                 self::delete_status_changes((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
                 placements::delete_for_course((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
                 placements::anonymise_staff((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
+                appeals::delete_for_course((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
+                appeals::anonymise_staff((int) $context->instanceid, [(int) $contextlist->get_user()->id]);
             }
             if ($context->contextlevel == CONTEXT_USER && $context->instanceid == $contextlist->get_user()->id) {
                 get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -546,6 +578,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             self::delete_status_changes((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
             placements::delete_for_course((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
             placements::anonymise_staff((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
+            appeals::delete_for_course((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
+            appeals::anonymise_staff((int) $context->instanceid, array_map('intval', $userlist->get_userids()));
         }
         if ($context->contextlevel == CONTEXT_USER && in_array($context->instanceid, $userlist->get_userids())) {
             get_file_storage()->delete_area_files($context->id, 'report_evidencereporter', bulk::FILEAREA);
@@ -620,6 +654,52 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             [get_string('datasourcestatuschanges', 'report_evidencereporter')],
             (object) ['changes' => $data]
         );
+    }
+
+    /**
+     * Export a user's appeals in a course: their own in full, and those they lodged for someone, made the decision
+     * in, reviewed or decided.
+     *
+     * @param \context $context
+     * @param int $userid
+     */
+    protected static function export_appeals(\context $context, int $userid): void {
+        $time = fn($t) => $t ? \core_privacy\local\request\transform::datetime($t) : '';
+        $own = [];
+        $involved = [];
+        foreach (appeals::for_course((int) $context->instanceid) as $appeal) {
+            if ((int) $appeal->userid === $userid) {
+                $own[] = (object) [
+                    'appealed' => appeals::subject($appeal),
+                    'decision' => $appeal->decision,
+                    'grounds' => $appeal->grounds,
+                    'lodged' => $time((int) $appeal->timelodged),
+                    'status' => appeals::status_text($appeal),
+                    'due' => $time((int) $appeal->duedate),
+                    'outcome' => $appeal->outcome,
+                    'nextsteps' => $appeal->nextsteps,
+                    'decided' => $time((int) $appeal->timedecided),
+                    'externalreview' => $appeal->externalto,
+                ];
+            } else {
+                $roles = [];
+                foreach (['lodgedby', 'assessorid', 'reviewerid', 'decidedby'] as $field) {
+                    if ((int) $appeal->$field === $userid) {
+                        $roles[] = $field;
+                    }
+                }
+                if ($roles) {
+                    $involved[] = (object) ['appealed' => appeals::subject($appeal), 'lodged' => $time((int) $appeal->timelodged),
+                        'yourpart' => implode(', ', $roles)];
+                }
+            }
+        }
+        if ($own || $involved) {
+            writer::with_context($context)->export_data(
+                [get_string('appeals', 'report_evidencereporter')],
+                (object) ['yourappeals' => $own, 'appealsyouworkedon' => $involved]
+            );
+        }
     }
 
     /**

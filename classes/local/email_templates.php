@@ -47,6 +47,9 @@ class email_templates {
         'bulkready' => ['filename', 'days'],
         'dailysummary' => ['count'],
         'supervisorlink' => ['learner', 'workplace', 'course', 'linkdays'],
+        'appeallodged' => ['learner', 'name', 'course', 'due'],
+        'appealassigned' => ['learner', 'name', 'course', 'due'],
+        'appealdecided' => ['name', 'course', 'outcome'],
     ];
     /** @var string[] Placeholders every email can use. */
     public const COMMON = ['recipient', 'site', 'org'];
@@ -272,7 +275,7 @@ class email_templates {
             'from' => 'Pre-use review: Assessment 1', 'due' => dates::date(time() + 14 * DAYSECS),
             'reviewed' => dates::date(time() - 30 * DAYSECS), 'sender' => 'Asha Assessor', 'activity' => 'Assessment 1',
             'filename' => 'Evidence packs.zip', 'days' => 7, 'count' => 3, 'learner' => 'Ellie Learner',
-            'workplace' => 'Sunshine Coast Community Care', 'linkdays' => 30];
+            'workplace' => 'Sunshine Coast Community Care', 'linkdays' => 30, 'outcome' => 'Upheld'];
         $url = new moodle_url('/report/evidencereporter/validation.php');
         $locked = self::locked_sample($email, $values, $url);
         return [$values, $locked];
@@ -318,6 +321,14 @@ class email_templates {
                 return [[$str('plclearner'), $v['learner']], [$str('plcworkplace'), $v['workplace']],
                     [$str('plccourse'), $v['course']], [$str('plcwaitingcount'), '3'], [$str('emaill_plcopen'), $url],
                     [$str('plclinkuntil'), dates::date(time() + 30 * DAYSECS)]];
+            case 'appeallodged':
+            case 'appealassigned':
+                return [[$str('appealdecision'), 'Not satisfactory, Asha Assessor, 12 March 2027'],
+                    [$str('appealgrounds'), 'I answered question 4 as the case study asked.'], [$str('appealdue'), $v['due']],
+                    [$str('emaill_openappeal'), $url]];
+            case 'appealdecided':
+                return [[$str('appealoutcome'), 'The answer to question 4 meets the criterion.'],
+                    [$str('appealnextsteps'), 'Reassessed by Ben Assessor by 2 April 2027.'], [$str('emaill_openappeal'), $url]];
             case 'dailysummary':
                 return [[$str('sum_section_marking')], ['- CHCCCS007 T1 2027: 2 waiting over 14 days'],
                     [$str('emaill_openmarking'), $url]];

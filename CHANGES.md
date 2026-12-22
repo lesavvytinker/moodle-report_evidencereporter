@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.76.0 (2026-12-22)
+- **Assessment appeals** (course navigation: Appeals). A learner lodges an appeal against an assessment decision
+  and/or a unit result, with their grounds; staff can lodge one for a learner. The decision as it stood (grade or
+  rating), who made it and when are kept with the appeal, and the outcome is due a set number of days later (setting:
+  Days to decide an appeal, default 21; changeable per appeal).
+- **Independent reviewer.** Staff who manage appeals assign a reviewer from the course's assessors; the assessor who
+  made the decision (and the learner) can't be chosen, and the assessor can never record the outcome.
+- **Outcome.** The reviewer records Upheld or Not upheld, the reasons and what happens next (for example reassessment
+  by another assessor); the learner is emailed and the time they were told is kept. Appeals can be withdrawn while open
+  (with a note), and a decided appeal can be recorded as referred for independent review (to whom, when).
+- **Emails** (editable): Appeal lodged (compliance managers and staff who manage appeals in the course), Appeal to
+  review (the reviewer), Appeal outcome (the learner). The daily summary lists appeals needing a reviewer, due within a
+  week or overdue.
+- **Compliance dashboard**: an Appeals check per unit (open amber, overdue red), the unit's appeals on its page and an
+  Appeals CSV in the unit audit pack (lodged, decision, status, due, decided, days taken).
+- **Evidence packs** have an Appeals folder with the learner's appeals and outcomes (staff and learner names hidden
+  when asked).
+- New capabilities report/evidencereporter:appeals (editing teachers, managers) and report/evidencereporter:lodgeappeal
+  (students). Table report_evidencereporter_apl (upgrade 2027012600); privacy export, delete and anonymise; deleted
+  with the course.
+
 ## 0.75.0 (2026-12-22)
 - **Work placements** (course navigation: Work placements). Staff set up each learner's placement: the workplace,
   the supervisor (name, position, phone and the email address the sign-off link goes to), dates and the hours required

@@ -138,6 +138,20 @@ if ($hassiteconfig && $settings) {
         PARAM_INT
     ));
 
+    // Appeals.
+    $settings->add(new admin_setting_heading(
+        'report_evidencereporter/appealsheading',
+        get_string('settings_appeals', 'report_evidencereporter'),
+        ''
+    ));
+    $settings->add(new admin_setting_configtext(
+        'report_evidencereporter/appealdays',
+        get_string('settings_appealdays', 'report_evidencereporter'),
+        get_string('settings_appealdays_desc', 'report_evidencereporter'),
+        \report_evidencereporter\local\appeals::DUE_DAYS,
+        PARAM_INT
+    ));
+
     // Branding.
     $settings->add(new admin_setting_heading(
         'report_evidencereporter/brandingheading',

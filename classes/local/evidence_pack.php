@@ -181,6 +181,7 @@ class evidence_pack {
         }
         $this->add_prior_learning();
         $this->add_placements();
+        $this->add_appeals();
         $this->add_readme();
         $this->add_index();
 
@@ -400,6 +401,30 @@ class evidence_pack {
                 $this->add_file($folder, $file);
             }
         }
+    }
+
+    /**
+     * The learner's assessment appeals in the courses covered, if the current user is the learner or manages appeals.
+     */
+    private function add_appeals(): void {
+        global $USER;
+        $courseids = $this->scope->get_courseid() ? [$this->scope->get_courseid()] : array_keys($this->scope->get_courses());
+        $appeals = [];
+        foreach ($courseids as $courseid) {
+            if ((int) $USER->id !== $this->userid && !appeals::can_manage((int) $courseid)) {
+                continue;
+            }
+            $appeals = array_merge($appeals, appeals::for_course((int) $courseid, $this->userid));
+        }
+        if (!$appeals) {
+            return;
+        }
+        $title = get_string('appeals', 'report_evidencereporter');
+        $this->add_content(
+            '05 ' . $title . '/' . $this->safe_name($title) . '.pdf',
+            $this->html_to_pdf($title, '<table border="1" cellpadding="4" width="100%">' . $this->learner_rows()
+                . '</table><br>' . appeals::record_html($appeals, $this->identity))
+        );
     }
 
     /**

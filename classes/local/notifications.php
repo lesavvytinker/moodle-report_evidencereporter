@@ -409,6 +409,93 @@ class notifications {
         return $sent;
     }
 
+    // Appeals.
+
+    /**
+     * An appeal was lodged: tell the compliance managers and whoever manages appeals in the course (not whoever lodged
+     * it, nor the assessor whose decision it is, who hears from the reviewer).
+     *
+     * @param stdClass $appeal
+     * @return int Sent
+     */
+    public static function appeal_lodged(stdClass $appeal): int {
+        global $USER;
+        $context = \context_course::instance($appeal->courseid);
+        $managers = array_keys(get_enrolled_users($context, 'report/evidencereporter:appeals', 0, 'u.id', null, 0, 0, true));
+        $userids = self::active(array_merge(self::compliance_managers(), $managers));
+        $userids = array_diff($userids, [(int) $USER->id, (int) $appeal->assessorid, (int) $appeal->userid]);
+        [$values, $locked, $url] = self::appeal_words($appeal);
+        $courseid = (int) $appeal->courseid;
+        $sent = 0;
+        foreach ($userids as $userid) {
+            $sent += (int) self::send_email('handoff', 'appeallodged', (int) $userid, $values, $locked, $url, '', null, $courseid);
+        }
+        return $sent;
+    }
+
+    /**
+     * A reviewer was assigned: tell them.
+     *
+     * @param stdClass $appeal
+     * @return bool
+     */
+    public static function appeal_assigned(stdClass $appeal): bool {
+        global $USER;
+        if (!$appeal->reviewerid || (int) $appeal->reviewerid === (int) $USER->id) {
+            return false;
+        }
+        [$values, $locked, $url] = self::appeal_words($appeal);
+        $courseid = (int) $appeal->courseid;
+        $reviewerid = (int) $appeal->reviewerid;
+        return self::send_email('handoff', 'appealassigned', $reviewerid, $values, $locked, $url, '', null, $courseid);
+    }
+
+    /**
+     * The outcome was recorded: tell the learner.
+     *
+     * @param stdClass $appeal
+     * @return bool
+     */
+    public static function appeal_decided(stdClass $appeal): bool {
+        [$values, , $url] = self::appeal_words($appeal);
+        $values['outcome'] = appeals::status_text($appeal);
+        $locked = [[self::str('appealoutcome'), shorten_text((string) $appeal->outcome, 1000)]];
+        if ((string) $appeal->nextsteps !== '') {
+            $locked[] = [self::str('appealnextsteps'), shorten_text((string) $appeal->nextsteps, 1000)];
+        }
+        $locked[] = [self::str('emaill_openappeal'), $url];
+        $courseid = (int) $appeal->courseid;
+        return self::send_email('handoff', 'appealdecided', (int) $appeal->userid, $values, $locked, $url, '', null, $courseid);
+    }
+
+    /**
+     * An appeal's placeholder values, details and link.
+     *
+     * @param stdClass $appeal
+     * @return array [values, locked lines, url]
+     */
+    private static function appeal_words(stdClass $appeal): array {
+        $learner = \core_user::get_user($appeal->userid);
+        $assessor = $appeal->assessorid ? \core_user::get_user($appeal->assessorid) : null;
+        $course = get_course($appeal->courseid);
+        $url = new moodle_url('/report/evidencereporter/appeals.php', ['id' => $appeal->id]);
+        $values = [
+            'learner' => $learner ? fullname($learner) : '',
+            'name' => appeals::subject($appeal),
+            'course' => format_string($course->fullname, true, ['context' => \context_course::instance($course->id)]),
+            'due' => dates::date((int) $appeal->duedate),
+        ];
+        $decision = trim($appeal->decision . ($assessor ? ', ' . fullname($assessor) : '')
+            . ($appeal->timedecision ? ', ' . dates::date((int) $appeal->timedecision) : ''), ', ');
+        $locked = [
+            [self::str('appealdecision'), $decision !== '' ? $decision : '-'],
+            [self::str('appealgrounds'), shorten_text((string) $appeal->grounds, 1000)],
+            [self::str('appealdue'), $values['due']],
+            [self::str('emaill_openappeal'), $url],
+        ];
+        return [$values, $locked, $url];
+    }
+
     // Tool changes.
 
     /**

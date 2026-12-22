@@ -81,6 +81,8 @@ class compliance {
             ));
             $row->improvements = self::unit_improvements($improvements, $unitid, $row->courseids, array_keys($row->cms));
             $row->overdueactions = count(array_filter($row->improvements, fn($i) => $i->overdue));
+            $row->appeals = appeals::for_unit((int) $unitid, $row->courseids, array_keys($row->cms));
+            $row->appealcounts = appeals::counts($row->appeals, $now);
             [$row->level, $row->reasons] = self::level($row);
         }
         return $rows;
@@ -119,6 +121,11 @@ class compliance {
         }
         if ($row->toolschanged) {
             $amber[] = $str('cmreason_changed', $row->toolschanged);
+        }
+        if (!empty($row->appealcounts->overdue)) {
+            $red[] = $str('cmreason_appealsoverdue', $row->appealcounts->overdue);
+        } else if (!empty($row->appealcounts->open)) {
+            $amber[] = $str('cmreason_appealsopen', $row->appealcounts->open);
         }
         if (!$row->tools) {
             $red[] = $str('cmreason_notools');
@@ -450,6 +457,20 @@ class compliance {
                 $item->overdue ? $str('cmoverdue') : $str('cmstatus_' . $item->status)];
         }
         $add('', $str('cmfile_improvementsname') . '.csv', $csv($lines), $str('cmfile_improvements'));
+        // Appeals about the unit.
+        $lines = [[$str('appeallodged'), get_string('fullnameuser'), $str('appealsubject'), $str('appealdecision'),
+            get_string('status'), $str('appealdue'), $str('appealdecided'), $str('appealdaystaken')]];
+        $n = 0;
+        foreach ($row->appeals as $appeal) {
+            $n++;
+            $learner = \core_user::get_user($appeal->userid);
+            $name = $redact ? $str('cmlearnern', $n) : ($learner ? fullname($learner) : '');
+            $lines[] = [dates::date((int) $appeal->timelodged), $name,
+                appeals::subject($appeal), (string) $appeal->decision, appeals::status_text($appeal),
+                dates::date((int) $appeal->duedate), $appeal->timedecided ? dates::date((int) $appeal->timedecided) : '',
+                (string) appeals::days_taken($appeal)];
+        }
+        $add('', $str('cmfile_appealsname') . '.csv', $csv($lines), $str('cmfile_appeals'));
         // Learners' results.
         $lines = [[get_string('fullnameuser'), get_string('idnumber'), get_string('courses'), get_string('status')]];
         $n = 0;
@@ -518,6 +539,9 @@ class compliance {
         $checks[] = ['label' => $str('cmcheck_improvements'), 'value' => $str('cmvalue_improvements', (object) [
             'open' => count($row->improvements), 'overdue' => $row->overdueactions]),
             'level' => $row->overdueactions ? self::RED : ($row->improvements ? self::AMBER : self::GREEN)];
+        $counts = $row->appealcounts ?? (object) ['total' => 0, 'open' => 0, 'overdue' => 0];
+        $checks[] = ['label' => $str('cmcheck_appeals'), 'value' => $str('cmvalue_appeals', $counts),
+            'level' => $counts->overdue ? self::RED : ($counts->open ? self::AMBER : self::GREEN)];
         $checks[] = ['label' => $str('cmcheck_learners'), 'value' => $str('cmvalue_learners', (object) [
             'learners' => count($row->learners), 'competent' => $row->competent]), 'level' => self::GREEN];
         return $checks;

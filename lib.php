@@ -312,6 +312,20 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
             new pix_icon('i/report', '')
         );
     }
+    // Appeals: staff who manage them, and learners who can lodge one.
+    if (
+        \report_evidencereporter\local\appeals::can_manage((int) $course->id)
+        || has_capability('report/evidencereporter:lodgeappeal', $context)
+    ) {
+        $navigation->add(
+            get_string('appeals', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/appeals.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereporterappeals',
+            new pix_icon('i/flagged', '')
+        );
+    }
     // Work placements: staff who manage them, and learners who have one in the course.
     if (
         \report_evidencereporter\local\placements::can_manage((int) $course->id)

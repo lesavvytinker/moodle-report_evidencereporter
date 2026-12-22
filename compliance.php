@@ -26,6 +26,7 @@
 require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
+use report_evidencereporter\local\appeals;
 use report_evidencereporter\local\compliance;
 use report_evidencereporter\local\credentials;
 use report_evidencereporter\local\dates;
@@ -313,6 +314,29 @@ if ($unitid && isset($rows[$unitid])) {
         ];
     }
     echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('cmnoimprovements'), ['class' => 'text-muted']);
+
+    // Appeals.
+    echo $OUTPUT->heading($str('appeals'), 4);
+    $table = new html_table();
+    $table->head = [$str('appeallodged'), get_string('fullnameuser'), $str('appealsubject'), get_string('status'),
+        $str('appealdue')];
+    $table->attributes['class'] = 'generaltable';
+    foreach ($row->appeals as $appeal) {
+        $learner = core_user::get_user($appeal->userid);
+        $open = in_array($appeal->status, appeals::OPEN, true);
+        $overdue = appeals::overdue($appeal);
+        $table->data[] = [
+            s(dates::date((int) $appeal->timelodged)),
+            html_writer::link(
+                new moodle_url('/report/evidencereporter/appeals.php', ['id' => $appeal->id]),
+                s($learner ? fullname($learner) : '')
+            ),
+            s(appeals::subject($appeal)),
+            s(appeals::status_text($appeal)),
+            ($open ? s(dates::date((int) $appeal->duedate)) : '') . ($overdue ? ' ' . $badge('red') : ''),
+        ];
+    }
+    echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('appealsnone'), ['class' => 'text-muted']);
 
     // Learners.
     echo $OUTPUT->heading($str('cmsection_learners'), 4);

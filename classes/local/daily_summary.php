@@ -65,6 +65,7 @@ class daily_summary {
         }
         $this->schedule_lines();
         $this->action_lines();
+        $this->appeal_lines();
         $sent = $this->send_all();
         set_config(self::LASTRUN, $this->now, 'report_evidencereporter');
         return $sent;
@@ -277,12 +278,58 @@ class daily_summary {
     }
 
     /**
+     * Open appeals: no reviewer yet (compliance managers), due within a week or overdue (the reviewer, and the
+     * compliance managers once overdue).
+     */
+    private function appeal_lines(): void {
+        global $DB;
+        [$in, $params] = $DB->get_in_or_equal(appeals::OPEN, SQL_PARAMS_NAMED);
+        $open = $DB->get_records_select(appeals::TABLE, "status $in", $params);
+        $managers = notifications::compliance_managers();
+        foreach ($open as $appeal) {
+            $url = new moodle_url('/report/evidencereporter/appeals.php', ['id' => $appeal->id]);
+            $learner = \core_user::get_user($appeal->userid);
+            $a = ['learner' => $learner ? fullname($learner) : '', 'name' => appeals::subject($appeal),
+                'due' => dates::date((int) $appeal->duedate)];
+            $overdue = appeals::overdue($appeal, $this->now);
+            $duesoon = !$overdue && (int) $appeal->duedate <= $this->now + notifications::DUE_DAYS * DAYSECS;
+            if (!$appeal->reviewerid) {
+                $text = get_string('sum_appeal_noreviewer', 'report_evidencereporter', $a);
+                foreach ($managers as $userid) {
+                    $this->add($userid, 'appeals', $text, $url, 'sumappeal', 'a:' . $appeal->id, 'noreviewer');
+                }
+            }
+            if (!$overdue && !$duesoon) {
+                continue;
+            }
+            $state = $overdue ? 'overdue' : 'duesoon';
+            $text = get_string('sum_appeal_' . $state, 'report_evidencereporter', $a);
+            $people = $appeal->reviewerid ? [(int) $appeal->reviewerid] : [];
+            if ($overdue) {
+                $people = array_merge($people, $managers);
+            }
+            foreach (array_unique($people) as $userid) {
+                $this->add(
+                    (int) $userid,
+                    'appeals',
+                    $text,
+                    $url,
+                    'sumappeal',
+                    'a:' . $appeal->id,
+                    $state . ':' . $appeal->duedate,
+                    $overdue
+                );
+            }
+        }
+    }
+
+    /**
      * One message per person, with a heading per section.
      *
      * @return int Sent
      */
     private function send_all(): int {
-        $sections = ['marking', 'signoff', 'sms', 'preuse', 'schedule', 'actions'];
+        $sections = ['appeals', 'marking', 'signoff', 'sms', 'preuse', 'schedule', 'actions'];
         $sent = 0;
         foreach ($this->lines as $userid => $bysection) {
             // The items are locked: each with its link. The wording around them is the site's.

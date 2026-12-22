@@ -187,6 +187,7 @@ class observer {
         if ($event instanceof \core\event\course_deleted) {
             $DB->delete_records(local\status_log::TABLE, ['courseid' => (int) $event->objectid]);
             local\placements::delete_for_course((int) $event->objectid);
+            local\appeals::delete_for_course((int) $event->objectid);
         }
     }
 

@@ -92,7 +92,7 @@ final class compliance_test extends \advanced_testcase {
         $this->assertSame(1, $row->overdueactions);
         $this->assertStringContainsString('1 tool(s) without a current pre-use review', implode('; ', $row->reasons));
         $this->assertStringContainsString('Not validated yet', implode('; ', $row->reasons));
-        $this->assertCount(6, compliance::checks($row));
+        $this->assertCount(7, compliance::checks($row));
 
         $totals = compliance::totals($rows);
         $this->assertSame(1, $totals->red);

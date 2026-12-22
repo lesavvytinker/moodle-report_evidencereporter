@@ -162,4 +162,22 @@ $capabilities = [
             'student' => CAP_ALLOW,
         ],
     ],
+    // Assessment appeals: see every appeal in the course, lodge for a learner, assign the reviewer, record outcomes.
+    'report/evidencereporter:appeals' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'riskbitmask' => RISK_PERSONAL,
+        'archetypes' => [
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+    // Lodge an appeal against your own assessment decision, and follow it.
+    'report/evidencereporter:lodgeappeal' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'student' => CAP_ALLOW,
+        ],
+    ],
 ];
