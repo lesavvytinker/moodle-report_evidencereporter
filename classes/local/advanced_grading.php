@@ -35,6 +35,7 @@ class advanced_grading {
      * @param string $area e.g. forum
      * @param int $itemid The grade record's ID (e.g. forum_grades.id)
      * @param identity|null $identity Redaction for remarks
+     * @param int $raterid Only what this person filled in, even if someone has marked it since (0 for the current one)
      * @return string HTML
      */
     public static function table_html(
@@ -42,7 +43,8 @@ class advanced_grading {
         string $component,
         string $area,
         int $itemid,
-        ?identity $identity = null
+        ?identity $identity = null,
+        int $raterid = 0
     ): string {
         global $CFG;
         require_once($CFG->dirroot . '/grade/grading/lib.php');
@@ -53,15 +55,12 @@ class advanced_grading {
                 return '';
             }
             $controller = $manager->get_controller($method);
-            if (!$controller->is_form_available()) {
-                return '';
-            }
-            $instances = $controller->get_active_instances($itemid);
-            $instance = reset($instances);
-            if (!$instance) {
-                return '';
-            }
             $definition = $controller->get_definition();
+            $record = $definition ? self::instance_record((int) $definition->id, $itemid, $raterid) : null;
+            if (!$record) {
+                return '';
+            }
+            $instance = $controller->get_or_create_instance((int) $record->id, (int) $record->raterid, $itemid);
         } catch (\Throwable $e) {
             return '';
         }
@@ -104,6 +103,43 @@ class advanced_grading {
         foreach ($rows as [$criterion, $result, $note]) {
             $html .= "<tr><td>{$criterion}</td><td>{$result}</td><td>{$note}</td></tr>";
         }
-        return $html . '</tbody></table>';
+        $html .= '</tbody></table>';
+        if ((int) $record->status === \gradingform_instance::INSTANCE_STATUS_NEEDUPDATE) {
+            $html .= '<p><small>' . s(get_string('gradingchanged', 'report_evidencereporter')) . '</small></p>';
+        }
+        return $html;
+    }
+
+    /**
+     * The filled-in form to show. The current one counts even when the rubric or guide was changed after marking (Moodle
+     * then marks it as needing an update). With more than one marker, Moodle archives the earlier marker's when the next
+     * one saves, so someone's own may be archived.
+     *
+     * @param int $definitionid
+     * @param int $itemid
+     * @param int $raterid 0 for the current one, whoever filled it in
+     * @return \stdClass|null grading_instances record
+     */
+    private static function instance_record(int $definitionid, int $itemid, int $raterid): ?\stdClass {
+        global $DB;
+        $statuses = [\gradingform_instance::INSTANCE_STATUS_ACTIVE, \gradingform_instance::INSTANCE_STATUS_NEEDUPDATE];
+        $params = ['definitionid' => $definitionid, 'itemid' => $itemid];
+        $where = 'definitionid = :definitionid AND itemid = :itemid';
+        if ($raterid) {
+            $statuses[] = \gradingform_instance::INSTANCE_STATUS_ARCHIVE;
+            $where .= ' AND raterid = :raterid';
+            $params['raterid'] = $raterid;
+        }
+        [$insql, $inparams] = $DB->get_in_or_equal($statuses, SQL_PARAMS_NAMED);
+        $records = $DB->get_records_select(
+            'grading_instances',
+            "$where AND status $insql",
+            $params + $inparams,
+            'timemodified DESC, id DESC',
+            '*',
+            0,
+            1
+        );
+        return $records ? reset($records) : null;
     }
 }

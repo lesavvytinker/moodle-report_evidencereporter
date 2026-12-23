@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.85.1 (2026-12-23)
+- **Fixed: rubric and marking guide results for assignments were missing from evidence packs.** The attempt record now
+  shows every criterion with its level or score and the marker's remark, for each attempt and each learner in a group.
+  With more than one marker, it shows each one's own.
+- **Fixed: results disappeared when a rubric or marking guide was changed after marking**, for forums too. They still
+  show, with a note that the wording may have changed.
+
 ## 0.85.0 (2026-12-23)
 - **Flag when nobody who validated was independent (Australian VET).** When everyone on an after-assessment validation
   designed, delivered or assessed the training (as they declared, or because they made a sampled judgement), the record

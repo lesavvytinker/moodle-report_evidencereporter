@@ -16,6 +16,7 @@
 
 namespace report_evidencereporter\local\source;
 
+use report_evidencereporter\local\advanced_grading;
 use moodle_url;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\feedback_visibility;
@@ -210,6 +211,9 @@ class assign extends base {
         }
 
         if ($showfeedback) {
+            // The rubric or marking guide as filled in: the level or score and the remark for each criterion.
+            $record .= self::grading_html($context, (int) $row->attemptid, $markers, $pack);
+
             // What other feedback plugins show: a PC matrix's result, files and comment for each criterion, for example.
             $assign ??= self::get_assign($context, $cm);
             $record .= self::other_feedback_content($assign, (int) $row->attemptid, $pack);
@@ -318,6 +322,38 @@ class assign extends base {
         }
         $html = self::plugin_views($assign->get_submission_plugins(), ['file', 'onlinetext', 'comments'], $submission, $pack);
         return $html !== '' ? '<h3>' . s(get_string('packothersubmission', 'report_evidencereporter')) . '</h3>' . $html : '';
+    }
+
+    /**
+     * The rubric or marking guide as filled in for this attempt. With more than one marker, each one's own.
+     *
+     * @param \context_module $context
+     * @param int $gradeid The attempt's assign_grades ID
+     * @param stdClass|null $markers From {@see multiple_markers::get()}
+     * @param evidence_pack $pack
+     * @return string HTML for the attempt record
+     */
+    private static function grading_html(
+        \context_module $context,
+        int $gradeid,
+        ?stdClass $markers,
+        evidence_pack $pack
+    ): string {
+        $table = fn(int $raterid): string => advanced_grading::table_html(
+            $context,
+            'mod_assign',
+            'submissions',
+            $gradeid,
+            $pack->get_identity(),
+            $raterid
+        );
+        $html = '';
+        foreach ($markers->markers ?? [] as $marker) {
+            $own = $table((int) $marker->userid);
+            $html .= $own !== '' ? '<p><strong>' . s($pack->get_identity()->staff($marker->name)) . '</strong></p>' . $own : '';
+        }
+        $html = $html !== '' ? $html : $table(0);
+        return $html !== '' ? '<h3>' . s(get_string('gradingresults', 'report_evidencereporter')) . '</h3>' . $html : '';
     }
 
     /**
