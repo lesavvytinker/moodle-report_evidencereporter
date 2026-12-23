@@ -848,3 +848,17 @@
         position: static !important; /* stylelint-disable-line declaration-no-important */
     }
 }
+
+/* Add validator: their credentials and currency, to the right of the box; underneath on a narrow screen. */
+.er-validatorinfo {
+    align-self: flex-start;
+    margin-bottom: .5rem;
+    padding: .5rem .75rem;
+    border-left: 3px solid #adb5bd;
+    background-color: #f8f9fa;
+    font-size: .875rem;
+}
+
+.er-validatorinfo[hidden] {
+    display: none;
+}

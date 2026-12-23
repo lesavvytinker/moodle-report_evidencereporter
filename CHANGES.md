@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.85.0 (2026-12-23)
+- **Flag when nobody who validated was independent (Australian VET).** When everyone on an after-assessment validation
+  designed, delivered or assessed the training (as they declared, or because they made a sampled judgement), the record
+  shows a strong warning citing Outcome Standard 1.5, again when it's finalised, and in the "Ready to finalise" email.
+  It isn't blocked. The flag stays on the validation log, the report and the compliance dashboard (amber). Other sectors
+  keep the ordinary warning, and pre-use reviews aren't flagged.
+- Independence warnings are left out of the pre-use review report in learners' evidence packs.
+- **Add validator shows their currency.** Choosing someone shows their credentials, whether their currency is up to date
+  and any part they had in the sample, beside the box. The validators table shows each one's currency while it's a draft.
+
 ## 0.84.0 (2026-12-23)
 - **Validators judge the sample themselves.** On a validation made from a sample, validators with a Moodle login now open
   each sampled judgement's evidence, agree or disagree, and suggest findings in My validations, as they already could for

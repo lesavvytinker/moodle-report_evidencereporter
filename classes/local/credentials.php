@@ -199,6 +199,18 @@ class credentials {
     }
 
     /**
+     * When someone's currency is next due for review.
+     *
+     * @param int $userid
+     * @return int 0 when there's no date, or this viewer can't see it
+     */
+    public static function due(int $userid): int {
+        $due = self::due_shortname();
+        $fields = $userid && $due !== '' ? self::user_fields($userid) : [];
+        return isset($fields[$due]) ? max(0, (int) $fields[$due]->data) : 0;
+    }
+
+    /**
      * Everything to show beside an assessor's name.
      *
      * @param int $userid The assessor (0 when unknown)

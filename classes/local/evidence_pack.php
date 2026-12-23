@@ -276,7 +276,7 @@ class evidence_pack {
                     try {
                         $this->add_content($folder . '/' . $this->safe_name(
                             get_string('vreport_packfile', 'report_evidencereporter')
-                        ) . '.pdf', (new validation_report($review))->build_pdf());
+                        ) . '.pdf', (new validation_report($review, false, false))->build_pdf());
                         $docfolder = $folder . '/' . $this->safe_name(
                             validation_documents::folder_for(get_string('vreport_packfile', 'report_evidencereporter'))
                         );

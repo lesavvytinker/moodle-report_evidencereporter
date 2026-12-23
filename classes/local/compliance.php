@@ -94,6 +94,7 @@ class compliance {
             $row->overdueactions = count(array_filter($row->improvements, fn($i) => $i->overdue));
             $row->appeals = appeals::for_unit((int) $unitid, $row->courseids, array_keys($row->cms));
             $row->appealcounts = appeals::counts($row->appeals, $now);
+            $row->notindependent = self::last_not_independent((int) $unitid);
             [$row->level, $row->reasons] = self::level($row);
         }
         return $rows;
@@ -378,6 +379,9 @@ class compliance {
         } else if ($row->status === 'never') {
             $amber[] = $str('cmreason_never');
         }
+        if (!empty($row->notindependent)) {
+            $amber[] = get_string('cmreason_notindependent', 'report_evidencereporter');
+        }
         if ($row->credentialissues) {
             $red[] = $str('cmreason_credentials', $row->credentialissues);
         }
@@ -554,6 +558,21 @@ class compliance {
         $records = $DB->get_records_list(validation::TABLE, 'id', array_unique($ids));
         uasort($records, fn($a, $b) => [(int) $b->timefinalised, (int) $b->id] <=> [(int) $a->timefinalised, (int) $a->id]);
         return $records;
+    }
+
+    /**
+     * Whether the unit's latest finalised validation was decided only by people involved in the training or assessment.
+     *
+     * @param int $unitid
+     * @return bool
+     */
+    private static function last_not_independent(int $unitid): bool {
+        foreach (self::validations($unitid, []) as $validation) {
+            if (validation::is_final($validation)) {
+                return validation::not_independent($validation);
+            }
+        }
+        return false;
     }
 
     /**
@@ -834,8 +853,10 @@ class compliance {
             : $str('cmvalue_nogaps'), 'level' => $row->gaps ? self::RED : self::GREEN];
         $checks[] = ['label' => $str('cmcheck_validation'), 'value' => $str('schedulestatus_' . $row->status)
             . ($row->lastvalidated ? ' · ' . $str('cmvalue_last', dates::date($row->lastvalidated)) : '')
-            . ($row->due ? ' · ' . $str('cmvalue_due', dates::date($row->due)) : ''),
-            'level' => $row->status === 'overdue' ? self::RED : ($row->status === 'ok' ? self::GREEN : self::AMBER)];
+            . ($row->due ? ' · ' . $str('cmvalue_due', dates::date($row->due)) : '')
+            . (empty($row->notindependent) ? '' : ' · ' . get_string('cmreason_notindependent', 'report_evidencereporter')),
+            'level' => $row->status === 'overdue' ? self::RED
+                : ($row->status === 'ok' && empty($row->notindependent) ? self::GREEN : self::AMBER)];
         $credentialed = array_filter($row->assessors, fn($s) => $s !== null);
         $checks[] = ['label' => $str('cmcheck_credentials'), 'value' => $credentialed
             ? $str('cmvalue_credentials', (object) ['assessors' => count($row->assessors), 'issues' => $row->credentialissues])

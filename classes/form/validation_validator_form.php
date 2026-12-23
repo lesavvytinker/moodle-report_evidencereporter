@@ -47,6 +47,11 @@ class validation_validator_form extends \moodleform {
             'noselectionstring' => $str('validatorexternal'),
         ]);
         $mform->addHelpButton('userid', 'validatoruser', 'report_evidencereporter');
+        // Their credentials, currency and any part in the sample, beside the box once someone's chosen (validator_info.js).
+        $mform->addElement('html', \html_writer::div('', 'er-validatorinfo', ['data-region' => 'er-validatorinfo',
+            'aria-live' => 'polite', 'hidden' => 'hidden', 'data-url' => (new \moodle_url(
+                '/report/evidencereporter/validator_info.php'
+            ))->out(false)]));
         $mform->addElement('text', 'name', $str('validatorname'), ['size' => 50]);
         $mform->setType('name', PARAM_TEXT);
         $mform->addElement('text', 'organisation', $str('validatororganisation'), ['size' => 50]);

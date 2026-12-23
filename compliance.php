@@ -311,7 +311,11 @@ if ($unitid && isset($rows[$unitid])) {
         $table->data[] = [
             html_writer::link(new moodle_url('/report/evidencereporter/validation.php', ['id' => $v->id]), format_string($v->name)),
             $str($v->type === validation::TYPE_PRE ? 'cmkind_pre' : 'cmkind_post'),
-            $str($final ? 'validationstatus_final' : 'validationstatus_draft'),
+            $str($final ? 'validationstatus_final' : 'validationstatus_draft') . (validation::not_independent($v)
+                ? ' ' . html_writer::span(
+                    get_string('validationnotindependent_short', 'report_evidencereporter'),
+                    'badge bg-danger text-white'
+                ) : ''),
             $final ? dates::date((int) $v->timefinalised) : '',
         ];
     }

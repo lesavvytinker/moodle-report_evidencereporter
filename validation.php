@@ -53,6 +53,25 @@ if (!\core_competency\api::is_enabled()) {
     throw new moodle_exception('competenciesarenotenabled', 'core_competency');
 }
 $str = fn($key, $a = null) => terms::str($key, $a);
+// The flag when nobody who validated was independent.
+$notindependent = fn(): string => html_writer::div(
+    html_writer::tag('p', html_writer::tag('strong', get_string('validationnotindependent', 'report_evidencereporter')), [
+        'class' => 'h5'])
+        . html_writer::tag('p', get_string('validationnotindependent_desc', 'report_evidencereporter'), ['class' => 'mb-0']),
+    'alert alert-danger er-notindependent',
+    ['role' => 'alert']
+);
+// A validator's credentials as recorded; on a draft, with today's currency as a badge in place of the words.
+$credentialshtml = function (stdClass $v) use (&$final): string {
+    $badge = !$final && $v->userid
+        ? \report_evidencereporter\output\validator_info::currency_badge((int) $v->userid) : '';
+    if ($badge === '') {
+        return s($v->credentials);
+    }
+    $words = [get_string('credentiallapsed', 'report_evidencereporter'),
+        get_string('credentialmissing', 'report_evidencereporter')];
+    return s(trim(str_replace($words, '', (string) $v->credentials), ' -')) . html_writer::div($badge);
+};
 $userlink = function (int $userid): string {
     $user = $userid ? core_user::get_user($userid) : null;
     return $user ? fullname($user) : '-';
@@ -168,9 +187,13 @@ if (!$id) {
                 html_writer::link(new moodle_url($listurl, ['id' => $v->id]), format_string($v->name)),
                 $str('validationtype_' . $v->type),
                 $what,
-                validation::is_final($v)
+                (validation::is_final($v)
                     ? html_writer::span($str('validationstatus_final'), 'badge bg-success')
-                    : html_writer::span($str('validationstatus_draft'), 'badge bg-secondary'),
+                    : html_writer::span($str('validationstatus_draft'), 'badge bg-secondary'))
+                    . (validation::not_independent($v) ? ' ' . html_writer::span(
+                        get_string('validationnotindependent_short', 'report_evidencereporter'),
+                        'badge bg-danger text-white'
+                    ) : ''),
                 dates::date((int) $v->timecreated),
                 $v->timefinalised ? dates::date((int) $v->timefinalised) : '-',
             ];
@@ -339,6 +362,7 @@ if (!$final) {
         }
     }
 
+    $PAGE->requires->js(new moodle_url('/report/evidencereporter/validator_info.js'));
     $validatorform = new \report_evidencereporter\form\validation_validator_form($url);
     $validatorform->set_data(['id' => $id]);
     if ($action === 'addvalidator' && ($data = $validatorform->get_data())) {
@@ -453,7 +477,9 @@ echo $OUTPUT->heading(format_string($validation->name));
 // Confirmations.
 if ($action === 'finalise' && !$final && !optional_param('confirm', 0, PARAM_BOOL)) {
     echo $OUTPUT->confirm(
-        $str('validationfinaliseconfirm'),
+        (validation::not_independent($validation) ? $notindependent()
+            . html_writer::tag('p', get_string('validationnotindependent_confirm', 'report_evidencereporter')) : '')
+            . $str('validationfinaliseconfirm'),
         new moodle_url($url, ['action' => 'finalise', 'confirm' => 1, 'sesskey' => sesskey()]),
         $url
     );
@@ -541,6 +567,9 @@ echo html_writer::div(
 );
 
 // Independence and what's missing.
+if (validation::not_independent($validation)) {
+    echo $notindependent();
+}
 if ($warnings = validation::independence_warnings($validation)) {
     echo $OUTPUT->notification(html_writer::alist(array_map('s', $warnings)), \core\output\notification::NOTIFY_WARNING);
 }
@@ -596,7 +625,7 @@ if ($validators) {
         $table->data[] = [
             s($v->name) . ($v->userid ? '' : ' ' . html_writer::span($str('validatorexternalshort'), 'badge bg-info')),
             s($v->organisation),
-            s($v->credentials),
+            $credentialshtml($v),
             implode(', ', $roles),
             $declaration,
             $confirm,

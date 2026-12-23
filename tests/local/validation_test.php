@@ -80,13 +80,28 @@ final class validation_test extends \advanced_testcase {
         validation::add_validator($id, (object) ['userid' => $asha->id]);
         $warnings = validation::independence_warnings($validation);
         $this->assertStringContainsString('Asha Assessor assessed 2', implode(' ', $warnings));
-        $this->assertContains(get_string('validationwarnnoindependent', 'report_evidencereporter'), $warnings);
+        // Australian VET: the stronger flag takes the place of the general warning.
+        $this->assertTrue(validation::not_independent($validation));
+        $this->assertNotContains(get_string('validationwarnnoindependent', 'report_evidencereporter'), $warnings);
+        $flag = s(get_string('validationnotindependent', 'report_evidencereporter'));
+        $this->assertStringContainsString($flag, (new validation_report($validation))->build_html());
+        $hidden = (new validation_report($validation, false, false))->build_html();
+        $this->assertStringNotContainsString($flag, $hidden);
+        $this->assertStringNotContainsString('Asha Assessor assessed 2', $hidden);
+        // Other sectors: no flag, just the warning.
+        foreach ([terms::UK_APPRENTICESHIP, terms::ZA_OCCUPATIONAL, terms::HIGHER_ED, terms::GENERIC] as $profile) {
+            set_config('profile', $profile, 'report_evidencereporter');
+            $this->assertFalse(validation::not_independent($validation), $profile);
+            $this->assertContains(terms::str('validationwarnnoindependent'), validation::independence_warnings($validation));
+        }
+        set_config('profile', terms::AU_VET, 'report_evidencereporter');
 
         // An external, independent validator: Asha's involvement is still noted, but someone wasn't involved.
         validation::add_validator($id, (object) ['userid' => 0, 'name' => 'Iris Independent', 'organisation' => 'Peer RTO',
             'credentials' => 'TAE40122', 'independent' => 1, 'declared' => 0]);
         $warnings = validation::independence_warnings($validation);
         $this->assertNotContains(get_string('validationwarnnoindependent', 'report_evidencereporter'), $warnings);
+        $this->assertFalse(validation::not_independent($validation));
 
         $missing = validation::missing($validation);
         $this->assertContains(get_string('validationmissingdeclaration', 'report_evidencereporter', 'Iris Independent'), $missing);
@@ -101,6 +116,74 @@ final class validation_test extends \advanced_testcase {
         );
         validation::add_finding($id, (object) ['type' => 'improvement', 'finding' => 'Benchmarks thin', 'action' => '']);
         $this->assertContains(get_string('validationmissingaction', 'report_evidencereporter'), validation::missing($validation));
+    }
+
+    /**
+     * Being able to edit a course isn't enough for the flag; declaring a part in the training is. It doesn't stop the
+     * validation being finalised, and stays afterwards.
+     */
+    public function test_not_independent(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$sampleid, $course, , , $itemids] = $this->setup_sample();
+        $colin = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher', ['firstname' => 'Colin',
+            'lastname' => 'Builder']);
+        $id = validation::create('T1 validation', $sampleid);
+        $validatorid = validation::add_validator($id, (object) ['userid' => $colin->id]);
+        $validation = validation::get($id);
+        $this->assertFalse(validation::not_independent($validation));
+        $this->assertContains(
+            get_string('validationwarnnoindependent', 'report_evidencereporter'),
+            validation::independence_warnings($validation)
+        );
+        foreach ($itemids as $itemid) {
+            validation::set_judgement($id, $itemid, 'agree', '');
+        }
+        $this->setUser($colin);
+        validation::declare_independence($validatorid, (object) ['designed' => 1]);
+        validation::confirm($validatorid);
+        $this->setAdminUser();
+        $this->assertTrue(validation::not_independent($validation));
+        $this->assertSame([], validation::finalise($id));
+        $this->assertTrue(validation::not_independent(validation::get($id)));
+        $this->assertTrue(validation::verify(validation::get($id)));
+    }
+
+    /**
+     * The panel beside the Add validator box: currency up to date, lapsed or missing, credentials, and sampled judgements
+     * they made.
+     */
+    public function test_validator_info(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$sampleid, , $asha] = $this->setup_sample();
+        $validation = validation::get(validation::create('T1 validation', $sampleid));
+        $info = fn() => \report_evidencereporter\output\validator_info::html($validation, $asha);
+        $this->assertStringContainsString('Currency isn&#039;t set up', $info());
+
+        $gen = $this->getDataGenerator();
+        $gen->create_custom_profile_field(['shortname' => 'cred_tae', 'name' => 'TAE credential', 'datatype' => 'text',
+            'visible' => 2]);
+        $due = $gen->create_custom_profile_field(['shortname' => 'cred_due', 'name' => 'Currency due',
+            'datatype' => 'datetime', 'visible' => 2]);
+        set_config('credentialfields', 'cred_tae', 'report_evidencereporter');
+        set_config('credentialduefield', 'cred_due', 'report_evidencereporter');
+        credentials::reset_cache();
+        $this->assertStringContainsString('No currency date recorded', $info());
+        foreach ([['+1 year', 'Currency up to date'], ['-1 week', 'Currency lapsed']] as [$when, $expected]) {
+            $DB->delete_records('user_info_data', ['userid' => $asha->id, 'fieldid' => $due->id]);
+            $DB->insert_record('user_info_data', (object) ['userid' => $asha->id, 'fieldid' => $due->id,
+                'data' => strtotime($when)]);
+            credentials::reset_cache();
+            $this->assertStringContainsString($expected, $info());
+        }
+        profile_save_custom_fields($asha->id, ['cred_tae' => 'TAE40122']);
+        credentials::reset_cache();
+        $this->assertStringContainsString('TAE40122', $info());
+        $this->assertStringContainsString('Asha Assessor assessed 2', $info());
+        credentials::reset_cache();
     }
 
     /**

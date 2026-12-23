@@ -760,9 +760,74 @@ class validation {
     }
 
     /**
+     * What ties someone on this site to what's being validated: sampled judgements they made, or gave one of several
+     * marks for, and a course they can edit (so they may have designed its assessment).
+     *
+     * @param stdClass $validation
+     * @param int $userid
+     * @return stdClass assessed (int, how many sampled judgements), course (string, a course they can edit, or '')
+     */
+    public static function involvement(stdClass $validation, int $userid): stdClass {
+        $result = (object) ['assessed' => 0, 'course' => ''];
+        if (!$userid) {
+            return $result;
+        }
+        $courseids = [];
+        foreach (self::get_items($validation) as $item) {
+            $courseids[(int) $item->courseid] = true;
+            if (
+                (int) $item->assessorid === $userid || multiple_markers::marked_unit(
+                    $userid,
+                    (int) $item->userid,
+                    (int) $item->courseid,
+                    (int) $item->competencyid
+                )
+            ) {
+                $result->assessed++;
+            }
+        }
+        if (self::is_preuse($validation) && ($cm = self::get_tool($validation))) {
+            $courseids[(int) $cm->course] = true;
+        }
+        foreach (array_keys($courseids) as $courseid) {
+            $context = \context_course::instance($courseid, IGNORE_MISSING);
+            if ($context && has_capability('moodle/course:manageactivities', $context, $userid)) {
+                $result->course = format_string(get_course($courseid)->shortname);
+                break;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * An involvement in words.
+     *
+     * @param stdClass $involvement From {@see involvement()}
+     * @param string $name
+     * @return string[]
+     */
+    public static function involvement_text(stdClass $involvement, string $name): array {
+        $lines = [];
+        if ($involvement->assessed) {
+            $lines[] = get_string(
+                'validationwarnassessed',
+                'report_evidencereporter',
+                ['name' => $name, 'count' => $involvement->assessed]
+            );
+        }
+        if ($involvement->course !== '') {
+            $lines[] = get_string(
+                'validationwarneditor',
+                'report_evidencereporter',
+                ['name' => $name, 'course' => $involvement->course]
+            );
+        }
+        return $lines;
+    }
+
+    /**
      * Independence warnings: a validator assessed a sampled judgement, or (as a Moodle user) can edit a course the
-     * sample was drawn from, or declared they designed or delivered the training. The Standards don't allow the person
-     * who designed or delivered it to decide the outcome alone.
+     * sample was drawn from, or declared they designed or delivered the training.
      *
      * @param stdClass $validation
      * @return string[] Warnings, as text
@@ -770,66 +835,68 @@ class validation {
     public static function independence_warnings(stdClass $validation): array {
         $warnings = [];
         $validators = self::get_validators((int) $validation->id);
-        $items = self::get_items($validation);
-        $assessed = [];
-        $courseids = [];
-        foreach ($items as $item) {
-            $assessed[(int) $item->assessorid][] = $item;
-            $courseids[(int) $item->courseid] = true;
-        }
-        if (self::is_preuse($validation) && ($cm = self::get_tool($validation))) {
-            $courseids[(int) $cm->course] = true;
-        }
         $notinvolved = 0;
         foreach ($validators as $validator) {
-            $involved = false;
-            $userid = (int) $validator->userid;
-            // Also anything they gave one of several marks for, without giving the unit's result.
-            foreach ($userid ? $items : [] as $item) {
-                if (
-                    (int) $item->assessorid !== $userid && multiple_markers::marked_unit(
-                        $userid,
-                        (int) $item->userid,
-                        (int) $item->courseid,
-                        (int) $item->competencyid
-                    )
-                ) {
-                    $assessed[$userid][] = $item;
-                }
-            }
-            if ($userid && !empty($assessed[$userid])) {
-                $warnings[] = get_string(
-                    'validationwarnassessed',
-                    'report_evidencereporter',
-                    ['name' => $validator->name, 'count' => count($assessed[$userid])]
-                );
-                $involved = true;
-            }
-            if ($userid) {
-                foreach (array_keys($courseids) as $courseid) {
-                    $context = \context_course::instance($courseid, IGNORE_MISSING);
-                    if ($context && has_capability('moodle/course:manageactivities', $context, $userid)) {
-                        $warnings[] = get_string('validationwarneditor', 'report_evidencereporter', [
-                            'name' => $validator->name,
-                            'course' => format_string(get_course($courseid)->shortname),
-                        ]);
-                        $involved = true;
-                        break;
-                    }
-                }
-            }
+            $lines = self::involvement_text(self::involvement($validation, (int) $validator->userid), $validator->name);
             if ($validator->designed || $validator->delivered) {
-                $warnings[] = terms::str('validationwarndeclared', $validator->name);
-                $involved = true;
+                $lines[] = terms::str('validationwarndeclared', $validator->name);
             }
-            if (!$involved) {
-                $notinvolved++;
-            }
+            $warnings = array_merge($warnings, $lines);
+            $notinvolved += $lines ? 0 : 1;
         }
-        if ($validators && !$notinvolved) {
+        // The flag for vocational training says this more strongly.
+        if ($validators && !$notinvolved && !self::not_independent($validation)) {
             $warnings[] = terms::str('validationwarnnoindependent');
         }
         return $warnings;
+    }
+
+    /**
+     * Whether a validation after assessment was decided only by people who designed, delivered or assessed the training,
+     * which Outcome Standard 1.5 doesn't allow. Australian vocational training only, and only on what's known: what they
+     * declared, or sampled judgements they made. Being able to edit a course isn't enough. It's a flag: nothing is
+     * blocked, and it's for staff, never learners.
+     *
+     * @param stdClass $validation
+     * @return bool
+     */
+    public static function not_independent(stdClass $validation): bool {
+        if (self::is_preuse($validation) || !self::is_au_vet($validation)) {
+            return false;
+        }
+        $validators = self::get_validators((int) $validation->id);
+        foreach ($validators as $validator) {
+            if (
+                !$validator->designed && !$validator->delivered
+                    && !self::involvement($validation, (int) $validator->userid)->assessed
+            ) {
+                return false;
+            }
+        }
+        return (bool) $validators;
+    }
+
+    /**
+     * Whether any unit in a validation's sample uses the Australian VET profile.
+     *
+     * @param stdClass $validation
+     * @return bool
+     */
+    private static function is_au_vet(stdClass $validation): bool {
+        global $DB;
+        $unitids = array_unique(array_map(fn($item) => (int) $item->competencyid, self::get_items($validation)));
+        $frameworkids = [];
+        if ($unitids) {
+            [$insql, $params] = $DB->get_in_or_equal($unitids);
+            $frameworkids = $DB->get_fieldset_select('competency', 'DISTINCT competencyframeworkid', "id {$insql}", $params);
+        }
+        $profiles = terms::get_framework_profiles();
+        foreach ($frameworkids as $id) {
+            if (($profiles[(int) $id] ?? terms::get_site_profile()) === terms::AU_VET) {
+                return true;
+            }
+        }
+        return !$frameworkids && terms::get_site_profile() === terms::AU_VET;
     }
 
     /**

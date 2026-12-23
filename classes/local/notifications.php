@@ -434,7 +434,12 @@ class notifications {
             'allconfirmed',
             $recorder,
             ['name' => $name],
-            [[self::str('emaill_record'), $name], [self::str('emaill_openrecord'), $url]],
+            array_merge(
+                [[self::str('emaill_record'), $name]],
+                validation::not_independent($validation) ? [[self::str('validationnotindependent_short'),
+                    self::str('validationnotindependent_desc')]] : [],
+                [[self::str('emaill_openrecord'), $url]]
+            ),
             $url,
             $name
         );

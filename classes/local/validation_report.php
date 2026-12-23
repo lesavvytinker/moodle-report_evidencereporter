@@ -39,12 +39,15 @@ class validation_report {
      *
      * @param stdClass $validation
      * @param bool $redactlearners Show sampled learners as "Learner 1", "Learner 2"...
+     * @param bool $showindependence Show independence warnings
      */
     public function __construct(
         /** @var stdClass The validation. */
         private stdClass $validation,
         /** @var bool Hide learners' names. */
-        private bool $redactlearners = false
+        private bool $redactlearners = false,
+        /** @var bool Show independence warnings: for staff and auditors, not in a learner's own evidence pack. */
+        private bool $showindependence = true
     ) {
     }
 
@@ -97,6 +100,12 @@ class validation_report {
         if (!$final) {
             $html .= pdf_style::space(4) . '<table cellpadding="6" width="100%"><tr><td style="background-color:#fff3cd;'
                 . 'border:0.6px solid #e0b84a;"><strong>' . s($str('vreportdraft')) . '</strong></td></tr></table>';
+        }
+
+        if ($this->showindependence && validation::not_independent($v)) {
+            $html .= pdf_style::space(4) . '<table cellpadding="6" width="100%"><tr><td style="background-color:#f8d7da;'
+                . 'border:0.6px solid #b02a37;"><strong>' . s($str('validationnotindependent')) . '</strong><br>'
+                . s($str('validationnotindependent_desc')) . '</td></tr></table>';
         }
 
         // What was validated.
@@ -161,7 +170,7 @@ class validation_report {
         } else {
             $html .= $this->muted($str('vreportnone'));
         }
-        if ($warnings = validation::independence_warnings($v)) {
+        if ($this->showindependence && ($warnings = validation::independence_warnings($v))) {
             $html .= pdf_style::space(self::ITEM_GAP) . '<p><strong>' . s($str('vreportwarnings')) . '</strong></p><ul>';
             foreach ($warnings as $warning) {
                 $html .= '<li>' . s($warning) . '</li>';
