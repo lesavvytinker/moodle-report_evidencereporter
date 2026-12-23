@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 use report_evidencereporter\local\bulk;
+use report_evidencereporter\local\terms;
 
 /**
  * Form: build the download for a sample (summaries or packs, feedback, redaction), as for bulk downloads.
@@ -43,21 +44,21 @@ class sample_download_form extends \moodleform {
             'radio',
             'mode',
             get_string('bulkmode', 'report_evidencereporter'),
-            get_string('bulksummariesdesc', 'report_evidencereporter'),
+            terms::str('bulksummariesdesc'),
             bulk::MODE_SUMMARIES
         );
-        $mform->addElement('radio', 'mode', '', get_string('bulkpacksdesc', 'report_evidencereporter'), bulk::MODE_PACKS);
+        $mform->addElement('radio', 'mode', '', terms::str('bulkpacksdesc'), bulk::MODE_PACKS);
         $mform->setDefault('mode', bulk::MODE_PACKS);
         $mform->addElement('advcheckbox', 'includefeedback', '', get_string('includefeedback', 'report_evidencereporter'));
         $mform->setDefault('includefeedback', 1);
-        $mform->addElement('advcheckbox', 'validationrecords', '', get_string('vrecordsinclude', 'report_evidencereporter'));
+        $mform->addElement('advcheckbox', 'validationrecords', '', terms::str('vrecordsinclude'));
         $mform->setDefault('validationrecords', 1);
         $redact = [];
         foreach (
             ['redactname' => 'redactlearnername', 'redactusername' => 'redactusername',
                 'redactstaff' => 'redactstaff'] as $field => $string
         ) {
-            $redact[] = $mform->createElement('advcheckbox', $field, '', get_string($string, 'report_evidencereporter'));
+            $redact[] = $mform->createElement('advcheckbox', $field, '', terms::str($string));
         }
         $mform->addGroup($redact, 'redact', get_string('redactoptions', 'report_evidencereporter'), '<br>', false);
         $this->add_action_buttons(false, get_string('bulkqueue', 'report_evidencereporter'));

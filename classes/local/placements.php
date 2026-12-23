@@ -460,7 +460,7 @@ class placements {
         $placement = self::get((int) $placement->id);
         $learner = \core_user::get_user($placement->userid, '*', MUST_EXIST);
         $course = get_course($placement->courseid);
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $waiting = $DB->count_records(self::ENTRIES, ['placementid' => $placement->id, 'status' => self::WAITING]);
 
         $recipient = \core_user::get_noreply_user();
@@ -633,7 +633,7 @@ class placements {
      * @return string
      */
     public static function record_html(stdClass $placement, ?identity $identity = null): string {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $staff = function (int $userid) use ($identity): string {
             $user = $userid ? \core_user::get_user($userid) : null;
             if (!$user) {
@@ -739,7 +739,7 @@ class placements {
      */
     public static function status_text(stdClass $entry): string {
         $keys = [self::WAITING => 'plcwaiting', self::CONFIRMED => 'plcconfirmed', self::QUERIED => 'plcqueried'];
-        return get_string($keys[(int) $entry->status] ?? 'plcwaiting', 'report_evidencereporter');
+        return terms::str($keys[(int) $entry->status] ?? 'plcwaiting');
     }
 
     /**

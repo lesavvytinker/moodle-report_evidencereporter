@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../../config.php');
 use report_evidencereporter\local\mapping_matrix;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\scope;
+use report_evidencereporter\local\terms;
 
 $courseid = required_param('courseid', PARAM_INT);
 $unitid = optional_param('unitid', 0, PARAM_INT);
@@ -34,11 +35,12 @@ $download = optional_param('download', '', PARAM_ALPHA);
 
 $course = get_course($courseid);
 require_login($course, false);
+terms::use_course((int) $course->id);
 $context = context_course::instance($course->id);
 if (!mapping_matrix::can_view($context)) {
     require_capability('moodle/course:manageactivities', $context);
 }
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 
 $units = [];
 foreach (marking::get_units((int) $course->id) as $unit) {

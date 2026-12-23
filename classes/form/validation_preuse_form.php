@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -33,7 +35,7 @@ class validation_preuse_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $tools = $this->_customdata['tools'] ?? null;
         $mform->addElement('hidden', 'action', 'createpre');
         $mform->setType('action', PARAM_ALPHA);

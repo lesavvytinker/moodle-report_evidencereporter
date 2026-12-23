@@ -31,9 +31,10 @@ require_once(__DIR__ . '/../../config.php');
 use report_evidencereporter\local\branding;
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\placements;
+use report_evidencereporter\local\terms;
 
 $token = optional_param('t', '', PARAM_ALPHANUM);
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 
 // The token is never put in the page's URL, so it doesn't end up in logs or links from the page.
 $PAGE->set_url(new moodle_url('/report/evidencereporter/supervisor.php'));

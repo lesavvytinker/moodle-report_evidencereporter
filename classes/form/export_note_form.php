@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -42,7 +44,7 @@ class export_note_form extends \moodleform {
         $mform->addElement('textarea', 'sentto', get_string('exportsentto', 'report_evidencereporter'), ['rows' => 3,
             'cols' => 60]);
         $mform->setType('sentto', PARAM_TEXT);
-        $mform->addHelpButton('sentto', 'exportsentto', 'report_evidencereporter');
+        $mform->addHelpButton('sentto', terms::help('exportsentto'), 'report_evidencereporter');
         $this->add_action_buttons();
     }
 }

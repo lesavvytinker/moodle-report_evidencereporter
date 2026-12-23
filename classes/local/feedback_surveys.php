@@ -371,7 +371,7 @@ class feedback_surveys {
             get_string('feedbackfor', 'report_evidencereporter'),
             [0 => get_string('feedbackforauto', 'report_evidencereporter')] + self::get_assessment_choices($courseid)
         );
-        $mform->addHelpButton(self::FIELD, 'feedbackfor', 'report_evidencereporter');
+        $mform->addHelpButton(self::FIELD, terms::help('feedbackfor'), 'report_evidencereporter');
         if ($cmid) {
             $mform->setDefault(self::FIELD, (int) $DB->get_field(self::TABLE, 'assesscmid', ['cmid' => $cmid]));
         }

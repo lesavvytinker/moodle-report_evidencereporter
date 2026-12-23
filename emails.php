@@ -27,12 +27,13 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\email_templates;
+use report_evidencereporter\local\terms;
 
 $email = optional_param('email', '', PARAM_ALPHA);
 $action = optional_param('action', '', PARAM_ALPHA);
 
 admin_externalpage_setup('report_evidencereporter_emails');
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $listurl = new moodle_url('/report/evidencereporter/emails.php');
 if ($email !== '' && !array_key_exists($email, email_templates::EMAILS)) {
     throw new moodle_exception('invalidparameter', 'debug');

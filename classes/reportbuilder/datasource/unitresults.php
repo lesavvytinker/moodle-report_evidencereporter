@@ -21,6 +21,7 @@ namespace report_evidencereporter\reportbuilder\datasource;
 use core_reportbuilder\datasource;
 use core_reportbuilder\local\entities\{course, user};
 use lang_string;
+use report_evidencereporter\local\terms;
 use report_evidencereporter\local\{access, sms_export};
 use report_evidencereporter\reportbuilder\local\entities\{competency, unitresult};
 
@@ -77,7 +78,7 @@ class unitresults extends datasource {
         $u = $user->get_table_alias('user');
         $this->add_entity($user
             ->add_join("JOIN {user} {$u} ON {$u}.id = {$ucc}.userid")
-            ->set_entity_title(new lang_string('entitylearner', 'report_evidencereporter')));
+            ->set_entity_title(terms::lang('entitylearner')));
 
         $course = new course();
         $co = $course->get_table_alias('course');

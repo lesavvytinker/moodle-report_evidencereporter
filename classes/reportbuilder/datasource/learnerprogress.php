@@ -23,6 +23,7 @@ use core_course\reportbuilder\local\entities\course_category;
 use core_reportbuilder\local\entities\{course, user};
 use lang_string;
 use report_evidencereporter\local\{access, progress as progress_sql};
+use report_evidencereporter\local\terms;
 use report_evidencereporter\reportbuilder\local\entities\progress;
 
 /**
@@ -40,7 +41,7 @@ class learnerprogress extends datasource {
      * @return string
      */
     public static function get_name(): string {
-        return get_string('datasourcelearnerprogress', 'report_evidencereporter');
+        return terms::str('datasourcelearnerprogress');
     }
 
     /**
@@ -72,7 +73,7 @@ class learnerprogress extends datasource {
         $u = $user->get_table_alias('user');
         $this->add_entity($user
             ->add_join("JOIN {user} {$u} ON {$u}.id = {$ue}.userid AND {$u}.deleted = 0")
-            ->set_entity_title(new lang_string('entitylearner', 'report_evidencereporter')));
+            ->set_entity_title(terms::lang('entitylearner')));
 
         $course = new course();
         $co = $course->get_table_alias('course');

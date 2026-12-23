@@ -54,9 +54,8 @@ class validation_report {
      * @return string
      */
     public function get_filename(): string {
-        $name = get_string(
+        $name = terms::str(
             validation::is_preuse($this->validation) ? 'vreportfile_pre' : 'vreportfile_post',
-            'report_evidencereporter',
             format_string($this->validation->name)
         );
         return clean_filename(trim(preg_replace('/\s+/', ' ', $name))) . '.pdf';
@@ -77,10 +76,7 @@ class validation_report {
      * @return string
      */
     public function get_title(): string {
-        return get_string(
-            validation::is_preuse($this->validation) ? 'vreporttitle_pre' : 'vreporttitle_post',
-            'report_evidencereporter'
-        );
+        return terms::str(validation::is_preuse($this->validation) ? 'vreporttitle_pre' : 'vreporttitle_post');
     }
 
     /**
@@ -94,7 +90,7 @@ class validation_report {
         $id = (int) $v->id;
         $final = validation::is_final($v);
         $preuse = validation::is_preuse($v);
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
 
         $html = '<h1>' . s($this->get_title()) . '</h1>'
             . '<p style="font-size:12pt;">' . s(format_string($v->name)) . '</p>';
@@ -269,7 +265,7 @@ class validation_report {
      * @return string
      */
     private function checks_html(stdClass $v): string {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $facts = validation::get_facts($v);
         $checks = validation::get_checks((int) $v->id);
         $html = $this->section($str('preusechecks'));
@@ -317,7 +313,7 @@ class validation_report {
      */
     private function judgements_html(stdClass $v): string {
         global $DB;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $judgements = validation::get_judgements((int) $v->id);
         $html = $this->section($str('validationjudgements'));
         $items = validation::get_items($v);

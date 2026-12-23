@@ -169,9 +169,9 @@ class group_submissions {
      */
     public static function warning(stdClass $details): string {
         if (!$details->submission) {
-            return get_string('groupsubmissionmissing', 'report_evidencereporter');
+            return terms::str('groupsubmissionmissing');
         }
-        return $details->joinedlate ? get_string('groupjoinedlate', 'report_evidencereporter') : '';
+        return $details->joinedlate ? terms::str('groupjoinedlate') : '';
     }
 
     /**

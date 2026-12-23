@@ -629,7 +629,7 @@ class scope {
             }
             $rows[] = format_string($plan->get('name'), true, ['context' => $context]) . ' (' . implode(', ', $parts) . ')';
         }
-        return [get_string(count($rows) > 1 ? 'learningplans' : 'learningplan', 'report_evidencereporter') => implode('; ', $rows)];
+        return [terms::str(count($rows) > 1 ? 'learningplans' : 'learningplan') => implode('; ', $rows)];
     }
 
     /**

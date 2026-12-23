@@ -154,9 +154,8 @@ class declaration_defaults_import {
             }
             $users = $DB->get_records('user', [$userfield => $data['user'], 'deleted' => 0], '', 'id', 0, 2);
             if (count($users) !== 1) {
-                $result->errors[$line] = get_string(
+                $result->errors[$line] = terms::str(
                     count($users) ? 'ddefimportambiguous' : 'ddefimportunknown',
-                    'report_evidencereporter',
                     $data['user']
                 );
                 continue;

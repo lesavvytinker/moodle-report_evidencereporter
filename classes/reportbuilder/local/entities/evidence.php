@@ -28,6 +28,7 @@ use lang_string;
 use report_evidencereporter\local\{activity_grade, assessor, credentials, grade_adjustment, similarity, attempts, evidence_link,
     feedback_visibility, rating,
     sources};
+use report_evidencereporter\local\terms;
 use stdClass;
 
 /**
@@ -332,7 +333,7 @@ class evidence extends base {
         foreach (['evidencelink', 'evidenceurl'] as $name) {
             $column = $this->add_activity_fields((new column(
                 $name,
-                new lang_string($name, 'report_evidencereporter'),
+                terms::lang($name),
                 $this->get_entity_name()
             ))
                 ->add_joins($this->get_joins())
@@ -414,7 +415,7 @@ class evidence extends base {
             });
 
         // Note added by the assessor when rating manually.
-        $columns[] = (new column('note', new lang_string('note', 'report_evidencereporter'), $this->get_entity_name()))
+        $columns[] = (new column('note', terms::lang('note'), $this->get_entity_name()))
             ->add_joins($this->get_joins())
             ->set_type(column::TYPE_LONGTEXT)
             ->add_field("{$ev}.note")
@@ -430,7 +431,7 @@ class evidence extends base {
         $gu = database::generate_alias();
         $viewfullnames = has_capability('moodle/site:viewfullnames', \context_system::instance());
         $namefieldlist = \core_user\fields::get_name_fields();
-        $column = (new column('assessor', new lang_string('assessor', 'report_evidencereporter'), $this->get_entity_name()))
+        $column = (new column('assessor', terms::lang('assessor'), $this->get_entity_name()))
             ->add_joins($this->get_joins())
             ->add_joins($this->get_grade_joins())
             ->add_join("LEFT JOIN {user} {$au} ON {$au}.id = {$ev}.actionuserid")
@@ -455,7 +456,7 @@ class evidence extends base {
         // currency review was overdue on the date of the evidence. Not sortable: the values come from profile fields.
         $column = (new column(
             'assessorcredentials',
-            new lang_string('assessorcredentials', 'report_evidencereporter'),
+            terms::lang('assessorcredentials'),
             $this->get_entity_name()
         ))
             ->add_joins($this->get_joins())
@@ -542,9 +543,8 @@ class evidence extends base {
                 $lines = [];
                 foreach (attempts::get_for_user((int) $row->userid, [(int) $row->cmid])[(int) $row->cmid] ?? [] as $raw) {
                     $attempt = attempts::format($raw, $viewfullnames);
-                    $parts = [get_string(
+                    $parts = [terms::str(
                         $attempt->isentry ? 'entrysummary' : 'attemptsummary',
-                        'report_evidencereporter',
                         $attempt->attemptno
                     )];
                     foreach ([$attempt->grade, $attempt->marker] as $part) {

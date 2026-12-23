@@ -92,7 +92,7 @@ class tool_details {
      * @return string
      */
     public static function field_label(string $field): string {
-        return get_string($field === 'toolversion' ? 'toolversion' : 'tool' . $field, 'report_evidencereporter');
+        return terms::str($field === 'toolversion' ? 'toolversion' : 'tool' . $field);
     }
 
     /**
@@ -147,7 +147,7 @@ class tool_details {
      */
     public static function example(string $field): string {
         return get_string('toolexample', 'report_evidencereporter') . ' '
-            . get_string('toolexample_' . $field, 'report_evidencereporter');
+            . terms::str('toolexample_' . $field);
     }
 
     /**
@@ -220,7 +220,7 @@ class tool_details {
         }
         $p = self::PREFIX;
         $mform->addElement('header', $p . 'header', get_string('tooldetails', 'report_evidencereporter'));
-        $mform->addElement('static', $p . 'intro', '', get_string('tooldetails_intro', 'report_evidencereporter'));
+        $mform->addElement('static', $p . 'intro', '', terms::str('tooldetails_intro'));
 
         $mform->addElement('text', $p . 'toolversion', get_string('toolversion', 'report_evidencereporter'), ['size' => 20]);
         $mform->setType($p . 'toolversion', PARAM_TEXT);
@@ -238,11 +238,11 @@ class tool_details {
             $mform->addElement(
                 'textarea',
                 $p . $field,
-                get_string('tool' . $field, 'report_evidencereporter'),
+                terms::str('tool' . $field),
                 ['rows' => 3, 'cols' => 60]
             );
             $mform->setType($p . $field, PARAM_TEXT);
-            $mform->addHelpButton($p . $field, 'tool' . $field, 'report_evidencereporter');
+            $mform->addHelpButton($p . $field, terms::help('tool' . $field), 'report_evidencereporter');
         }
 
         if ($modname === 'assign') {
@@ -250,11 +250,11 @@ class tool_details {
             $mform->addElement(
                 'textarea',
                 $name,
-                get_string('toolindividual', 'report_evidencereporter'),
+                terms::str('toolindividual'),
                 ['rows' => 3, 'cols' => 60]
             );
             $mform->setType($name, PARAM_TEXT);
-            $mform->addHelpButton($name, 'toolindividual', 'report_evidencereporter');
+            $mform->addHelpButton($name, terms::help('toolindividual'), 'report_evidencereporter');
             $mform->hideIf($name, 'teamsubmission', 'eq', 0);
         }
 
@@ -276,7 +276,7 @@ class tool_details {
             }
             $mform->insertElementBefore(
                 $mform->createElement('static', $p . 'examples', '', \html_writer::div(
-                    get_string('tooldetails_examples', 'report_evidencereporter'),
+                    terms::str('tooldetails_examples'),
                     'alert alert-info'
                 )),
                 $p . 'toolversion'
@@ -290,7 +290,7 @@ class tool_details {
             get_string('toolrequestreview', 'report_evidencereporter'),
             get_string('toolrequestreview_label', 'report_evidencereporter')
         );
-        $mform->addHelpButton($p . 'requestreview', 'toolrequestreview', 'report_evidencereporter');
+        $mform->addHelpButton($p . 'requestreview', terms::help('toolrequestreview'), 'report_evidencereporter');
         if ($cmid && self::exists($cmid) && ($pending = self::review_request($cmid))) {
             $mform->insertElementBefore(
                 $mform->createElement('static', $p . 'requested', '', \html_writer::div(
@@ -308,7 +308,7 @@ class tool_details {
                 $url = new \moodle_url('/report/evidencereporter/assessorguide.php', ['cmid' => $cmid]);
                 $button = \html_writer::link(
                     $url,
-                    $OUTPUT->pix_icon('t/print', '') . get_string('printassessorguide', 'report_evidencereporter'),
+                    $OUTPUT->pix_icon('t/print', '') . terms::str('printassessorguide'),
                     ['class' => 'btn btn-secondary', 'target' => '_blank']
                 );
                 $mform->insertElementBefore(

@@ -22,6 +22,7 @@ use core_reportbuilder\datasource;
 use core_reportbuilder\local\entities\{course, user};
 use lang_string;
 use report_evidencereporter\local\access;
+use report_evidencereporter\local\terms;
 use report_evidencereporter\reportbuilder\local\entities\{competency, evidence as evidence_entity};
 
 /**
@@ -84,7 +85,7 @@ class evidence extends datasource {
         $this->add_entity($userentity
             ->add_join($evidenceentity->get_usercomp_join())
             ->add_join("JOIN {user} {$u} ON {$u}.id = {$uc}.userid")
-            ->set_entity_title(new lang_string('entitylearner', 'report_evidencereporter')));
+            ->set_entity_title(terms::lang('entitylearner')));
 
         // Course the evidence came from (empty for evidence of prior learning and plan ratings).
         $courseentity = new course();

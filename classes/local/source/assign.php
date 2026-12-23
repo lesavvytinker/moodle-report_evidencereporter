@@ -21,6 +21,7 @@ use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\feedback_visibility;
 use report_evidencereporter\local\group_submissions;
 use report_evidencereporter\local\multiple_markers;
+use report_evidencereporter\local\terms;
 use stdClass;
 
 /**
@@ -39,7 +40,7 @@ class assign extends base {
 
     #[\Override]
     public function get_description(): string {
-        return get_string('sourcedesc_assign', 'report_evidencereporter');
+        return terms::str('sourcedesc_assign');
     }
 
     #[\Override]
@@ -156,7 +157,7 @@ class assign extends base {
             $record .= '<h3>' . s(get_string('feedback', 'report_evidencereporter')) . '</h3>'
                 . ($attempt->feedback !== '' ? $attempt->feedback : '<p>-</p>');
         } else {
-            $record .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
+            $record .= '<p><em>' . s(terms::str('feedbackexcluded')) . '</em></p>';
         }
 
         // Every marker's own mark, for staff.
@@ -239,7 +240,7 @@ class assign extends base {
      * @return string
      */
     private static function group_html(stdClass $group, evidence_pack $pack): string {
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         $identity = $pack->get_identity();
         $warning = group_submissions::warning($group);
         return '<h3>' . s($str('groupsubmission')) . '</h3><table border="1" cellpadding="4" width="100%">'

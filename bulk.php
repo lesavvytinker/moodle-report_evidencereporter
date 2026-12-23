@@ -26,6 +26,7 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\bulk;
+use report_evidencereporter\local\terms;
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $fileid = optional_param('fileid', 0, PARAM_INT);
@@ -69,18 +70,18 @@ if ($data = $form->get_data()) {
         'groupfilter' => $data->sourcetype === 'course' ? (string) ($data->groupfilter ?? '') : '',
     ], (int) $USER->id);
     $message = $queued['parts'] > 1
-        ? get_string('bulkqueuedparts', 'report_evidencereporter', $queued + ['max' => bulk::MAX_LEARNERS])
+        ? terms::str('bulkqueuedparts', $queued + ['max' => bulk::MAX_LEARNERS])
         : get_string('bulkqueued', 'report_evidencereporter');
     redirect($url, $message, null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('bulkdownloads', 'report_evidencereporter'));
-echo html_writer::tag('p', get_string('bulkintro', 'report_evidencereporter', ['max' => bulk::MAX_LEARNERS,
+echo html_writer::tag('p', terms::str('bulkintro', ['max' => bulk::MAX_LEARNERS,
     'days' => bulk::KEEP_DAYS]));
 echo html_writer::tag('p', html_writer::link(
     new moodle_url('/report/evidencereporter/sampling.php'),
-    get_string('samplinglink', 'report_evidencereporter')
+    terms::str('samplinglink')
 ));
 $form->display();
 

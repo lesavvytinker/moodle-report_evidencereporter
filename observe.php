@@ -28,15 +28,17 @@ require(__DIR__ . '/../../config.php');
 use report_evidencereporter\local\checklist_items;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\observations;
+use report_evidencereporter\local\terms;
 
 $sessionid = optional_param('session', 0, PARAM_INT);
 $session = $sessionid ? observations::get_session($sessionid) : null;
 $cmid = $session ? (int) $session->cmid : required_param('cmid', PARAM_INT);
 [$course, $cm] = get_course_and_cm_from_cmid($cmid, 'checklist');
 require_login($course, false, $cm);
+terms::use_course((int) $course->id);
 observations::require_observe($cm);
 $context = context_module::instance($cm->id);
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_secondary_active_tab('modulepage');
@@ -350,6 +352,8 @@ $config = [
     ],
 ];
 $data['config'] = json_encode($config);
+$data['lbl'] = terms::labels(['obsgridhelp', 'obslearners', 'obsopenlearner', 'obsnolearners', 'obsoverallplaceholder',
+    'obsdeclaration', 'obsmarkallforlearner']);
 $PAGE->requires->js(new moodle_url('/report/evidencereporter/observe.js'));
 
 echo $OUTPUT->header();

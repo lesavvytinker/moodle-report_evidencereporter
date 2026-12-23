@@ -163,7 +163,7 @@ class declaration_defaults {
             'basis' => trim((string) $record->basis),
         ];
         $key = ((int) $record->userid ? 'ddefsourcelearner' : 'ddefsourceeveryone') . ($a->basis === '' ? 'nobasis' : '');
-        return get_string($key, 'report_evidencereporter', $a);
+        return terms::str($key, $a);
     }
 
     /**
@@ -339,9 +339,9 @@ class declaration_defaults {
      * @return bool
      */
     public static function can_manage(context $context): bool {
-        return reasonable_adjustments::get_enabled_profiles()
-            && in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])
-            && has_capability('report/evidencereporter:managedefaults', $context);
+        return in_array($context->contextlevel, [CONTEXT_COURSE, CONTEXT_COURSECAT])
+            && has_capability('report/evidencereporter:managedefaults', $context)
+            && reasonable_adjustments::enabled_for_context($context);
     }
 
     /**

@@ -362,7 +362,7 @@ class compliance {
      * @return array [level, reasons string[]]
      */
     public static function level(stdClass $row): array {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $red = [];
         $amber = [];
         if ($row->toolsnotreviewed) {
@@ -664,7 +664,7 @@ class compliance {
         global $USER;
         \core_php_time_limit::raise(0);
         raise_memory_limit(MEMORY_HUGE);
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $rows = self::units($categoryid, null, [$unitid]);
         if (!isset($rows[$unitid])) {
             throw new \moodle_exception('invalidrecord', 'error', '', 'competency');
@@ -825,7 +825,7 @@ class compliance {
      * @return array[] label, value, level
      */
     public static function checks(stdClass $row): array {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $checks = [];
         $checks[] = ['label' => $str('cmcheck_tools'), 'value' => $str('cmvalue_tools', (object) ['tools' => $row->tools,
             'notreviewed' => $row->toolsnotreviewed, 'changed' => $row->toolschanged]),

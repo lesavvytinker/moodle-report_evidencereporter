@@ -174,7 +174,7 @@ class identity {
         if ($this->idnumber() !== '') {
             $rows[get_string('idnumber')] = $this->idnumber();
         }
-        $rows[get_string('learnerreference', 'report_evidencereporter')] = $this->reference();
+        $rows[terms::str('learnerreference')] = $this->reference();
         return $rows;
     }
 
@@ -213,10 +213,10 @@ class identity {
                 'redactstaff' => 'redactedstaffpart'] as $flag => $string
         ) {
             if ($this->{$flag}) {
-                $parts[] = get_string($string, 'report_evidencereporter');
+                $parts[] = terms::str($string);
             }
         }
-        return $parts ? get_string('redactionnote', 'report_evidencereporter', implode(', ', $parts)) : '';
+        return $parts ? terms::str('redactionnote', implode(', ', $parts)) : '';
     }
 
     /**

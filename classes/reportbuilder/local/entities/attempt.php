@@ -26,6 +26,7 @@ use html_writer;
 use lang_string;
 use report_evidencereporter\local\attempts;
 use report_evidencereporter\local\evidence_link;
+use report_evidencereporter\local\terms;
 use stdClass;
 
 /**
@@ -187,7 +188,7 @@ class attempt extends base {
      * @return column
      */
     private function attempt_column(string $name, string $titleidentifier, int $type = column::TYPE_TEXT): column {
-        $column = (new column($name, new lang_string($titleidentifier, 'report_evidencereporter'), $this->get_entity_name()))
+        $column = (new column($name, terms::lang($titleidentifier), $this->get_entity_name()))
             ->add_joins($this->get_joins())
             ->add_joins($this->get_attempt_joins())
             ->set_type($type)
@@ -254,7 +255,7 @@ class attempt extends base {
             ->set_is_sortable(false)
             ->add_callback(static function ($value, stdClass $row) use ($formatted): string {
                 $outcome = $formatted($row)->outcome;
-                return $outcome ? get_string($outcome === 'pass' ? 'gradepass' : 'gradefail', 'report_evidencereporter') : '';
+                return $outcome ? terms::str($outcome === 'pass' ? 'gradepass' : 'gradefail') : '';
             });
 
         $columns[] = $this->attempt_column('marker', 'marker')

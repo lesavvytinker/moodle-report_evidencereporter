@@ -27,6 +27,7 @@
 require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\dates;
+use report_evidencereporter\local\terms;
 use report_evidencereporter\local\tool_review;
 use report_evidencereporter\local\validation;
 use report_evidencereporter\local\validation_documents;
@@ -42,7 +43,7 @@ if (!\core_competency\api::is_enabled()) {
     throw new moodle_exception('competenciesarenotenabled', 'core_competency');
 }
 $context = context_system::instance();
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $listurl = new moodle_url('/report/evidencereporter/myvalidations.php');
 $url = $id ? new moodle_url($listurl, ['id' => $id]) : $listurl;
 

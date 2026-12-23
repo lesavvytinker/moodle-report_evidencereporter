@@ -22,6 +22,7 @@ use core_reportbuilder\datasource;
 use core_reportbuilder\local\entities\{course, user};
 use lang_string;
 use report_evidencereporter\local\access;
+use report_evidencereporter\local\terms;
 use report_evidencereporter\reportbuilder\local\entities\{attempt, competency};
 
 /**
@@ -80,7 +81,7 @@ class attempts extends datasource {
         $this->add_entity($user
             ->add_joins($attempt->get_attempt_joins())
             ->add_join("JOIN {user} {$u} ON {$u}.id = {$learner}")
-            ->set_entity_title(new lang_string('entitylearner', 'report_evidencereporter')));
+            ->set_entity_title(terms::lang('entitylearner')));
 
         $course = new course();
         $co = $course->get_table_alias('course');

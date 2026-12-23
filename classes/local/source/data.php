@@ -21,6 +21,7 @@ use report_evidencereporter\local\data_entries;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\feedback_visibility;
 use report_evidencereporter\local\identity;
+use report_evidencereporter\local\terms;
 use stdClass;
 
 /**
@@ -39,7 +40,7 @@ class data extends base {
 
     #[\Override]
     public function get_description(): string {
-        return get_string('sourcedesc_data', 'report_evidencereporter');
+        return terms::str('sourcedesc_data');
     }
 
     #[\Override]
@@ -160,7 +161,7 @@ class data extends base {
             $record .= '<h3>' . s(get_string('comments')) . '</h3>'
                 . ($attempt->comments ? data_entries::comments_html($attempt->comments, $pack->get_identity()) : '<p>-</p>');
         } else {
-            $record .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
+            $record .= '<p><em>' . s(terms::str('feedbackexcluded')) . '</em></p>';
         }
 
         $fs = get_file_storage();

@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -36,7 +38,7 @@ class reconcile_form extends \moodleform {
     protected function definition(): void {
         global $DB;
         $mform = $this->_form;
-        $str = fn($k) => get_string($k, 'report_evidencereporter');
+        $str = fn($k) => terms::str($k);
         $mform->addElement('filepicker', 'smsfile', $str('recfile'), null, ['accepted_types' => ['.csv', '.txt'],
             'maxbytes' => 0]);
         $mform->addRule('smsfile', null, 'required', null, 'client');

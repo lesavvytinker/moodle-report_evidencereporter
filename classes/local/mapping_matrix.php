@@ -302,7 +302,7 @@ class mapping_matrix {
      * @return array [columns, rows]
      */
     public static function table(stdClass $matrix): array {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $columns = [$str('mmcode'), $str('mmcriterion')];
         foreach ($matrix->tasks as $task) {
             $columns[] = $task->name . ($task->version !== '' ? ' (' . $task->version . ')' : '');
@@ -347,7 +347,7 @@ class mapping_matrix {
      * @return string
      */
     public static function html(stdClass $matrix, bool $forpdf = false): string {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $gap = $forpdf ? pdf_style::space(14) : '';
         $out = '';
         if (!$matrix->tasks) {
@@ -416,7 +416,7 @@ class mapping_matrix {
         $tasks = new \html_table();
         $tasks->attributes['class'] = 'table table-sm table-bordered';
         $tasks->head = [$str('mmtask'), $str('mmtype'), get_string('toolversion', 'report_evidencereporter'),
-            get_string('toolinstructions', 'report_evidencereporter'), get_string('toolconditions', 'report_evidencereporter')];
+            terms::str('toolinstructions'), get_string('toolconditions', 'report_evidencereporter')];
         if ($forpdf) {
             $tasks->size = ['22%', '12%', '10%', '30%', '26%'];
         }
@@ -436,7 +436,7 @@ class mapping_matrix {
      * @return string
      */
     public static function pdf(stdClass $matrix, string $coursename): string {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $title = $str('mmtitle') . ': ' . scope::unit_label($matrix->unit);
         $html = '<h1>' . s($title) . '</h1><p>' . s($coursename) . ' &middot; '
             . s($str('mmgenerated', dates::datetime(time()))) . '</p>' . self::html($matrix, true);

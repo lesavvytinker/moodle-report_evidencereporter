@@ -105,7 +105,7 @@ class rollover {
      */
     public static function check(int $courseid): stdClass {
         global $DB;
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $result = (object) ['sources' => [], 'rows' => [], 'counts' => [self::OK => 0, self::WARN => 0, self::MISSING => 0]];
         $units = marking::get_units($courseid);
         $sourcecourses = [];
@@ -162,7 +162,11 @@ class rollover {
             $result->sources[$sourceid] = format_string((string) $DB->get_field('course', 'shortname', ['id' => $sourceid]));
         }
 
-        // The course's RA and LLN default for everyone.
+        // The course's RA and LLN default for everyone, where reasonable adjustments are recorded.
+        $result->default = null;
+        if (!reasonable_adjustments::enabled_for_context(\context_course::instance($courseid))) {
+            return $result;
+        }
         $contextid = (int) \context_course::instance($courseid)->id;
         $has = $DB->record_exists(declaration_defaults::TABLE, ['contextid' => $contextid, 'userid' => 0]);
         $sourcehas = false;

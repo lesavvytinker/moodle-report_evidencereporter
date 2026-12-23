@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -40,8 +42,8 @@ class validation_create_form extends \moodleform {
         $mform->setType('name', PARAM_TEXT);
         $mform->addRule('name', null, 'required', null, 'client');
         $mform->addElement('select', 'sampleid', get_string('validationsample', 'report_evidencereporter'), $samples);
-        $mform->addHelpButton('sampleid', 'validationsample', 'report_evidencereporter');
-        $this->add_action_buttons(false, get_string('validationstart', 'report_evidencereporter'));
+        $mform->addHelpButton('sampleid', terms::help('validationsample'), 'report_evidencereporter');
+        $this->add_action_buttons(false, terms::str('validationstart'));
     }
 
     /**

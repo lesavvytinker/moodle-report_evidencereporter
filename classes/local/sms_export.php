@@ -381,7 +381,7 @@ class sms_export {
         if ($outcome === 'credit' || $outcome === 'credittransfer') {
             return get_string('vetisassessment_notapplicable', 'report_evidencereporter');
         }
-        return get_string($isrpl ? 'vetisassessment_rpl' : 'vetisassessment_standard', 'report_evidencereporter');
+        return terms::str($isrpl ? 'vetisassessment_rpl' : 'vetisassessment_standard');
     }
 
     /**
@@ -464,7 +464,7 @@ class sms_export {
      * @return string
      */
     public static function label(string $outcome): string {
-        return in_array($outcome, self::OUTCOMES, true) ? get_string('smsoutcome_' . $outcome, 'report_evidencereporter') : '';
+        return in_array($outcome, self::OUTCOMES, true) ? terms::str('smsoutcome_' . $outcome) : '';
     }
 
     /**

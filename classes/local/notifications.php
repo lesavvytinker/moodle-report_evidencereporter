@@ -243,7 +243,7 @@ class notifications {
      * @return string
      */
     private static function str(string $key, $a = null): string {
-        return get_string($key, 'report_evidencereporter', $a);
+        return terms::str($key, $a);
     }
 
     // Your turn.

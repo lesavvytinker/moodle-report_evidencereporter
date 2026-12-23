@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -33,7 +35,7 @@ class validation_documents_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $add = !empty($this->_customdata['add']);
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
@@ -46,7 +48,7 @@ class validation_documents_form extends \moodleform {
             null,
             \report_evidencereporter\local\validation_documents::options()
         );
-        $mform->addHelpButton('documents', 'vdocs', 'report_evidencereporter');
+        $mform->addHelpButton('documents', terms::help('vdocs'), 'report_evidencereporter');
         $this->add_action_buttons(false, $str($add ? 'vdocsadd' : 'vdocssave'));
     }
 }

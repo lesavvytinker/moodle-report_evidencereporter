@@ -513,7 +513,7 @@ class appeals {
      * @return string
      */
     public static function record_html(array $appeals, ?identity $identity = null): string {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $person = function (int $userid) use ($identity): string {
             $user = $userid ? \core_user::get_user($userid) : null;
             if (!$user) {

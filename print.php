@@ -151,5 +151,15 @@ $page = new \report_evidencereporter\output\summary_page(
     $frameworks
 );
 echo $OUTPUT->header();
-echo $OUTPUT->render_from_template('report_evidencereporter/summary', $page->export_for_template($OUTPUT));
+echo $OUTPUT->render_from_template('report_evidencereporter/summary', $page->export_for_template($OUTPUT) + [
+    'lbl' => \report_evidencereporter\local\terms::labels([
+        'packbuilding',
+        'learnerreference',
+        'feedbackexcluded',
+        'adjustmentsnote',
+        'note',
+        'groupothers',
+        'judgementnotice',
+    ]),
+]);
 echo $OUTPUT->footer();

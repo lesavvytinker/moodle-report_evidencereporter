@@ -33,12 +33,12 @@
         "questions": [{"question": "The instructions were clear", "surveys": "AT1 Report", "responses": 9, "shown": true,
             "rated": true, "text": false, "average": "4.2", "hasaverage": true, "outof": "5",
             "options": [{"label": "Agree", "count": 6, "percent": 67}], "comments": [], "commentcount": 0}],
-        "min": 5, "totaloffered": 12, "totalresponses": 9, "totalrate": 75,
+        "intro": "Learners' feedback on assessments.", "overall": "Overall: 9 responses from 12 learners (75%).",
         "downloadurl": "https://example.com/report/evidencereporter/feedback.php?courseid=2&download=csv"
     }
 }}
 <div class="report-evidencereporter-feedback">
-    <p>{{#str}} feedbackintro, report_evidencereporter, {{min}} {{/str}}</p>
+    <p>{{intro}}</p>
 
     <form method="get" action="{{action}}" class="d-flex flex-wrap align-items-end gap-2 mb-3">
         {{#courseid}}<input type="hidden" name="courseid" value="{{.}}">{{/courseid}}
@@ -61,7 +61,7 @@
 
     {{#hassurveys}}
     <h3 class="h4">{{#str}} feedbackresponserates, report_evidencereporter {{/str}}</h3>
-    <p>{{#str}} feedbackoverall, report_evidencereporter, { "responses": {{totalresponses}}, "offered": {{totaloffered}}, "rate": {{totalrate}} } {{/str}}</p>
+    <p>{{overall}}</p>
     <div class="table-responsive">
     <table class="table table-sm table-bordered er-feedbacksurveys">
         <thead>

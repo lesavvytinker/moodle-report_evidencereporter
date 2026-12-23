@@ -770,7 +770,7 @@ class validation {
                 }
             }
             if ($validator->designed || $validator->delivered) {
-                $warnings[] = get_string('validationwarndeclared', 'report_evidencereporter', $validator->name);
+                $warnings[] = terms::str('validationwarndeclared', $validator->name);
                 $involved = true;
             }
             if (!$involved) {
@@ -778,7 +778,7 @@ class validation {
             }
         }
         if ($validators && !$notinvolved) {
-            $warnings[] = get_string('validationwarnnoindependent', 'report_evidencereporter');
+            $warnings[] = terms::str('validationwarnnoindependent');
         }
         return $warnings;
     }
@@ -793,7 +793,7 @@ class validation {
         $missing = [];
         $validators = self::get_validators((int) $validation->id);
         if (!$validators) {
-            $missing[] = get_string('validationmissingvalidator', 'report_evidencereporter');
+            $missing[] = terms::str('validationmissingvalidator');
         }
         $reviewed = self::reviewed_hash($validation);
         foreach ($validators as $validator) {
@@ -838,7 +838,7 @@ class validation {
         }
         foreach ($judgements as $judgement) {
             if ($judgement->judgement === 'disagree' && trim((string) $judgement->notes) === '') {
-                $missing[] = get_string('validationmissingdisagreecomment', 'report_evidencereporter');
+                $missing[] = terms::str('validationmissingdisagreecomment');
                 break;
             }
         }
@@ -1163,7 +1163,7 @@ class validation {
         notifications::send_email('validationconfirm', 'validationconfirm', $userid, ['name' => $name], [
             [get_string('emaill_record', 'report_evidencereporter'), $name],
             [get_string('emaill_openrecord', 'report_evidencereporter'), $url],
-        ], $url, get_string('myvalidations', 'report_evidencereporter'));
+        ], $url, terms::str('myvalidations'));
     }
 
 

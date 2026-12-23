@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -53,7 +55,7 @@ class sample_swap_form extends \moodleform {
         );
         $mform->setType('reason', PARAM_TEXT);
         $mform->addRule('reason', null, 'required', null, 'client');
-        $mform->addHelpButton('reason', 'sampleswapreason', 'report_evidencereporter');
+        $mform->addHelpButton('reason', terms::help('sampleswapreason'), 'report_evidencereporter');
         $this->add_action_buttons(true, get_string('sampleswap', 'report_evidencereporter'));
     }
 

@@ -138,7 +138,7 @@ class daily_summary {
         global $DB;
         $context = \context_course::instance($course->id);
         $name = format_string($course->fullname, true, ['context' => $context]);
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
 
         $counts = marking::build((int) $course->id)->counts;
         $assessors = array_keys(get_enrolled_users($context, 'report/evidencereporter:marking', 0, 'u.id', null, 0, 0, true));
@@ -230,7 +230,7 @@ class daily_summary {
             if (!in_array($row->status, ['overdue', 'duesoon'], true)) {
                 continue;
             }
-            $text = get_string('sum_schedule_' . $row->status, 'report_evidencereporter', ['unit' => $row->unit->label,
+            $text = terms::str('sum_schedule_' . $row->status, ['unit' => $row->unit->label,
                 'due' => $row->due ? dates::date((int) $row->due) : '-']);
             foreach ($managers as $userid) {
                 $this->add(
@@ -339,7 +339,7 @@ class daily_summary {
                 if (empty($bysection[$section])) {
                     continue;
                 }
-                $locked[] = [get_string('sum_section_' . $section, 'report_evidencereporter')];
+                $locked[] = [terms::str('sum_section_' . $section)];
                 foreach ($bysection[$section] as $line) {
                     $locked[] = $line->url ? ['- ' . $line->text, $line->url] : ['- ' . $line->text];
                     $count++;

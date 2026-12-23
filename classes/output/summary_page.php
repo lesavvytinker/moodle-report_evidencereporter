@@ -164,7 +164,7 @@ class summary_page implements renderable, templatable {
         $redactoptions = [];
         foreach ($flags as $flag => $value) {
             $redactoptions[] = ['name' => $flag, 'checked' => (bool) $value,
-                'label' => get_string($flag === 'redactname' ? 'redactlearnername' : $flag, 'report_evidencereporter')];
+                'label' => terms::str($flag === 'redactname' ? 'redactlearnername' : $flag)];
         }
         $tools = array_map(
             fn($t) => ['activity' => $t->activity, 'coursename' => $t->coursename,

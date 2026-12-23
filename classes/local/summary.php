@@ -566,9 +566,8 @@ class summary {
                     'group' => $group ? group_submissions::label($group, $identity) : '',
                     'groupmembers' => $group ? group_submissions::members_text($group, $identity) : '',
                     'groupwarning' => $group ? group_submissions::warning($group) : '',
-                    'label' => get_string(
+                    'label' => terms::str(
                         $attempt->isentry ? 'entrysummary' : 'attemptsummary',
-                        'report_evidencereporter',
                         $attempt->attemptno
                     ),
                     'attemptno' => $attempt->attemptno,
@@ -644,9 +643,8 @@ class summary {
                         . trim(html_to_text($p['text'], 0, false)), $attempt->feedback));
                     $rows[] = (object) [
                         'activity' => $cm->get_formatted_name(),
-                        'label' => get_string(
+                        'label' => terms::str(
                             $attempt->live ? 'snapattemptlatest' : 'snapattempt',
-                            'report_evidencereporter',
                             $attempt->attemptno
                         ),
                         'attemptno' => $attempt->attemptno,
@@ -713,7 +711,7 @@ class summary {
         $fb = sources::feedback($row, $viewfullnames, $identity);
         $feedback = $fb->html;
         $releasestatus = in_array($fb->status, ['released', 'notreleased', 'pendingrelease'])
-            ? get_string($fb->status, 'report_evidencereporter') : '';
+            ? terms::str($fb->status) : '';
 
         $url = evidence_link::get_url($row);
         $action = (int) $row->action;

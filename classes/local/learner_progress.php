@@ -29,7 +29,7 @@ use stdClass;
  */
 class learner_progress {
     /** @var string[] Unit statuses, in the order a learner should act on them. */
-    public const STATUSES = ['resubmit', 'notstarted', 'inprogress', 'marking', 'notyetcompetent', 'competent'];
+    public const STATUSES = ['resubmit', 'noattempts', 'notstarted', 'inprogress', 'marking', 'notyetcompetent', 'competent'];
 
     /**
      * Whether the user is a learner in the course (their competencies are rated there).
@@ -104,7 +104,7 @@ class learner_progress {
                 if ($status === 'competent' && isset($credits[$unitid])) {
                     $note = get_string('ctbadge', 'report_evidencereporter');
                 } else if ($status === 'competent' && $isrpl) {
-                    $note = get_string('smsoutcome_rpl', 'report_evidencereporter');
+                    $note = terms::str('smsoutcome_rpl');
                 }
             } else {
                 $status = self::unit_status($states);
@@ -118,7 +118,7 @@ class learner_progress {
                 'code' => (string) $record->idnumber,
                 'name' => self::unit_name((string) $record->idnumber, format_string($record->shortname)),
                 'status' => $status,
-                'label' => get_string('mp_' . $status, 'report_evidencereporter'),
+                'label' => terms::str('mp_' . $status),
                 'note' => $note,
                 'assessments' => $items,
             ];
@@ -146,15 +146,18 @@ class learner_progress {
     /**
      * A unit's status from the states of its assessments, before the unit is rated.
      *
-     * Resubmit comes first. "Being marked" only shows once nothing is left to do, so a unit with tasks still
-     * to do reads In progress, even when another task is waiting for marking.
+     * Resubmit comes first, then an assessment not passed with no attempts left. "Being marked" only shows once nothing
+     * is left to do, so a unit with tasks still to do reads In progress, even when another task is waiting for marking.
      *
      * @param string[] $states Assessment states from {@see assessment_state()}
-     * @return string resubmit, notstarted, inprogress or marking
+     * @return string resubmit, noattempts, notstarted, inprogress or marking
      */
     public static function unit_status(array $states): string {
         if (in_array('resubmit', $states, true)) {
             return 'resubmit';
+        }
+        if (in_array('noattempts', $states, true)) {
+            return 'noattempts';
         }
         if (!$states || !array_diff($states, ['notstarted'])) {
             return 'notstarted';
@@ -182,7 +185,7 @@ class learner_progress {
     }
 
     /**
-     * An assessment's state as the learner may see it: done, resubmit, marking, started or notstarted.
+     * An assessment's state as the learner may see it: done, resubmit, noattempts, marking, started or notstarted.
      *
      * @param \cm_info $cm
      * @param stdClass|null $cell From {@see marking::get_cells()}
@@ -200,7 +203,10 @@ class learner_progress {
             case marking::STATUS_FEEDBACK:
                 return 'marking';
             case marking::STATUS_NOTSATISFACTORY:
-                return self::grade_visible($cm, $userid) ? 'resubmit' : 'marking';
+                if (!self::grade_visible($cm, $userid)) {
+                    return 'marking';
+                }
+                return empty($cell->noattemptsleft) ? 'resubmit' : 'noattempts';
             case marking::STATUS_SATISFACTORY:
             case marking::STATUS_MARKED:
                 return self::grade_visible($cm, $userid) ? 'done' : 'marking';

@@ -31,6 +31,7 @@ use report_evidencereporter\form\placement_verify_form;
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\placements;
+use report_evidencereporter\local\terms;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -41,6 +42,7 @@ if ($id && !$placement) {
 $courseid = $placement ? (int) $placement->courseid : required_param('courseid', PARAM_INT);
 $course = get_course($courseid);
 require_login($course, false);
+terms::use_course((int) $course->id);
 $context = context_course::instance($course->id);
 $canmanage = placements::can_manage((int) $course->id);
 if (!$canmanage) {
@@ -50,7 +52,7 @@ if ($placement && !placements::can_view($placement)) {
     throw new required_capability_exception($context, 'report/evidencereporter:placements', 'nopermissions', '');
 }
 
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $courseurl = new moodle_url('/report/evidencereporter/placement.php', ['courseid' => $course->id]);
 $url = $placement ? new moodle_url('/report/evidencereporter/placement.php', ['id' => $placement->id]) : $courseurl;
 $PAGE->set_url($action !== '' ? new moodle_url($url, ['action' => $action]) : $url);

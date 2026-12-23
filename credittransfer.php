@@ -29,12 +29,14 @@ use report_evidencereporter\local\dates;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\signoff;
+use report_evidencereporter\local\terms;
 
 $courseid = required_param('courseid', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
 
 $course = get_course($courseid);
 require_login($course, false);
+terms::use_course((int) $course->id);
 $context = context_course::instance($course->id);
 require_capability(signoff::CAPABILITY_ANY, $context);
 require_capability('moodle/competency:competencygrade', $context);
@@ -44,7 +46,7 @@ if (!\core_competency\api::is_enabled()) {
 $url = new moodle_url('/report/evidencereporter/credittransfer.php', ['courseid' => $course->id]);
 $PAGE->set_url($url);
 $PAGE->set_pagelayout('report');
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $PAGE->set_title($str('ct') . ': ' . format_string($course->shortname));
 $PAGE->set_heading(format_string($course->fullname));
 navigation_node::override_active_url(new moodle_url('/report/evidencereporter/signoff.php', ['courseid' => $course->id]));

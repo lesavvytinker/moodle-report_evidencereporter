@@ -44,13 +44,13 @@ $ADMIN->add('reports', new admin_externalpage(
 ));
 $ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_sampling',
-    get_string('sampling', 'report_evidencereporter'),
+    \report_evidencereporter\local\terms::str('sampling'),
     new moodle_url('/report/evidencereporter/sampling.php'),
     'report/evidencereporter:bulkdownload'
 ));
 $ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_validation',
-    get_string('validationlog', 'report_evidencereporter'),
+    \report_evidencereporter\local\terms::str('validationlog'),
     new moodle_url('/report/evidencereporter/validation.php'),
     'report/evidencereporter:validate'
 ));
@@ -70,11 +70,12 @@ $ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_reconcile',
     get_string('reconcile', 'report_evidencereporter'),
     new moodle_url('/report/evidencereporter/reconcile.php'),
-    'report/evidencereporter:reconcile'
+    'report/evidencereporter:reconcile',
+    !\report_evidencereporter\local\sms_export::is_enabled()
 ));
 $ADMIN->add('reports', new admin_externalpage(
     'report_evidencereporter_validationschedule',
-    get_string('schedule', 'report_evidencereporter'),
+    \report_evidencereporter\local\terms::str('schedule'),
     new moodle_url('/report/evidencereporter/schedule.php'),
     'report/evidencereporter:validate'
 ));

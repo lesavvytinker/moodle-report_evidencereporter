@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 use report_evidencereporter\local\placements;
+use report_evidencereporter\local\terms;
 
 /**
  * Form: log or change work placement hours: the date, the hours and what the learner did.
@@ -33,7 +34,7 @@ class placement_entry_form extends \moodleform {
     #[\Override]
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
         $mform->addElement('hidden', 'entry');
@@ -48,7 +49,7 @@ class placement_entry_form extends \moodleform {
         $mform->addElement('textarea', 'activities', $str('plcactivities'), ['rows' => 4, 'cols' => 60]);
         $mform->setType('activities', PARAM_TEXT);
         $mform->addRule('activities', null, 'required', null, 'client');
-        $mform->addHelpButton('activities', 'plcactivities', 'report_evidencereporter');
+        $mform->addHelpButton('activities', terms::help('plcactivities'), 'report_evidencereporter');
         $this->add_action_buttons(true, $str($this->_customdata['editing'] ?? false ? 'plcsaveentry' : 'plcaddentry'));
     }
 

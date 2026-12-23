@@ -22,6 +22,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use report_evidencereporter\local\terms;
+
 /**
  * Add a link to the printable evidence summary on the user's profile, in the Reports section.
  *
@@ -40,7 +42,7 @@ function report_evidencereporter_myprofile_navigation(core_user\output\myprofile
         $tree->add_node(new core_user\output\myprofile\node(
             'reports',
             'evidencereportermyvalidations',
-            get_string('myvalidations', 'report_evidencereporter'),
+            terms::str('myvalidations'),
             null,
             new moodle_url('/report/evidencereporter/myvalidations.php')
         ));
@@ -203,7 +205,7 @@ function report_evidencereporter_coursemodule_edit_post_actions($data, $course) 
 function report_evidencereporter_extend_navigation_module($navigation, $cm) {
     if (\report_evidencereporter\local\assessor_guide::can_view($cm)) {
         $navigation->add(
-            get_string('assessorguide', 'report_evidencereporter'),
+            terms::str('assessorguide'),
             new moodle_url('/report/evidencereporter/assessorguide.php', ['cmid' => $cm->id]),
             navigation_node::TYPE_SETTING,
             null,
@@ -251,7 +253,7 @@ function report_evidencereporter_extend_navigation_module($navigation, $cm) {
         && \report_evidencereporter\local\observations::can_observe($cm)
     ) {
         $navigation->add(
-            get_string('obstitle', 'report_evidencereporter'),
+            terms::str('obstitle'),
             new moodle_url('/report/evidencereporter/observe.php', ['cmid' => $cm->id]),
             navigation_node::TYPE_SETTING,
             null,
@@ -270,6 +272,7 @@ function report_evidencereporter_extend_navigation_module($navigation, $cm) {
  */
 function report_evidencereporter_extend_navigation_course($navigation, $course, $context) {
     global $USER;
+    $profile = terms::use_profile(terms::for_course((int) $course->id));
     if (has_capability('report/evidencereporter:marking', $context)) {
         $navigation->add(
             get_string('marking', 'report_evidencereporter'),
@@ -370,6 +373,7 @@ function report_evidencereporter_extend_navigation_course($navigation, $course, 
             new pix_icon('i/competencies', '')
         );
     }
+    terms::use_profile($profile);
 }
 
 /**

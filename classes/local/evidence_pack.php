@@ -260,7 +260,7 @@ class evidence_pack {
                 try {
                     $guide = new assessor_guide($cm);
                     $this->add_content($folder . '/' . $this->safe_name(
-                        get_string('assessorguide_packfile', 'report_evidencereporter')
+                        terms::str('assessorguide_packfile')
                     ) . '.pdf', $guide->build_pdf());
                 } catch (\Throwable $e) {
                     debugging(
@@ -306,9 +306,8 @@ class evidence_pack {
             }
             foreach ($rows as $row) {
                 $attempt = $this->redact_attempt(attempts::format($row, $this->viewfullnames));
-                $attemptfolder = $folder . '/' . get_string(
+                $attemptfolder = $folder . '/' . terms::str(
                     $attempt->isentry ? 'entrysummary' : 'attemptsummary',
-                    'report_evidencereporter',
                     $attempt->attemptno
                 );
                 sources::get((string) $row->modname)?->add_attempt_to_pack(
@@ -456,7 +455,7 @@ class evidence_pack {
      */
     private function add_index(): void {
         global $USER, $SITE;
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $link = fn(string $path, string $text) => '<a href="' . implode('/', array_map('rawurlencode', explode('/', $path)))
             . '">' . s($text) . '</a>';
         $title = terms::get('evidencepack');
@@ -589,10 +588,10 @@ class evidence_pack {
         ]);
         if ($this->identity->is_redacted()) {
             $lines[] = $this->identity->redaction_note();
-            $lines[] = get_string('redactionfilesnote', 'report_evidencereporter');
+            $lines[] = terms::str('redactionfilesnote');
         }
         $lines[] = '';
-        $lines[] = get_string('packreadme', 'report_evidencereporter');
+        $lines[] = terms::str('packreadme');
         if (branding::get_footer() !== '') {
             $lines[] = '';
             $lines[] = branding::get_footer();
@@ -611,9 +610,8 @@ class evidence_pack {
     public function attempt_header_html(\cm_info $cm, stdClass $attempt, array $compnames): string {
         $date = fn(?int $time) => $time ? dates::datetime($time, 'strftimedaydatetime') : '-';
         return '<h2>' . s($cm->get_formatted_name()) . ' - '
-            . s(get_string(
+            . s(terms::str(
                 $attempt->isentry ? 'entrysummary' : 'attemptsummary',
-                'report_evidencereporter',
                 $attempt->attemptno
             )) . '</h2>'
             . '<table border="1" cellpadding="4" width="100%">'
@@ -656,7 +654,7 @@ class evidence_pack {
             $html .= '<p><em>' . s(get_string('restrictednotice', 'report_evidencereporter')) . '</em></p>';
         }
         if (!$this->includefeedback) {
-            $html .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
+            $html .= '<p><em>' . s(terms::str('feedbackexcluded')) . '</em></p>';
         }
 
         // RA and LLN gaps are flagged for staff, not in a learner's own pack.
@@ -677,9 +675,8 @@ class evidence_pack {
                 . ($comp->judgementby ? ' · ' . $comp->judgementby : '')) : '';
             $flag = '';
             if ($showdeclflags && !empty($comp->declflag)) {
-                $flag = '<br><small style="color:#b91c1c;">' . s(get_string(
-                    $comp->declflag === 'complete' ? 'declflagcomplete' : 'declflagmissing',
-                    'report_evidencereporter'
+                $flag = '<br><small style="color:#b91c1c;">' . s(terms::str(
+                    $comp->declflag === 'complete' ? 'declflagcomplete' : 'declflagmissing'
                 ) . ': ' . implode(', ', $comp->declmissing)) . '</small>';
             }
             $html .= '<tr><td width="40%">' . str_repeat('&nbsp;&nbsp;&nbsp;', (int) $comp->depth)
@@ -847,7 +844,7 @@ class evidence_pack {
             return '';
         }
         $html = '<h2>' . s(get_string('adjustmentsbyassessment', 'report_evidencereporter')) . '</h2>'
-            . '<p><small>' . s(get_string('adjustmentsnote', 'report_evidencereporter')) . '</small></p>'
+            . '<p><small>' . s(terms::str('adjustmentsnote')) . '</small></p>'
             . '<table border="1" cellpadding="3" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
             . '<td width="20%">' . s(get_string('assessment', 'report_evidencereporter')) . '</td>'
             . '<td width="18%">' . s(get_string('radjline', 'report_evidencereporter')) . '</td>'
@@ -928,7 +925,7 @@ class evidence_pack {
      * @return string HTML
      */
     private function checklistitems_html(array $groups): string {
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         $html = '<p><strong>' . s($str('clheading')) . '</strong><br><small>' . s($str('clnote')) . '</small></p>'
             . '<table border="1" cellpadding="3" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
             . '<td width="40%">' . s($str('checklistitem')) . '</td>'

@@ -42,6 +42,7 @@ if ($learnermode) {
     // One learner, every assessment in the course.
     $course = get_course($courseid);
     require_login($course, false);
+    \report_evidencereporter\local\terms::use_course((int) $course->id);
     require_capability('report/evidencereporter:marking', context_course::instance($course->id));
     $learner = core_user::get_user($userid, '*', MUST_EXIST);
     // Only learners the assessor marks: in the course, and in their groups when the course separates them.
@@ -81,6 +82,7 @@ if ($learnermode) {
     // One assessment, every learner.
     [$course, $cm] = get_course_and_cm_from_cmid($cmid);
     require_login($course, false, $cm);
+    \report_evidencereporter\local\terms::use_course((int) $course->id);
     $context = context_module::instance($cm->id);
     if (!declarations::available($cm)) {
         throw new moodle_exception('invalidcoursemodule');
@@ -235,5 +237,6 @@ if (!$learnermode && $groupmode) {
 if ($errors) {
     echo $OUTPUT->notification(get_string('declerrors', 'report_evidencereporter'), 'error');
 }
+$data['lbl'] = \report_evidencereporter\local\terms::labels(['adjustmentsnonelearners']);
 echo $OUTPUT->render_from_template('report_evidencereporter/declarations', $data);
 echo $OUTPUT->footer();

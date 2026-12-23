@@ -49,7 +49,7 @@ class review_workbook {
      * @return string
      */
     public static function build(cm_info $cm, ?stdClass $validation = null): string {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $version = trim((string) tool_details::get((int) $cm->id)->toolversion);
         $course = $cm->get_course();
         $book = new Spreadsheet();
@@ -198,7 +198,9 @@ class review_workbook {
         $checkid = \core_text::strtolower(get_string('rsheetcheckid', 'report_evidencereporter'));
         $signlabels = [];
         foreach (self::SIGNOFF as $field) {
-            $signlabels[\core_text::strtolower(get_string('rbooksign_' . $field, 'report_evidencereporter'))] = $field;
+            foreach (terms::every_wording('rbooksign_' . $field) as $text) {
+                $signlabels[\core_text::strtolower($text)] = $field;
+            }
         }
         foreach ($book->getWorksheetIterator() as $sheet) {
             $rows = [];
@@ -229,9 +231,6 @@ class review_workbook {
      * @return string
      */
     private static function sheetname(string $key): string {
-        return \core_text::substr(str_replace([':', '\\', '/', '?', '*', '[', ']'], '', get_string(
-            $key,
-            'report_evidencereporter'
-        )), 0, 31);
+        return \core_text::substr(str_replace([':', '\\', '/', '?', '*', '[', ']'], '', terms::str($key)), 0, 31);
     }
 }

@@ -25,14 +25,16 @@
 require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\rollover;
+use report_evidencereporter\local\terms;
 
 $courseid = required_param('courseid', PARAM_INT);
 $course = get_course($courseid);
 require_login($course, false);
+terms::use_course((int) $course->id);
 $context = context_course::instance($course->id);
 require_capability('moodle/course:update', $context);
 
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $url = new moodle_url('/report/evidencereporter/rollover.php', ['courseid' => $course->id]);
 $PAGE->set_url($url);
 $PAGE->set_pagelayout('report');
@@ -57,10 +59,12 @@ $summary = $check->counts[rollover::MISSING] ? 'rolloversummary_missing'
 echo $OUTPUT->notification($str($summary, (object) $check->counts), $check->counts[rollover::MISSING] ? 'error'
     : ($check->counts[rollover::WARN] ? 'warning' : 'success'), false);
 
-$table = new html_table();
-$table->attributes['class'] = 'generaltable';
-$table->data[] = [html_writer::tag('strong', $str('rolloverdefault')), s($check->default[1]), $badge($check->default[0])];
-echo html_writer::table($table);
+if ($check->default) {
+    $table = new html_table();
+    $table->attributes['class'] = 'generaltable';
+    $table->data[] = [html_writer::tag('strong', $str('rolloverdefault')), s($check->default[1]), $badge($check->default[0])];
+    echo html_writer::table($table);
+}
 
 $table = new html_table();
 $table->head = [$str('rolloverassessment'), $str('rollovercopiedfrom'), $str('rollovertool'), $str('rolloverreview'),

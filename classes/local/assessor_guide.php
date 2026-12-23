@@ -89,7 +89,7 @@ class assessor_guide {
      * @return string
      */
     public function get_filename(): string {
-        $name = get_string('assessorguidefile', 'report_evidencereporter', [
+        $name = terms::str('assessorguidefile', [
             'activity' => $this->cm->get_formatted_name(),
             'version' => tool_details::get($this->cm->id)->toolversion,
         ]);
@@ -104,7 +104,7 @@ class assessor_guide {
     public function build_pdf(): string {
         $html = $this->build_html();
         return evidence_pack::render_pdf(
-            get_string('assessorguide', 'report_evidencereporter'),
+            terms::str('assessorguide'),
             evidence_pack::branded_html($html)
         );
     }
@@ -162,11 +162,10 @@ class assessor_guide {
             [$cm->id]
         ));
 
-        $html = '<h1>' . s(get_string('assessorguide', 'report_evidencereporter')) . ': '
+        $html = '<h1>' . s(terms::str('assessorguide')) . ': '
             . s($cm->get_formatted_name()) . '</h1>'
-            . '<p><small>' . s(get_string(
+            . '<p><small>' . s(terms::str(
                 'assessorguide_blank',
-                'report_evidencereporter',
                 dates::date(time())
             )) . '</small></p>';
 
@@ -202,19 +201,19 @@ class assessor_guide {
         }
 
         // Blank learner and assessment details.
-        $html .= '<h2>' . s(get_string('assessmentdetails', 'report_evidencereporter')) . '</h2>'
+        $html .= '<h2>' . s(terms::str('assessmentdetails')) . '</h2>'
             . '<table border="1" cellpadding="6" width="100%">';
         foreach (['blank_learnername', 'blank_learnerid', 'blank_assessorname', 'blank_dates', 'blank_location'] as $key) {
-            $html .= $this->row(get_string($key, 'report_evidencereporter'), '');
+            $html .= $this->row(terms::str($key), '');
         }
         $html .= '</table>';
 
         // Instructions and conditions.
         $html .= '<h2>' . s(get_string('assessorinstructions', 'report_evidencereporter')) . '</h2>'
             . '<table border="1" cellpadding="4" width="100%">'
-            . $this->row(get_string('toolinstructions', 'report_evidencereporter'), $this->text($details->instructions))
+            . $this->row(terms::str('toolinstructions'), $this->text($details->instructions))
             . $this->row(
-                get_string('learnerinstructions', 'report_evidencereporter'),
+                terms::str('learnerinstructions'),
                 trim(strip_tags((string) $quiz->intro)) !== '' ? $this->clean(format_module_intro('quiz', $quiz, $cm->id, false))
                 : $this->notset()
             )
@@ -231,7 +230,7 @@ class assessor_guide {
             . $this->row(get_string('gradepass', 'grades'), $this->pass_mark($quiz))
             . '</table>';
         if ($details->instructions === '') {
-            $this->reviewnotes[] = get_string('reviewnote_noinstructions', 'report_evidencereporter');
+            $this->reviewnotes[] = terms::str('reviewnote_noinstructions');
         }
         if ($details->conditions === '') {
             $this->reviewnotes[] = get_string('reviewnote_noconditions', 'report_evidencereporter');
@@ -241,7 +240,7 @@ class assessor_guide {
         $html .= '<h2>' . s(get_string('tooladjustments', 'report_evidencereporter')) . '</h2>'
             . '<p>' . $this->text($details->adjustments) . '</p>'
             . '<table border="1" cellpadding="6" width="100%"><tr><td><strong>'
-            . s(get_string('adjustmentsmade', 'report_evidencereporter')) . '</strong><br><br><br><br></td></tr></table>';
+            . s(terms::str('adjustmentsmade')) . '</strong><br><br><br><br></td></tr></table>';
         if ($details->adjustments === '') {
             $this->reviewnotes[] = get_string('reviewnote_noadjustments', 'report_evidencereporter');
         }
@@ -250,7 +249,7 @@ class assessor_guide {
                 $this->reviewnotes[] = get_string(
                     'reviewnote_example',
                     'report_evidencereporter',
-                    get_string('tool' . $field, 'report_evidencereporter')
+                    terms::str('tool' . $field)
                 );
             }
         }
@@ -292,25 +291,25 @@ class assessor_guide {
             . '<td width="20%">' . s(get_string('attemptnumber', 'report_evidencereporter')) . '</td>'
             . '<td width="20%">' . s(get_string('date')) . '</td>'
             . '<td width="35%">' . s(get_string('quizresult', 'report_evidencereporter')) . '</td>'
-            . '<td width="25%">' . s(get_string('assessorinitials', 'report_evidencereporter')) . '</td></tr>';
+            . '<td width="25%">' . s(terms::str('assessorinitials')) . '</td></tr>';
         for ($i = 1; $i <= $attempts; $i++) {
             $html .= '<tr><td width="20%">' . $i . '</td><td width="20%"></td><td width="35%">'
                 . $this->boxes($sat, $nys) . '</td><td width="25%"></td></tr>';
         }
         $html .= '</table>'
-            . '<h2>' . s(get_string('generalfeedback', 'report_evidencereporter')) . '</h2>'
+            . '<h2>' . s(terms::str('generalfeedback')) . '</h2>'
             . '<table border="1" cellpadding="6" width="100%"><tr><td><br><br><br><br><br><br></td></tr></table>'
             . '<h2>' . s(get_string('signoff', 'report_evidencereporter')) . '</h2>'
             . '<table border="1" cellpadding="6" width="100%" nobr="true">'
             . '<tr><td colspan="3" width="100%"><strong>' . s(get_string('taskoutcome', 'report_evidencereporter'))
             . '</strong>: ' . $this->boxes($sat, $nys) . '</td></tr>'
-            . $this->signature_row(get_string('assessordeclaration', 'report_evidencereporter'))
-            . $this->signature_row(get_string('learnerdeclaration', 'report_evidencereporter'))
+            . $this->signature_row(terms::str('assessordeclaration'))
+            . $this->signature_row(terms::str('learnerdeclaration'))
             . '</table>';
 
         if ($this->reviewnotes) {
             $html .= '<h2>' . s(get_string('reviewnotes', 'report_evidencereporter')) . '</h2>'
-                . '<p><small>' . s(get_string('reviewnotes_intro', 'report_evidencereporter')) . '</small></p><ul>'
+                . '<p><small>' . s(terms::str('reviewnotes_intro')) . '</small></p><ul>'
                 . implode('', array_map(fn($note) => '<li>' . s($note) . '</li>', $this->reviewnotes)) . '</ul>';
         }
         return $this->html = $html;
@@ -424,11 +423,11 @@ class assessor_guide {
         $category = $DB->get_field('question_categories', 'name', ['id' => (int) ($slot->category ?? 0)]);
         $out = '<table border="1" cellpadding="4" width="100%"><tr style="background-color:#fff3cd;"><td width="100%"><strong>'
             . s(get_string('questionx', 'report_evidencereporter', $number)) . ' · '
-            . s(get_string('randompool', 'report_evidencereporter', (object) [
+            . s(terms::str('randompool', (object) [
                 'count' => count($questionids),
                 'category' => $category !== false ? format_string($category) : '?',
             ])) . '</strong></td></tr></table><br>';
-        $this->reviewnotes[] = get_string('reviewnote_random', 'report_evidencereporter', $number);
+        $this->reviewnotes[] = terms::str('reviewnote_random', $number);
         $i = 0;
         foreach (array_slice($questionids, 0, self::MAXPOOL) as $questionid) {
             $i++;
@@ -598,7 +597,7 @@ class assessor_guide {
         $item = \grade_item::fetch(['itemtype' => 'mod', 'itemmodule' => 'quiz', 'iteminstance' => $quiz->id,
             'itemnumber' => 0, 'courseid' => $quiz->course]);
         if (!$item || (float) $item->gradepass <= 0) {
-            $this->reviewnotes[] = get_string('reviewnote_nopassmark', 'report_evidencereporter');
+            $this->reviewnotes[] = terms::str('reviewnote_nopassmark');
             return $this->notset();
         }
         return s(format_float((float) $item->gradepass, 2) . ' / ' . format_float((float) $item->grademax, 2));

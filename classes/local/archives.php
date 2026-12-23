@@ -314,7 +314,7 @@ class archives {
         if ($error !== '') {
             $status = get_string('bulkerror', 'report_evidencereporter', $error);
         } else {
-            $status = get_string($files ? 'bulkincluded' : 'archivenounits', 'report_evidencereporter');
+            $status = terms::str($files ? 'bulkincluded' : 'archivenounits');
         }
         $DB->update_record(self::USERS, (object) ['id' => $row->id, 'filename' => $filename,
             'failed' => $error !== '' ? 1 : 0, 'status' => \core_text::substr($status, 0, 255)]);
@@ -416,7 +416,7 @@ class archives {
         $complete = $archive->status === self::COMPLETE;
         $auto = $archive->reason === self::AUTO;
         $recipients = $auto ? notifications::compliance_managers() : [(int) $archive->archivedby];
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $url = new \moodle_url('/report/evidencereporter/archives.php', ['id' => $archive->id]);
         $key = 'archive:' . $archive->id;
         foreach (array_unique(array_filter(array_merge($recipients, [$askedby]))) as $userid) {
@@ -726,9 +726,8 @@ class archives {
             [get_string('archivecourse', 'report_evidencereporter'), $name],
         ];
         if ($partial) {
-            $locked[] = [get_string('archiveincompletekept', 'report_evidencereporter'), get_string(
+            $locked[] = [get_string('archiveincompletekept', 'report_evidencereporter'), terms::str(
                 'bulkcounts',
-                'report_evidencereporter',
                 ['included' => $partial->learners, 'total' => $partial->total]
             )];
         }
@@ -859,7 +858,7 @@ class archives {
         }
         \core_php_time_limit::raise(0);
         raise_memory_limit(MEMORY_HUGE);
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $files = self::files($archiveid);
         $parts = self::plan_parts(array_map(fn($f) => (int) $f->get_filesize(), $files), self::part_size());
         $partof = [];
@@ -927,7 +926,7 @@ class archives {
      */
     private static function readme(stdClass $archive, string $part): string {
         global $USER;
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $lines = [
             $str('archive') . ': ' . $archive->coursename . ($part !== '' ? ' (' . $part . ')' : ''),
             str_repeat('=', 40),

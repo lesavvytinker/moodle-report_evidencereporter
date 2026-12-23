@@ -46,7 +46,7 @@ class review_sheet {
      * @return string[]
      */
     public static function headings(): array {
-        return array_map(fn($key) => get_string($key, 'report_evidencereporter'), self::COLUMNS);
+        return array_map(fn($key) => terms::str($key), self::COLUMNS);
     }
 
     /**
@@ -57,7 +57,7 @@ class review_sheet {
      * @return array[] Rows, by column
      */
     public static function rows(cm_info $cm, ?stdClass $validation = null): array {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $facts = tool_review::facts($cm);
         $checks = $validation ? validation::get_checks((int) $validation->id) : [];
         $version = trim((string) tool_details::get((int) $cm->id)->toolversion);

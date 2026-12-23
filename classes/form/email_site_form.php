@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -33,7 +35,7 @@ class email_site_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $mform->addElement('hidden', 'action', 'site');
         $mform->setType('action', PARAM_ALPHA);
         $mform->addElement('static', 'placeholders', $str('emailplaceholders'), $this->_customdata['placeholders'] ?? '');
@@ -45,7 +47,7 @@ class email_site_form extends \moodleform {
         $mform->addHelpButton('signoff', 'emailsignoff', 'report_evidencereporter');
         $mform->addElement('textarea', 'footer', $str('emailfooter'), ['rows' => 3, 'cols' => 70]);
         $mform->setType('footer', PARAM_RAW);
-        $mform->addHelpButton('footer', 'emailfooter', 'report_evidencereporter');
+        $mform->addHelpButton('footer', terms::help('emailfooter'), 'report_evidencereporter');
         $mform->addElement('text', 'colour', $str('emailcolour'), ['size' => 8]);
         $mform->setType('colour', PARAM_RAW);
         $mform->addHelpButton('colour', 'emailcolour', 'report_evidencereporter');

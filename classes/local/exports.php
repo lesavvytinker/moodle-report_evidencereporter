@@ -131,7 +131,7 @@ class exports {
      * @return array label => plain text
      */
     public static function row(stdClass $entry): array {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $name = function (int $userid): string {
             if (!$userid) {
                 return '';

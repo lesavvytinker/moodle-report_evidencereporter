@@ -329,8 +329,8 @@ class marking {
                 if (!empty($fact->markers)) {
                     $m = $fact->markers;
                     $cell->minedone = $m->mine && $m->done < $m->count;
-                    $cell->markers = get_string($m->done >= $m->count ? 'markersalldone' : ($cell->minedone
-                        ? 'markersminedone' : 'markersdone'), 'report_evidencereporter', ['done' => $m->done,
+                    $cell->markers = terms::str($m->done >= $m->count ? 'markersalldone' : ($cell->minedone
+                        ? 'markersminedone' : 'markersdone'), ['done' => $m->done,
                             'count' => $m->count]);
                 }
             } else if ($gradevalue !== null) {

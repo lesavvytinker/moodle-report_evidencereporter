@@ -19,6 +19,7 @@ namespace report_evidencereporter\local\source;
 use moodle_url;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\feedback_visibility;
+use report_evidencereporter\local\terms;
 use stdClass;
 
 /**
@@ -110,10 +111,7 @@ class h5pactivity extends base {
             . $pack->table_row(get_string('packcompleted', 'report_evidencereporter'), s($yesno($row->h5pcompletion)))
             . ($showmarks ? $pack->table_row(
                 get_string('packsuccess', 'report_evidencereporter'),
-                s($row->h5psuccess === null ? '-' : get_string(
-                    (int) $row->h5psuccess ? 'packpassed' : 'packnotpassed',
-                    'report_evidencereporter'
-                ))
+                s($row->h5psuccess === null ? '-' : terms::str((int) $row->h5psuccess ? 'packpassed' : 'packnotpassed'))
             ) : '')
             . $pack->table_row(
                 get_string('packduration', 'report_evidencereporter'),

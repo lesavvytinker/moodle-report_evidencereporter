@@ -24,6 +24,9 @@
     Example context (json):
     {
         "config": "{}",
+        "lbl": {"obsgridhelp": "Tap a cell.", "obslearners": "Learners", "obsopenlearner": "One-learner view",
+            "obsnolearners": "There are no learners in this session.", "obsoverallplaceholder": "Overall comments",
+            "obsdeclaration": "I declare that I observed the learners.", "obsmarkallforlearner": "Mark all Yes"},
         "sessionid": 4,
         "cmname": "Observation: crisis response",
         "date": "22 December 2026",
@@ -65,7 +68,7 @@
     <div class="alert alert-success">{{#str}} obsfinishedbanner, report_evidencereporter, {{finishedon}} {{/str}}</div>
     {{/finished}}
     {{#open}}
-    <p class="small text-muted mb-2">{{#grid}}{{#str}} obsgridhelp, report_evidencereporter {{/str}}{{/grid}}{{#single}}{{#str}} obssinglehelp, report_evidencereporter {{/str}}{{/single}}</p>
+    <p class="small text-muted mb-2">{{#grid}}{{lbl.obsgridhelp}}{{/grid}}{{#single}}{{#str}} obssinglehelp, report_evidencereporter {{/str}}{{/single}}</p>
     {{/open}}
     <div class="er-obs-status small mb-2" role="status" aria-live="polite"></div>
 
@@ -82,12 +85,12 @@
             <thead>
                 {{#hasheadings}}
                 <tr>
-                    <th scope="col" rowspan="{{learnerrowspan}}" class="er-obs-learnercol">{{#str}} obslearners, report_evidencereporter {{/str}}</th>
+                    <th scope="col" rowspan="{{learnerrowspan}}" class="er-obs-learnercol">{{lbl.obslearners}}</th>
                     {{#sections}}{{#hasitems}}<th scope="colgroup" colspan="{{colspan}}" class="er-obs-heading">{{heading}}</th>{{/hasitems}}{{/sections}}
                 </tr>
                 {{/hasheadings}}
                 <tr>
-                    {{^hasheadings}}<th scope="col" class="er-obs-learnercol">{{#str}} obslearners, report_evidencereporter {{/str}}</th>{{/hasheadings}}
+                    {{^hasheadings}}<th scope="col" class="er-obs-learnercol">{{lbl.obslearners}}</th>{{/hasheadings}}
                     {{#sections}}{{#items}}
                     <th scope="col" class="er-obs-itemcol">
                         <button type="button" class="btn btn-link p-0 er-obs-itembtn" data-action="item" data-itemid="{{id}}" title="{{#str}} obsmarkallforitem, report_evidencereporter {{/str}}" {{#disabled}}disabled{{/disabled}}{{#finished}}disabled{{/finished}}>
@@ -188,7 +191,7 @@
             <div>
                 <div class="fw-bold">{{name}}</div>
                 <label class="small me-2"><input type="checkbox" data-action="absent" data-userid="{{userid}}" {{#absent}}checked{{/absent}} {{#finished}}disabled{{/finished}}> {{#str}} obsabsent, report_evidencereporter {{/str}}</label>
-                <a href="{{url}}" class="small">{{#str}} obsopenlearner, report_evidencereporter {{/str}}</a>
+                <a href="{{url}}" class="small">{{lbl.obsopenlearner}}</a>
                 {{#cell.earlier}}<span class="badge bg-light text-success">{{#str}} obsseenearlier, report_evidencereporter {{/str}}</span>{{/cell.earlier}}
             </div>
             <div class="btn-group er-obs-bigbtns" role="group">
@@ -214,7 +217,7 @@
     </div>
     {{/hasrows}}
     {{^hasrows}}
-    <p class="text-muted">{{#str}} obsnolearners, report_evidencereporter {{/str}}</p>
+    <p class="text-muted">{{lbl.obsnolearners}}</p>
     {{/hasrows}}
     {{/single}}
 
@@ -251,7 +254,7 @@
     {{#learner}}
     <div class="mt-3 mb-3">
         <label for="er-obs-overall" class="fw-bold">{{#str}} obsoverall, report_evidencereporter {{/str}}</label>
-        <textarea id="er-obs-overall" class="form-control" rows="4" data-action="overalltext" data-userid="{{userid}}" placeholder="{{#str}} obsoverallplaceholder, report_evidencereporter {{/str}}" {{#finished}}readonly{{/finished}}>{{comment}}</textarea>
+        <textarea id="er-obs-overall" class="form-control" rows="4" data-action="overalltext" data-userid="{{userid}}" placeholder="{{lbl.obsoverallplaceholder}}" {{#finished}}readonly{{/finished}}>{{comment}}</textarea>
     </div>
     {{/learner}}
     {{/single}}
@@ -262,7 +265,7 @@
         <input type="hidden" name="action" value="finish">
         <div class="form-check mb-2">
             <input class="form-check-input" type="checkbox" name="declare" value="1" id="er-obs-declare">
-            <label class="form-check-label" for="er-obs-declare">{{#str}} obsdeclaration, report_evidencereporter {{/str}}</label>
+            <label class="form-check-label" for="er-obs-declare">{{lbl.obsdeclaration}}</label>
         </div>
         <div><button type="submit" class="btn btn-primary">{{#str}} obsfinish, report_evidencereporter {{/str}}</button></div>
     </form>

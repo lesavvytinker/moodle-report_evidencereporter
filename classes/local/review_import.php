@@ -40,7 +40,7 @@ class review_import {
      */
     public static function preview(string $content, stdClass $validation): stdClass {
         global $DB;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $result = (object) ['checks' => [], 'findings' => [], 'error' => '', 'warning' => '', 'signoff' => [],
             'signer' => null, 'signmessage' => ''];
         if (review_workbook::is_workbook($content)) {
@@ -146,7 +146,7 @@ class review_import {
             if ($finding === '' && $action === '') {
                 continue;
             }
-            $text = $known ? get_string('preusecheck_' . $checkid, 'report_evidencereporter') . ': ' . $finding : $finding;
+            $text = $known ? terms::str('preusecheck_' . $checkid) . ': ' . $finding : $finding;
             $frow = (object) ['number' => $number, 'check' => $known ? $checkid : '',
                 'type' => $action === '' ? 'strength' : 'improvement', 'finding' => $text, 'action' => $action,
                 'status' => findings_import::NEW, 'message' => ''];
@@ -174,7 +174,7 @@ class review_import {
      * @param stdClass $validation
      */
     private static function match_signer(stdClass $result, stdClass $validation): void {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $name = trim((string) ($result->signoff['name'] ?? ''));
         if ($name === '') {
             return;

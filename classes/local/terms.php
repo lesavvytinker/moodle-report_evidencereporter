@@ -136,6 +136,109 @@ class terms {
     }
 
     /**
+     * The string to use for one of the plugin's strings: the profile's own version (its name ends with the profile, e.g.
+     * validationlog_highered) if there is one, otherwise the string itself. The Australian VET profile's wording is the
+     * plugin's own wording, so it has no versions.
+     *
+     * @param string $key String identifier
+     * @return string Identifier
+     */
+    public static function key(string $key): string {
+        $profile = self::get_profile();
+        if ($profile === self::AU_VET) {
+            return $key;
+        }
+        $profiled = $key . '_' . $profile;
+        return get_string_manager()->string_exists($profiled, 'report_evidencereporter') ? $profiled : $key;
+    }
+
+    /**
+     * One of the plugin's strings, in the profile's wording.
+     *
+     * @param string $key String identifier
+     * @param mixed $a As for get_string()
+     * @return string
+     */
+    public static function str(string $key, $a = null): string {
+        return get_string(self::key($key), 'report_evidencereporter', $a);
+    }
+
+    /**
+     * The same, as a lang_string.
+     *
+     * @param string $key String identifier
+     * @param mixed $a As for get_string()
+     * @return \lang_string
+     */
+    public static function lang(string $key, $a = null): \lang_string {
+        return new \lang_string(self::key($key), 'report_evidencereporter', $a);
+    }
+
+    /**
+     * The identifier for a help button, in the profile's wording.
+     *
+     * @param string $key Identifier, without _help
+     * @return string
+     */
+    public static function help(string $key): string {
+        $profiled = $key . '_' . self::get_profile();
+        return get_string_manager()->string_exists($profiled . '_help', 'report_evidencereporter') ? $profiled : $key;
+    }
+
+    /**
+     * Several strings in the profile's wording, for a template (as {{lbl.key}}).
+     *
+     * @param string[] $keys
+     * @return array key => text
+     */
+    public static function labels(array $keys): array {
+        return array_combine($keys, array_map([self::class, 'str'], $keys));
+    }
+
+    /**
+     * A string in every profile's wording. For reading files made with column headings from any profile.
+     *
+     * @param string $key String identifier
+     * @return string[]
+     */
+    public static function every_wording(string $key): array {
+        $texts = [get_string($key, 'report_evidencereporter')];
+        foreach (array_keys(self::get_profiles()) as $profile) {
+            if (get_string_manager()->string_exists($key . '_' . $profile, 'report_evidencereporter')) {
+                $texts[] = get_string($key . '_' . $profile, 'report_evidencereporter');
+            }
+        }
+        return $texts;
+    }
+
+    /**
+     * The profile for a course: the one for the frameworks of its competencies.
+     *
+     * @param int $courseid
+     * @return string
+     */
+    public static function for_course(int $courseid): string {
+        global $DB;
+        if (!self::get_framework_profiles()) {
+            return self::get_site_profile();
+        }
+        $ids = $DB->get_fieldset_sql("SELECT DISTINCT c.competencyframeworkid
+                                        FROM {competency_coursecomp} cc
+                                        JOIN {competency} c ON c.id = cc.competencyid
+                                       WHERE cc.courseid = :courseid", ['courseid' => $courseid]);
+        return $ids ? self::for_frameworks(array_map('intval', $ids)) : self::get_site_profile();
+    }
+
+    /**
+     * Use a course's wording for what follows (a page about the course).
+     *
+     * @param int $courseid
+     */
+    public static function use_course(int $courseid): void {
+        self::use_profile(self::for_course($courseid));
+    }
+
+    /**
      * Every term, for templates.
      *
      * @return array key => text (placeholders left for the caller)

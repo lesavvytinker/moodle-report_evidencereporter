@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\archives;
 use report_evidencereporter\local\dates;
+use report_evidencereporter\local\terms;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -36,7 +37,7 @@ $search = optional_param('search', '', PARAM_TEXT);
 admin_externalpage_setup('report_evidencereporter_archives');
 $context = context_system::instance();
 require_capability(archives::CAPABILITY, $context);
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $baseurl = new moodle_url('/report/evidencereporter/archives.php');
 
 // Make an archive of a course now.

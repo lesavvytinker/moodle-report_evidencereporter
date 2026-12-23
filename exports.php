@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\exports;
+use report_evidencereporter\local\terms;
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $type = optional_param('type', '', PARAM_ALPHA);
@@ -37,7 +38,7 @@ $download = optional_param('download', '', PARAM_ALPHA);
 admin_externalpage_setup('report_evidencereporter_exports');
 $context = context_system::instance();
 require_capability('report/evidencereporter:viewexports', $context);
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $params = array_filter(['type' => $type, 'days' => $days]);
 $url = new moodle_url('/report/evidencereporter/exports.php', $params);
 $PAGE->set_url($url);

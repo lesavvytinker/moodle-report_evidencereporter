@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\reconciliation;
+use report_evidencereporter\local\terms;
 
 $download = optional_param('download', '', PARAM_ALPHA);
 $template = optional_param('template', 0, PARAM_BOOL);
@@ -35,7 +36,7 @@ $runid = optional_param('run', 0, PARAM_INT);
 
 admin_externalpage_setup('report_evidencereporter_reconcile');
 require_capability('report/evidencereporter:reconcile', context_system::instance());
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $url = new moodle_url('/report/evidencereporter/reconcile.php');
 $PAGE->set_url($url);
 

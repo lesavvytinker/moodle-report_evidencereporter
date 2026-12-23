@@ -30,6 +30,7 @@ use report_evidencereporter\local\assessor_guide;
 $cmid = required_param('cmid', PARAM_INT);
 [$course, $cm] = get_course_and_cm_from_cmid($cmid);
 require_login($course, false, $cm);
+\report_evidencereporter\local\terms::use_course((int) $course->id);
 require_capability('report/evidencereporter:assessorguide', context_module::instance($cm->id));
 if (!assessor_guide::supports($cm->modname)) {
     throw new moodle_exception('assessorguideunsupported', 'report_evidencereporter');

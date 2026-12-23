@@ -105,6 +105,8 @@ final class learner_progress_test extends \advanced_testcase {
         $this->assertSame('marking', $state(marking::STATUS_NOTRELEASED));
         $this->assertSame('marking', $state(marking::STATUS_FEEDBACK), 'Not satisfactory, but no feedback yet');
         $this->assertSame('resubmit', $state(marking::STATUS_NOTSATISFACTORY));
+        $last = (object) ['status' => marking::STATUS_NOTSATISFACTORY, 'noattemptsleft' => true];
+        $this->assertSame('noattempts', learner_progress::assessment_state($cm, $last, (int) $d->learner->id));
         $this->assertSame('done', $state(marking::STATUS_SATISFACTORY));
         $this->assertSame('started', $state(marking::STATUS_INPROGRESS));
         $this->assertSame('notstarted', $state(marking::STATUS_NOTSUBMITTED));
@@ -125,6 +127,8 @@ final class learner_progress_test extends \advanced_testcase {
         $this->assertSame('notstarted', learner_progress::unit_status([]));
         $this->assertSame('notstarted', learner_progress::unit_status(['notstarted', 'notstarted']));
         $this->assertSame('resubmit', learner_progress::unit_status(['resubmit', 'marking', 'notstarted']));
+        $this->assertSame('resubmit', learner_progress::unit_status(['noattempts', 'resubmit']));
+        $this->assertSame('noattempts', learner_progress::unit_status(['noattempts', 'done', 'notstarted']));
         $this->assertSame('inprogress', learner_progress::unit_status(['marking', 'notstarted', 'done']));
         $this->assertSame('inprogress', learner_progress::unit_status(['started', 'done']));
         $this->assertSame('marking', learner_progress::unit_status(['marking', 'done']));

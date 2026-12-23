@@ -20,6 +20,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
+use report_evidencereporter\local\reasonable_adjustments;
 use report_evidencereporter\local\sampling;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\terms;
@@ -42,12 +43,12 @@ class sample_form extends \moodleform {
     protected function definition() {
         global $DB;
         $mform = $this->_form;
-        $str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+        $str = fn($id, $a = null) => terms::str($id, $a);
         $format = fn($name) => format_string($name, true, ['context' => \context_system::instance()]);
 
         $mform->addElement('text', 'name', $str('samplename'), ['size' => 50]);
         $mform->setType('name', PARAM_TEXT);
-        $mform->addHelpButton('name', 'samplename', 'report_evidencereporter');
+        $mform->addHelpButton('name', terms::help('samplename'), 'report_evidencereporter');
 
         // Where the judgements come from.
         $mform->addElement('header', 'wherehdr', $str('samplewhere'));
@@ -91,7 +92,7 @@ class sample_form extends \moodleform {
             $presets[$preset] = $str('samplemarks_' . $preset);
         }
         $mform->addElement('select', 'marks', $str('samplemark'), $presets);
-        $mform->addHelpButton('marks', 'samplemark', 'report_evidencereporter');
+        $mform->addHelpButton('marks', terms::help('samplemark'), 'report_evidencereporter');
         $range = [
             $mform->createElement('text', 'markmin', '', ['size' => 4]),
             $mform->createElement('static', 'markto', '', '% – '),
@@ -112,7 +113,7 @@ class sample_form extends \moodleform {
         }
         $mform->addElement('select', 'spread', $str('samplespread'), $spreads);
         $mform->setDefault('spread', 'assessor');
-        $mform->addHelpButton('spread', 'samplespread', 'report_evidencereporter');
+        $mform->addHelpButton('spread', terms::help('samplespread'), 'report_evidencereporter');
         $mform->addElement('text', 'size', $str('samplesize'), ['size' => 4]);
         $mform->setType('size', PARAM_INT);
         $mform->setDefault('size', 10);
@@ -121,11 +122,15 @@ class sample_form extends \moodleform {
 
         // Make sure the sample includes every value of these, at least once each.
         $boxes = [];
+        $adjustments = reasonable_adjustments::enabled_for_context(\context_system::instance());
         foreach (sampling::COVERS as $factor) {
+            if ($factor === 'support' && !$adjustments) {
+                continue;
+            }
             $boxes[] = $mform->createElement('advcheckbox', $factor, '', $str('samplecoverbox_' . $factor));
         }
         $mform->addGroup($boxes, 'cover', $str('samplecover'), \html_writer::empty_tag('br'), true);
-        $mform->addHelpButton('cover', 'samplecover', 'report_evidencereporter');
+        $mform->addHelpButton('cover', terms::help('samplecover'), 'report_evidencereporter');
 
         $mform->addElement('text', 'seed', $str('sampledrawcodefield'), ['size' => 12]);
         $mform->setType('seed', PARAM_INT);

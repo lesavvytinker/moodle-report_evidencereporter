@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -33,7 +35,7 @@ class improvement_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         $mform->addElement('hidden', 'action', 'add');
         $mform->setType('action', PARAM_ALPHA);
         $mform->addElement('hidden', 'cmid', 0);

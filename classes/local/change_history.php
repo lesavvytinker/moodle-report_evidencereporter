@@ -71,7 +71,7 @@ class change_history {
             return [];
         }
         $signedoff = self::signed_off_time($userid, $cm);
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $result = [];
         foreach ($items as $item) {
             $history = $DB->get_records(
@@ -155,7 +155,7 @@ class change_history {
            ORDER BY e.timecreated ASC, e.id ASC",
             ['userid' => $userid] + $params
         );
-        $str = fn($k) => get_string($k, 'report_evidencereporter');
+        $str = fn($k) => terms::str($k);
         $result = [];
         foreach ($records as $r) {
             $competency = new \core_competency\competency((int) $r->cid);
@@ -267,7 +267,7 @@ class change_history {
         bool $forpdf = false,
         bool $withfeedback = true
     ): string {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $gap = $forpdf ? pdf_style::space(16) : '';
         $out = '';
         $user = \core_user::get_user($userid, '*', MUST_EXIST);

@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -33,7 +35,7 @@ class framework_add_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $mform->addElement('static', 'intro', '', $str('fwadd_intro'));
         $mform->addElement('select', 'framework', $str('fwadd_framework'), $this->_customdata['frameworks']);
         $mform->addRule('framework', null, 'required', null, 'client');

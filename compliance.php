@@ -31,6 +31,7 @@ use report_evidencereporter\local\compliance;
 use report_evidencereporter\local\credentials;
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\learner_progress;
+use report_evidencereporter\local\terms;
 use report_evidencereporter\local\validation;
 
 $categoryid = optional_param('categoryid', 0, PARAM_INT);
@@ -72,7 +73,7 @@ if (!$categoryid) {
 } else {
     set_user_preference('report_evidencereporter_cmcategory', $categoryid);
 }
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $base = new moodle_url('/report/evidencereporter/compliance.php', $categoryid ? ['categoryid' => $categoryid] : []);
 $url = new moodle_url($base, array_filter(['unitid' => $unitid, 'userid' => $userid]));
 $PAGE->set_url($url);

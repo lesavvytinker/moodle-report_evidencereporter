@@ -217,7 +217,7 @@ class forum_posts {
                 . s(activity_grade::format_value((int) $rt->item->id, (float) $rt->grade->finalgrade)) . '</strong></p>';
         }
 
-        $html .= '<p class="mb-1">' . s(get_string('forumpostcount', 'report_evidencereporter', count($data->posts))) . '</p>';
+        $html .= '<p class="mb-1">' . s(terms::str('forumpostcount', count($data->posts))) . '</p>';
         foreach ($data->posts as $post) {
             $html .= self::post_html($data, $post, $identity, $viewfullnames, $forpdf, $similarity, $datefmt);
         }
@@ -352,13 +352,13 @@ class forum_posts {
      */
     private static function parent_label(stdClass $post, int $userid, ?identity $identity, bool $viewfullnames): string {
         if ($post->parentauthor && (int) $post->parentauthor->id === $userid) {
-            return get_string('forumparentown', 'report_evidencereporter');
+            return terms::str('forumparentown');
         }
         if ($post->parentisstaff) {
             $name = fullname($post->parentauthor, $viewfullnames);
             return $identity ? $identity->staff($name) : $name;
         }
-        return get_string('forumparentlearner', 'report_evidencereporter');
+        return terms::str('forumparentlearner');
     }
 
     /**

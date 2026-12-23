@@ -17,6 +17,7 @@
 namespace report_evidencereporter;
 
 use moodle_url;
+use report_evidencereporter\local\terms;
 
 /**
  * Hook callbacks for Evidence Reporter.
@@ -26,6 +27,57 @@ use moodle_url;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class hook_callbacks {
+    /**
+     * Appeals and Work placements in the course menu, for learners. Staff find them under the course's Reports, which
+     * learners can't open.
+     *
+     * @param \core\hook\navigation\secondary_extend $hook
+     */
+    public static function secondary_extend(\core\hook\navigation\secondary_extend $hook): void {
+        global $PAGE;
+        $context = $PAGE->context;
+        if ($context->contextlevel != CONTEXT_COURSE || $context->instanceid == SITEID || !isloggedin() || isguestuser()) {
+            return;
+        }
+        foreach (self::learner_links((int) $context->instanceid) as $key => [$text, $url]) {
+            $node = \navigation_node::create($text, $url, \navigation_node::TYPE_CUSTOM, null, $key);
+            $hook->get_secondaryview()->add_node($node);
+            if ($PAGE->has_set_url() && $PAGE->url->get_path() === $url->get_path()) {
+                $node->make_active();
+            }
+        }
+    }
+
+    /**
+     * The course menu links for the current user, if they're a learner in a course that delivers units.
+     *
+     * @param int $courseid
+     * @return array key => [text, URL]
+     */
+    public static function learner_links(int $courseid): array {
+        global $USER;
+        $context = \context_course::instance($courseid);
+        $links = [];
+        if (has_capability('moodle/site:viewreports', $context)) {
+            return $links;
+        }
+        if (
+            has_capability('report/evidencereporter:logplacement', $context)
+            && \report_evidencereporter\local\placements::for_course($courseid, (int) $USER->id)
+        ) {
+            $links['evidencereporterplacements'] = [get_string('plctitle', 'report_evidencereporter'),
+                new \moodle_url('/report/evidencereporter/placement.php', ['courseid' => $courseid])];
+        }
+        if (
+            has_capability('report/evidencereporter:lodgeappeal', $context)
+            && \core_competency\api::is_enabled() && \report_evidencereporter\local\marking::get_units($courseid)
+        ) {
+            $links['evidencereporterappeals'] = [get_string('appeals', 'report_evidencereporter'),
+                new \moodle_url('/report/evidencereporter/appeals.php', ['courseid' => $courseid])];
+        }
+        return $links;
+    }
+
     /** @var string[] Activity pages where markers mark (page types; assignment's view only with these actions). */
     private const GRADING_PAGES = ['mod-assign-grader', 'mod-assign-grading', 'mod-assign-view', 'mod-quiz-report',
         'mod-data-view', 'mod-workshop-view', 'mod-workshop-assessment', 'mod-checklist-report', 'mod-forum-view'];
@@ -130,7 +182,7 @@ class hook_callbacks {
                 . \html_writer::link(new moodle_url('/report/evidencereporter/beforemarking.php', ['cmid' => $cm->id,
                     'userid' => $userid]), get_string('bannerrecordnow', 'report_evidencereporter'), self::NEWTAB);
         } else if (!$userid && $outstanding) {
-            $parts[] = s(get_string('bannerdecl', 'report_evidencereporter', count($outstanding))) . ' '
+            $parts[] = s(terms::str('bannerdecl', count($outstanding))) . ' '
                 . \html_writer::link(
                     new moodle_url('/report/evidencereporter/declarations.php', ['cmid' => $cm->id]),
                     get_string('bannerrecordnow', 'report_evidencereporter'),

@@ -378,7 +378,7 @@ final class scope_test extends \advanced_testcase {
 
         // Profile wording.
         set_config('profile', terms::HIGHER_ED, 'report_evidencereporter');
-        $this->assertEquals('Learning outcomes with evidence', $scope->get_name());
+        $this->assertEquals('Units of study with evidence', $scope->get_name());
     }
 
     /**

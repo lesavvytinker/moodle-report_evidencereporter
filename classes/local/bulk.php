@@ -270,9 +270,8 @@ class bulk {
                 return isset($choices[$groupfilter]) ? $name . ' - ' . $choices[$groupfilter] : $name;
             case 'category':
                 $name = $DB->get_field('course_categories', 'name', ['id' => $sourceid]);
-                return get_string(
+                return terms::str(
                     $subcategories ? 'bulkcategorywithsubs' : 'bulkcategoryonly',
-                    'report_evidencereporter',
                     format_string((string) $name, true, ['context' => $context])
                 );
             default:
@@ -340,7 +339,7 @@ class bulk {
             : null;
         $coveringname = $sample ? get_string('samplecoveringunit', 'report_evidencereporter', terms::get('unit'))
             : ($unit ? terms::get('unit') . ': ' . scope::unit_label($unit)
-            : ($framework ? format_string($framework->get('shortname')) : get_string('bulkplans', 'report_evidencereporter')));
+            : ($framework ? format_string($framework->get('shortname')) : terms::str('bulkplans')));
         $sourcename = $sample ? format_string($sample->name)
             : self::get_source_name($sourcetype, $sourceid, $subcategories, $groupfilter);
 
@@ -362,7 +361,7 @@ class bulk {
         $dir = make_request_directory();
         $files = [];
         $index = [[terms::get('learner'), get_string('username'),
-            get_string('idnumber'), get_string('learnerreference', 'report_evidencereporter'),
+            get_string('idnumber'), terms::str('learnerreference'),
             get_string('bulkstatus', 'report_evidencereporter'),
             get_string('bulkfile', 'report_evidencereporter')]];
         $included = 0;
@@ -388,7 +387,7 @@ class bulk {
                 }
             }
             if (!$scope) {
-                $status = get_string($framework || $unit ? 'bulkskipped' : 'bulknoplan', 'report_evidencereporter');
+                $status = terms::str($framework || $unit ? 'bulkskipped' : 'bulknoplan');
                 $index[] = array_merge($row, [$status, '']);
                 continue;
             }
@@ -447,27 +446,27 @@ class bulk {
         }
         $redactidentity = identity::from_flags((object) ['id' => 0], $redact);
         $files['README.txt'] = [implode("\r\n", array_filter([
-            get_string($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries', 'report_evidencereporter'),
+            terms::str($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries'),
             str_repeat('=', 40),
-            get_string('bulksource', 'report_evidencereporter') . ': ' . $sourcename,
+            terms::str('bulksource') . ': ' . $sourcename,
             get_string('scopechoice', 'report_evidencereporter') . ': ' . $coveringname,
             get_string('generated', 'report_evidencereporter') . ': ' . dates::datetime(time(), 'strftimedaydatetime') . ' · '
                 . $redactidentity->staff(fullname($USER)),
             get_string('includefeedback', 'report_evidencereporter') . ': ' . get_string($includefeedback ? 'yes' : 'no'),
-            get_string('bulkcounts', 'report_evidencereporter', ['included' => $included, 'total' => count($jobs)]),
-            $parts > 1 ? get_string('bulkpartreadme', 'report_evidencereporter', [
+            terms::str('bulkcounts', ['included' => $included, 'total' => count($jobs)]),
+            $parts > 1 ? terms::str('bulkpartreadme', [
                 'part' => $part, 'parts' => $parts,
                 'from' => (int) ($options['first'] ?? 1),
                 'to' => (int) ($options['first'] ?? 1) + count((array) $options['userids']) - 1,
                 'total' => (int) ($options['total'] ?? 0),
                 'requested' => dates::datetime($requested, 'strftimedaydatetime'),
             ]) : null,
-            $sample ? get_string('samplereadme', 'report_evidencereporter') : null,
-            $sample && !empty($validationfiles) ? get_string('vrecordsreadme', 'report_evidencereporter') : null,
+            $sample ? terms::str('samplereadme') : null,
+            $sample && !empty($validationfiles) ? terms::str('vrecordsreadme') : null,
             $redactidentity->redaction_note() ?: null,
-            $redactidentity->is_redacted() ? get_string('redactionfilesnote', 'report_evidencereporter') : null,
+            $redactidentity->is_redacted() ? terms::str('redactionfilesnote') : null,
             '',
-            get_string('bulkreadme', 'report_evidencereporter'),
+            terms::str('bulkreadme'),
         ], fn($line) => $line !== null)) . "\r\n"];
 
         $zippath = $dir . '/bulk.zip';
@@ -476,11 +475,11 @@ class bulk {
         }
 
         $filename = clean_filename(implode(' - ', array_filter([
-            get_string($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries', 'report_evidencereporter'),
+            terms::str($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries'),
             $sourcename,
-            $sample ? get_string('sample', 'report_evidencereporter')
+            $sample ? terms::str('sample')
                 : ($framework ? ($framework->get('idnumber') ?: $framework->get('shortname'))
-                : get_string('bulkplans', 'report_evidencereporter')),
+                : terms::str('bulkplans')),
             userdate($requested, '%Y-%m-%d %H%M'),
             $parts > 1 ? get_string('bulkpart', 'report_evidencereporter', ['part' => $part, 'parts' => $parts]) : null,
         ], fn($bit) => $bit !== null))) . '.zip';
@@ -488,7 +487,7 @@ class bulk {
             'sampleid' => $sample ? (int) $sample->id : 0,
             'learners' => $included,
             'description' => implode(' · ', array_filter([
-                get_string($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries', 'report_evidencereporter'),
+                terms::str($mode === self::MODE_PACKS ? 'bulkpacks' : 'bulksummaries'),
                 $sample ? format_string($sample->name) : $sourcename,
                 $framework ? ($framework->get('idnumber') ?: $framework->get('shortname')) : null,
                 $parts > 1 ? get_string('bulkpart', 'report_evidencereporter', ['part' => $part, 'parts' => $parts]) : null,
@@ -511,7 +510,7 @@ class bulk {
             'filepath' => '/',
             'filename' => $filename,
             'userid' => $USER->id,
-            'source' => get_string('bulkcounts', 'report_evidencereporter', ['included' => $included,
+            'source' => terms::str('bulkcounts', ['included' => $included,
                 'total' => count($jobs)]),
         ], $zippath);
 

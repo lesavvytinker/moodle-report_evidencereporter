@@ -25,14 +25,16 @@
 require(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\checklist_mappings;
+use report_evidencereporter\local\terms;
 
 $cmid = required_param('cmid', PARAM_INT);
 [$course, $cm] = get_course_and_cm_from_cmid($cmid, 'checklist');
 require_login($course, false, $cm);
+terms::use_course((int) $course->id);
 $coursecontext = context_course::instance($course->id);
 require_capability(checklist_mappings::CAPABILITY, $coursecontext);
 
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $url = new moodle_url('/report/evidencereporter/checklistmap.php', ['cmid' => $cmid]);
 $PAGE->set_url($url);
 $PAGE->set_title($str('clmap') . ': ' . $cm->get_formatted_name());

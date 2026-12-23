@@ -94,7 +94,7 @@ class activity_grade {
             $text .= ' / ' . grade_format_gradevalue($item->grademax, $item, true);
         }
         if ($outcome = self::outcome($gradeitemid, $value)) {
-            $text .= ' (' . get_string($outcome === 'pass' ? 'gradepass' : 'gradefail', 'report_evidencereporter') . ')';
+            $text .= ' (' . terms::str($outcome === 'pass' ? 'gradepass' : 'gradefail') . ')';
         }
         return $text;
     }

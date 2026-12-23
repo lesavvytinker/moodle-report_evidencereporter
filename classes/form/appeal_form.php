@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -32,7 +34,7 @@ class appeal_form extends \moodleform {
     #[\Override]
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $mform->addElement('hidden', 'courseid');
         $mform->setType('courseid', PARAM_INT);
         $mform->addElement('hidden', 'action', 'lodge');
@@ -44,11 +46,11 @@ class appeal_form extends \moodleform {
         }
         $mform->addElement('select', 'cmid', $str('appealassessment'), [0 => $str('appealnone')] + $this->_customdata['cms']);
         $mform->addElement('select', 'competencyid', $str('appealunit'), [0 => $str('appealnone')] + $this->_customdata['units']);
-        $mform->addHelpButton('competencyid', 'appealunit', 'report_evidencereporter');
+        $mform->addHelpButton('competencyid', terms::help('appealunit'), 'report_evidencereporter');
         $mform->addElement('textarea', 'grounds', $str('appealgrounds'), ['rows' => 6, 'cols' => 60]);
         $mform->setType('grounds', PARAM_TEXT);
         $mform->addRule('grounds', null, 'required', null, 'client');
-        $mform->addHelpButton('grounds', 'appealgrounds', 'report_evidencereporter');
+        $mform->addHelpButton('grounds', terms::help('appealgrounds'), 'report_evidencereporter');
         $this->add_action_buttons(true, $str('appeallodge'));
     }
 

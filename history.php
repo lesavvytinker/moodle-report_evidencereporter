@@ -32,6 +32,7 @@ $cmid = required_param('cmid', PARAM_INT);
 
 [$course, $cm] = get_course_and_cm_from_cmid($cmid);
 require_login($course, false);
+\report_evidencereporter\local\terms::use_course((int) $course->id);
 if (!change_history::can_view($cm)) {
     require_capability('moodle/grade:viewall', context_course::instance($course->id));
 }

@@ -27,9 +27,10 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\form\framework_add_form;
 use report_evidencereporter\local\framework_additions;
+use report_evidencereporter\local\terms;
 
 admin_externalpage_setup('report_evidencereporter_frameworkadd');
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $url = new moodle_url('/report/evidencereporter/frameworkadd.php');
 $PAGE->set_url($url);
 $PAGE->set_title($str('fwadd_title'));

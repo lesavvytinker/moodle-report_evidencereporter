@@ -50,7 +50,7 @@ $listurl = new moodle_url('/report/evidencereporter/validation.php');
 if (!\core_competency\api::is_enabled()) {
     throw new moodle_exception('competenciesarenotenabled', 'core_competency');
 }
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $userlink = function (int $userid): string {
     $user = $userid ? core_user::get_user($userid) : null;
     return $user ? fullname($user) : '-';

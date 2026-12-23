@@ -42,7 +42,7 @@ class attendance extends base {
 
     #[\Override]
     public function get_description(): string {
-        return get_string('sourcedesc_attendance', 'report_evidencereporter');
+        return terms::str('sourcedesc_attendance');
     }
 
     #[\Override]

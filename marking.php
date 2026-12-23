@@ -53,6 +53,7 @@ if (!$courseid) {
     }
     echo $OUTPUT->header();
     echo $OUTPUT->render_from_template('report_evidencereporter/marking_overview', [
+        'lbl' => \report_evidencereporter\local\terms::labels(['markingoverviewintro']),
         'hascourses' => (bool) $courses,
         'courses' => $courses,
         'total' => marking_count_data($total),
@@ -65,6 +66,7 @@ if (!$courseid) {
 
 $course = get_course($courseid);
 require_login($course, false);
+\report_evidencereporter\local\terms::use_course((int) $course->id);
 $context = context_course::instance($course->id);
 require_capability('report/evidencereporter:marking', $context);
 // Each marker chooses whether to "Check before marking".
@@ -195,6 +197,8 @@ if (groups_get_course_groupmode($course)) {
 echo $OUTPUT->render_from_template('report_evidencereporter/marking', [
     'action' => (new moodle_url('/report/evidencereporter/marking.php'))->out(false),
     'courseid' => $course->id,
+    'legend' => \report_evidencereporter\local\terms::str('markinglegend', marking_threshold_data()),
+    'lbl' => \report_evidencereporter\local\terms::labels(['markingnolearners']),
     'learnerlabel' => \report_evidencereporter\local\terms::get('learner'),
     'units' => $units,
     'oneunit' => $grid->unitid !== null,

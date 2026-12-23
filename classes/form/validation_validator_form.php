@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -33,7 +35,7 @@ class validation_validator_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
         $mform->addElement('hidden', 'action', 'addvalidator');
@@ -51,13 +53,13 @@ class validation_validator_form extends \moodleform {
         $mform->setType('organisation', PARAM_TEXT);
         $mform->addElement('textarea', 'credentials', $str('validatorcredentials'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('credentials', PARAM_TEXT);
-        $mform->addHelpButton('credentials', 'validatorcredentials', 'report_evidencereporter');
+        $mform->addHelpButton('credentials', terms::help('validatorcredentials'), 'report_evidencereporter');
 
         $mform->addElement('advcheckbox', 'designed', '', $str('validatordesigned'));
         $mform->addElement('advcheckbox', 'delivered', '', $str('validatordelivered'));
         $mform->addElement('advcheckbox', 'independent', '', $str('validatorindependent'));
         $mform->addElement('advcheckbox', 'declared', $str('validatordeclaration'), $str('validatordeclarationexternal'));
-        $mform->addHelpButton('declared', 'validatordeclaration', 'report_evidencereporter');
+        $mform->addHelpButton('declared', terms::help('validatordeclaration'), 'report_evidencereporter');
         $this->add_action_buttons(false, $str('validatoradd'));
     }
 

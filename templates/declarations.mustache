@@ -25,6 +25,7 @@
         "action": "https://example.com/report/evidencereporter/declarations.php?cmid=1", "sesskey": "abc",
         "canmanage": true, "learnermode": false, "rowlabel": "Learner", "applies": true, "held": true, "exempt": false,
         "learnersheld": 0, "haslearnersheld": false, "outstanding": 1, "hasoutstanding": true, "hasrows": true,
+        "lbl": {"adjustmentsnonelearners": "No learners are enrolled."},
         "shared": "AT1 Attempt 2", "backurl": null,
         "detailedurl": "https://example.com/report/evidencereporter/adjustments.php?cmid=1",
         "defaultsurl": "https://example.com/report/evidencereporter/defaults.php?contextid=5",
@@ -83,7 +84,7 @@
     {{/shared}}
 
     {{^hasrows}}
-    <div class="alert alert-info">{{#str}} adjustmentsnonelearners, report_evidencereporter {{/str}}</div>
+    <div class="alert alert-info">{{lbl.adjustmentsnonelearners}}</div>
     {{/hasrows}}
     {{#hasrows}}
     {{> report_evidencereporter/declarations_table }}

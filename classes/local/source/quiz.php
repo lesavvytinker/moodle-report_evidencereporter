@@ -19,6 +19,7 @@ namespace report_evidencereporter\local\source;
 use moodle_url;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\feedback_visibility;
+use report_evidencereporter\local\terms;
 use stdClass;
 
 /**
@@ -110,7 +111,7 @@ class quiz extends base {
         $showfeedback = $pack->includes_feedback() && strpos($attempt->feedback, 'er-feedbacklink') !== false;
         $record = $pack->attempt_header_html($cm, $attempt, $compnames);
         if (!$pack->includes_feedback()) {
-            $record .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
+            $record .= '<p><em>' . s(terms::str('feedbackexcluded')) . '</em></p>';
         }
 
         $attemptobj = \mod_quiz\quiz_attempt::create((int) $row->attemptid);

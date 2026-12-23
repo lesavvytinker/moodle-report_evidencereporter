@@ -122,7 +122,7 @@ class validation_records {
      * @return array path => [contents], for {@see \zip_packer::archive_to_pathname()}
      */
     public static function files(int $sampleid, bool $redactlearners): array {
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $folder = clean_filename($str('vrecords')) . '/';
         $files = [];
         $list = [[$str('vrecordsrecord'), $str('vrecordskind'), $str('vrecordscovers'), $str('validationstatus'),

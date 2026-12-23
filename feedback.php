@@ -26,6 +26,7 @@
 require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\feedback_surveys;
+use report_evidencereporter\local\terms;
 
 $courseid = optional_param('courseid', 0, PARAM_INT);
 $categoryid = optional_param('categoryid', 0, PARAM_INT);
@@ -35,6 +36,7 @@ $download = optional_param('download', '', PARAM_ALPHA);
 if ($courseid) {
     $course = get_course($courseid);
     require_login($course, false);
+    terms::use_course((int) $course->id);
     $context = context_course::instance($course->id);
     $courseids = [(int) $course->id];
     $heading = format_string($course->fullname, true, ['context' => $context]);
@@ -95,7 +97,7 @@ if ($courseids) {
     );
 }
 
-$str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+$str = fn($id, $a = null) => terms::str($id, $a);
 if ($download === 'csv') {
     require_once($CFG->libdir . '/csvlib.class.php');
     $csv = new csv_export_writer();
@@ -134,6 +136,9 @@ $canraise = has_capability(\report_evidencereporter\local\improvements::CAPABILI
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
 echo $OUTPUT->render_from_template('report_evidencereporter/feedback_report', [
+    'intro' => $str('feedbackintro', $collated->min),
+    'overall' => $str('feedbackoverall', ['responses' => $totalresponses, 'offered' => $totaloffered,
+        'rate' => $totaloffered ? round(100 * $totalresponses / $totaloffered) : 0]),
     'action' => (new moodle_url('/report/evidencereporter/feedback.php'))->out(false),
     'courseid' => $courseid ?: null,
     'categoryid' => $courseid ? null : $categoryid,
@@ -162,10 +167,6 @@ echo $OUTPUT->render_from_template('report_evidencereporter/feedback_report', [
         ];
     }, $collated->questions),
     'hasquestions' => (bool) $collated->questions,
-    'min' => $collated->min,
-    'totaloffered' => $totaloffered,
-    'totalresponses' => $totalresponses,
-    'totalrate' => $totaloffered ? round(100 * $totalresponses / $totaloffered) : 0,
     'downloadurl' => (new moodle_url($url, ['download' => 'csv']))->out(false),
 ]);
 echo $OUTPUT->footer();

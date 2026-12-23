@@ -36,6 +36,7 @@ $action = optional_param('action', '', PARAM_ALPHA);
 $userid = $action === 'notify' ? optional_param('userid', 0, PARAM_INT) : required_param('userid', PARAM_INT);
 [$course, $cm] = get_course_and_cm_from_cmid($cmid);
 require_login($course, false, $cm);
+\report_evidencereporter\local\terms::use_course((int) $course->id);
 $coursecontext = context_course::instance($course->id);
 $context = context_module::instance($cm->id);
 require_capability('report/evidencereporter:marking', $coursecontext);

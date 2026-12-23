@@ -146,7 +146,7 @@ class improvements {
     public static function get_all(?int $now = null): array {
         global $DB;
         $now = $now ?? time();
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $items = [];
         foreach ($DB->get_records(self::TABLE) as $r) {
             $items[] = self::item(

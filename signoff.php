@@ -33,6 +33,7 @@ $action = optional_param('action', '', PARAM_ALPHA);
 
 $course = get_course($courseid);
 require_login($course, false);
+terms::use_course((int) $course->id);
 $context = context_course::instance($course->id);
 if (!signoff::can_sign_off($context)) {
     require_capability('moodle/competency:competencygrade', $context);
@@ -46,7 +47,7 @@ $PAGE->set_pagelayout('report');
 $PAGE->set_title(get_string('signoffunits', 'report_evidencereporter') . ': ' . format_string($course->shortname));
 $PAGE->set_heading(format_string($course->fullname));
 navigation_node::override_active_url($url);
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 
 $groupid = 0;
 if (groups_get_course_groupmode($course)) {

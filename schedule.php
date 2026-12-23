@@ -27,6 +27,7 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\dates;
+use report_evidencereporter\local\terms;
 use report_evidencereporter\local\validation;
 use report_evidencereporter\local\validation_schedule;
 
@@ -39,7 +40,7 @@ require_capability(validation::CAPABILITY, context_system::instance());
 if (!\core_competency\api::is_enabled()) {
     throw new moodle_exception('competenciesarenotenabled', 'core_competency');
 }
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $url = new moodle_url('/report/evidencereporter/schedule.php', $categoryid ? ['categoryid' => $categoryid] : []);
 $PAGE->set_url($url);
 $userlink = function (int $userid): string {

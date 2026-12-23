@@ -17,6 +17,7 @@
 namespace report_evidencereporter\form;
 
 use report_evidencereporter\local\bulk;
+use report_evidencereporter\local\terms;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -39,7 +40,7 @@ class bulk_form extends \moodleform {
         $syscontext = \context_system::instance();
         $format = fn($name) => format_string($name, true, ['context' => $syscontext]);
 
-        $mform->addElement('select', 'sourcetype', get_string('bulksource', 'report_evidencereporter'), [
+        $mform->addElement('select', 'sourcetype', terms::str('bulksource'), [
             'template' => get_string('bulktemplate', 'report_evidencereporter'),
             'cohort' => get_string('bulkcohort', 'report_evidencereporter'),
             'course' => get_string('bulkcourse', 'report_evidencereporter'),
@@ -80,10 +81,10 @@ class bulk_form extends \moodleform {
             'select',
             'groupfilter',
             get_string('bulkgroupfilter', 'report_evidencereporter'),
-            ['' => get_string('bulkallgroups', 'report_evidencereporter')] + $groups
+            ['' => terms::str('bulkallgroups')] + $groups
         );
         $mform->setType('groupfilter', PARAM_ALPHANUMEXT);
-        $mform->addHelpButton('groupfilter', 'bulkgroupfilter', 'report_evidencereporter');
+        $mform->addHelpButton('groupfilter', terms::help('bulkgroupfilter'), 'report_evidencereporter');
         $mform->hideIf('groupfilter', 'sourcetype', 'neq', 'course');
         $mform->registerNoSubmitButton('loadgroups');
         $mform->addElement('submit', 'loadgroups', get_string('bulkloadgroups', 'report_evidencereporter'));
@@ -101,7 +102,7 @@ class bulk_form extends \moodleform {
         $mform->hideIf('subcategories', 'sourcetype', 'neq', 'category');
 
         // Covering: each learner's plans, a whole framework, or one unit (listed under its framework).
-        $covering = ['plans' => get_string('bulkplans', 'report_evidencereporter')];
+        $covering = ['plans' => terms::str('bulkplans')];
         foreach ($DB->get_records_menu('competency_framework', null, 'shortname', 'id, shortname') as $id => $name) {
             $covering['framework-' . $id] = $format($name);
             foreach (\report_evidencereporter\local\scope::framework_units((int) $id) as $unit) {
@@ -112,16 +113,16 @@ class bulk_form extends \moodleform {
         $mform->addElement('select', 'covering', get_string('bulkcovering', 'report_evidencereporter'), $covering);
         $mform->setType('covering', PARAM_ALPHANUMEXT);
         $mform->setDefault('covering', 'plans');
-        $mform->addHelpButton('covering', 'bulkcovering', 'report_evidencereporter');
+        $mform->addHelpButton('covering', terms::help('bulkcovering'), 'report_evidencereporter');
 
         $mform->addElement(
             'radio',
             'mode',
             get_string('bulkmode', 'report_evidencereporter'),
-            get_string('bulksummariesdesc', 'report_evidencereporter'),
+            terms::str('bulksummariesdesc'),
             bulk::MODE_SUMMARIES
         );
-        $mform->addElement('radio', 'mode', '', get_string('bulkpacksdesc', 'report_evidencereporter'), bulk::MODE_PACKS);
+        $mform->addElement('radio', 'mode', '', terms::str('bulkpacksdesc'), bulk::MODE_PACKS);
         $mform->setDefault('mode', bulk::MODE_SUMMARIES);
 
         $mform->addElement('advcheckbox', 'includefeedback', '', get_string('includefeedback', 'report_evidencereporter'));
@@ -130,10 +131,10 @@ class bulk_form extends \moodleform {
         $redact = [];
         $options = ['redactname' => 'redactlearnername', 'redactusername' => 'redactusername', 'redactstaff' => 'redactstaff'];
         foreach ($options as $field => $string) {
-            $redact[] = $mform->createElement('advcheckbox', $field, '', get_string($string, 'report_evidencereporter'));
+            $redact[] = $mform->createElement('advcheckbox', $field, '', terms::str($string));
         }
         $mform->addGroup($redact, 'redact', get_string('redactoptions', 'report_evidencereporter'), '<br>', false);
-        $mform->addHelpButton('redact', 'redactoptions', 'report_evidencereporter');
+        $mform->addHelpButton('redact', terms::help('redactoptions'), 'report_evidencereporter');
 
         $this->add_action_buttons(false, get_string('bulkqueue', 'report_evidencereporter'));
     }
@@ -161,11 +162,10 @@ class bulk_form extends \moodleform {
             $groupfilter
         ));
         if ($count === 0) {
-            $errors[$groupfilter !== '' ? 'groupfilter' : $field] = get_string('bulknolearners', 'report_evidencereporter');
+            $errors[$groupfilter !== '' ? 'groupfilter' : $field] = terms::str('bulknolearners');
         } else if ($count > bulk::MAX_TOTAL) {
-            $errors[$field] = get_string(
+            $errors[$field] = terms::str(
                 'bulktoomany',
-                'report_evidencereporter',
                 ['count' => $count, 'max' => bulk::MAX_TOTAL]
             );
         }

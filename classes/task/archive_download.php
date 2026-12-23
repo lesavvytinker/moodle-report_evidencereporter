@@ -18,6 +18,7 @@ namespace report_evidencereporter\task;
 
 use report_evidencereporter\local\archives;
 use report_evidencereporter\local\notifications;
+use report_evidencereporter\local\terms;
 
 /**
  * Background task: prepare a download of a whole course archive, in parts, then tell the person who asked.
@@ -56,7 +57,7 @@ class archive_download extends \core\task\adhoc_task {
         $files = archives::build_download((int) $archive->id);
         mtrace('Made ' . count($files) . ' file(s).');
 
-        $str = fn($k, $a = null) => get_string($k, 'report_evidencereporter', $a);
+        $str = fn($k, $a = null) => terms::str($k, $a);
         $url = new \moodle_url('/report/evidencereporter/archives.php', ['id' => $archive->id]);
         $size = array_sum(array_map(fn($f) => (int) $f->get_filesize(), $files));
         notifications::send_email(

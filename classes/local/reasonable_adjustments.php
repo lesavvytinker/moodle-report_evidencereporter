@@ -92,6 +92,26 @@ class reasonable_adjustments {
     }
 
     /**
+     * Does anything here record reasonable adjustments? For a course, its frameworks decide. For a category, whether the
+     * site's profile, or any framework's own, records them.
+     *
+     * @param \context $context Course or category
+     * @return bool
+     */
+    public static function enabled_for_context(\context $context): bool {
+        global $DB;
+        if ($context->contextlevel == CONTEXT_COURSE) {
+            $ids = $DB->get_fieldset_sql("SELECT DISTINCT c.competencyframeworkid
+                                            FROM {competency_coursecomp} cc
+                                            JOIN {competency} c ON c.id = cc.competencyid
+                                           WHERE cc.courseid = :courseid", ['courseid' => $context->instanceid]);
+            return self::enabled_for_frameworks(array_map('intval', $ids));
+        }
+        return self::enabled_for_frameworks([])
+            || (bool) array_intersect(terms::get_framework_profiles(), self::get_enabled_profiles());
+    }
+
+    /**
      * Are reasonable adjustments recorded in this activity? Decided by the frameworks of the competencies it's linked to
      * (or the site's profile when it isn't linked to any).
      *
@@ -301,7 +321,7 @@ class reasonable_adjustments {
             $result[$userid][] = (object) ['source' => $source, 'sourceid' => $sourceid, 'adjtype' => $type,
                 'details' => implode('; ', $parts)];
         };
-        $str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+        $str = fn($id, $a = null) => terms::str($id, $a);
         if ($cm->modname === 'quiz') {
             foreach (
                 $DB->get_records_select(

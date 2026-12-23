@@ -87,7 +87,7 @@ class email_templates {
      * @return string
      */
     public static function default_text(string $email, string $part): string {
-        return get_string('email_' . $email . '_' . $part, 'report_evidencereporter');
+        return terms::str('email_' . $email . '_' . $part);
     }
 
     /**
@@ -273,7 +273,7 @@ class email_templates {
      * @return array [values, locked]
      */
     public static function sample(string $email): array {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $values = ['name' => 'Assessment 1: Service program plan', 'course' => 'CHCCCS007 Develop and implement service '
             . 'programs', 'version' => '1.0', 'by' => 'Colin Builder', 'checks' => $str('preusecheck_validity'),
             'from' => 'Pre-use review: Assessment 1', 'due' => dates::date(time() + 14 * DAYSECS),
@@ -294,7 +294,7 @@ class email_templates {
      * @return array
      */
     private static function locked_sample(string $email, array $v, moodle_url $url): array {
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $tool = [$str('emaill_tool'), $v['name'] . ' (' . $v['version'] . '), ' . $v['course']];
         switch ($email) {
             case 'reviewrequested':

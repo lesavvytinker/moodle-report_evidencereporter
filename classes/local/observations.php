@@ -209,7 +209,7 @@ class observations {
         $visible = $session->userid ? isset(marking::get_learners((int) $cm->course)[(int) $session->userid])
             : ($session->groupid && groups_is_member((int) $session->groupid));
         if (!$visible) {
-            throw new \moodle_exception('nopermissions', 'error', '', get_string('obstitle', 'report_evidencereporter'));
+            throw new \moodle_exception('nopermissions', 'error', '', terms::str('obstitle'));
         }
     }
 
@@ -278,12 +278,12 @@ class observations {
             groups_get_activity_groupmode($cm) != SEPARATEGROUPS
                 || has_capability('moodle/site:accessallgroups', $context)
         ) {
-            $groups[0] = get_string('obsalllearners', 'report_evidencereporter');
+            $groups[0] = terms::str('obsalllearners');
         }
         foreach (groups_get_activity_allowed_groups($cm) as $group) {
             $groups[(int) $group->id] = format_string($group->name);
         }
-        return $groups ?: [0 => get_string('obsalllearners', 'report_evidencereporter')];
+        return $groups ?: [0 => terms::str('obsalllearners')];
     }
 
     /**
@@ -886,7 +886,7 @@ class observations {
         if (!$occasions) {
             return '';
         }
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $text = fn($t) => s($identity ? $identity->text($t) : $t);
         $html = '<h3>' . s($str('obsoccasions')) . '</h3><table border="1" cellpadding="4" width="100%"><tr>'
             . '<th bgcolor="#eeeeee" width="30%"><strong>' . s($str('obsoccasion')) . '</strong></th>'
@@ -1057,7 +1057,7 @@ class observations {
                 return format_string($name);
             }
         }
-        return get_string('obsalllearners', 'report_evidencereporter');
+        return terms::str('obsalllearners');
     }
 
     /**

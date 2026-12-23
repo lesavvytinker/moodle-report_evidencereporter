@@ -22,6 +22,7 @@
     Example context (json):
     {
         "action": "https://example.com/report/evidencereporter/marking.php", "courseid": 2, "learnerlabel": "Learner",
+        "legend": "Rows with the most urgent marking come first.", "lbl": {"markingnolearners": "No learners to show."},
         "units": [{"id": 0, "label": "All units", "selected": true}, {"id": 5, "label": "CUAIND512 Enhance practice", "selected": false}],
         "oneunit": false, "hasassessments": true, "hasrows": true,
         "assessments": [{"name": "AT1 Quiz", "url": "https://example.com/mod/quiz/view.php?id=1", "icon": "https://example.com/icon.svg",
@@ -71,14 +72,14 @@
         {{#hasobserve}}<li class="list-inline-item"><span class="er-count">{{observe}}</span> {{#str}} markingcount_observe, report_evidencereporter {{/str}}</li>{{/hasobserve}}
         {{/counts}}
     </ul>
-    <p class="small text-muted">{{#str}} markinglegend, report_evidencereporter, { "amber": {{thresholds.amber}}, "red": {{thresholds.red}} } {{/str}}</p>
+    <p class="small text-muted">{{legend}}</p>
 
     {{^hasassessments}}
     <div class="alert alert-info">{{#str}} markingnoassessments, report_evidencereporter {{/str}}</div>
     {{/hasassessments}}
     {{#hasassessments}}
     {{^hasrows}}
-    <div class="alert alert-info">{{#str}} markingnolearners, report_evidencereporter {{/str}}</div>
+    <div class="alert alert-info">{{lbl.markingnolearners}}</div>
     {{/hasrows}}
     {{#hasrows}}
     <div class="table-responsive">

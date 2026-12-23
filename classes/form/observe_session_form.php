@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -32,7 +34,7 @@ class observe_session_form extends \moodleform {
     #[\Override]
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         $mform->addElement('hidden', 'cmid');
         $mform->setType('cmid', PARAM_INT);
         $mform->addElement('hidden', 'start');
@@ -42,12 +44,12 @@ class observe_session_form extends \moodleform {
             $mform->addRule('userid', null, 'required', null, 'client');
         } else {
             $mform->addElement('select', 'groupid', $str('obsgroup'), $this->_customdata['groups']);
-            $mform->addHelpButton('groupid', 'obsgroup', 'report_evidencereporter');
+            $mform->addHelpButton('groupid', terms::help('obsgroup'), 'report_evidencereporter');
         }
         $mform->addElement('date_selector', 'observedate', $str('obsdate'));
         $mform->addElement('text', 'setting', $str('obssetting'), ['size' => 50, 'maxlength' => 255]);
         $mform->setType('setting', PARAM_TEXT);
-        $mform->addHelpButton('setting', 'obssetting', 'report_evidencereporter');
+        $mform->addHelpButton('setting', terms::help('obssetting'), 'report_evidencereporter');
         $mform->addElement('select', 'observerid', $str('obsobserver'), $this->_customdata['observers']);
         $this->add_action_buttons(true, $str('obsstart'));
     }

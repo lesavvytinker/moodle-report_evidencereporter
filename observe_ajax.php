@@ -36,6 +36,7 @@ $itemid = optional_param('itemid', 0, PARAM_INT);
 $session = observations::get_session($sessionid);
 [$course, $cm] = get_course_and_cm_from_cmid($session->cmid, 'checklist');
 require_login($course, false, $cm, false, true);
+\report_evidencereporter\local\terms::use_course((int) $course->id);
 require_sesskey();
 observations::require_session($session, $cm);
 

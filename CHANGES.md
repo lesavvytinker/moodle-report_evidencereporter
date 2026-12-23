@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.83.0 (2026-12-23)
+- **Fixed: learners had no way to reach Appeals or Work placements.** Both were only in the course's Reports menu, which
+  learners can't open. Learners now have **Appeals** in the course menu (in courses that deliver units), and **Work
+  placements** once they have a placement there. Staff still find them under Reports.
+- **Higher education wording throughout.** With the Higher education profile, pages, menus, emails, downloads and blank
+  guides now say student, marker, moderator, moderation and Achieved, with no RTO, ASQA or vocational standards. Course
+  pages follow the profile of the course's frameworks; site pages follow the site's. The top level of a framework is
+  called a **unit of study** (it was "learning outcome"). Each higher education string is the usual one with `_highered`
+  on the end, so any of them can be changed in Moodle's language customisation.
+- Menu items that don't apply are gone: SMS reconciliation without the Australian VET profile, and RA and LLN defaults
+  (and their line in the Rollover check) where reasonable adjustments aren't recorded.
+- Completed sample registers and review workbooks can be imported whichever profile's wording they were made with.
+- **Fixed: "Resubmit" for an assessment with no attempts left.** Learners now see **No attempts left** (My progress 0.1.2).
+
 ## 0.82.0 (2026-12-23)
 - **Multiple markers (Moodle 5.2 and later).** The evidence summary and attempt record show each marker, their own mark and
   its date, and how the final grade was worked out (average, highest, or set by hand). A marker taken off the learner

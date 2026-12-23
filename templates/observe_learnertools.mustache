@@ -21,13 +21,14 @@
 
     Example context (json):
     {
+        "lbl": {"obsmarkallforlearner": "Mark all Yes", "obsopenlearner": "One-learner view"},
         "userid": 7, "name": "Wade Waiting", "absent": false, "comment": "", "hascomment": false, "finished": false,
         "url": "https://example.com/report/evidencereporter/observe.php?session=4&userid=7"
     }
 }}
-<button type="button" class="btn btn-link p-0 er-obs-learnerbtn" data-action="learner" data-userid="{{userid}}" title="{{#str}} obsmarkallforlearner, report_evidencereporter {{/str}}" {{#finished}}disabled{{/finished}}>{{name}}</button>
+<button type="button" class="btn btn-link p-0 er-obs-learnerbtn" data-action="learner" data-userid="{{userid}}" title="{{lbl.obsmarkallforlearner}}" {{#finished}}disabled{{/finished}}>{{name}}</button>
 <div class="er-obs-learnertools small">
     <label class="me-2"><input type="checkbox" data-action="absent" data-userid="{{userid}}" {{#absent}}checked{{/absent}} {{#finished}}disabled{{/finished}}> {{#str}} obsabsent, report_evidencereporter {{/str}}</label>
     <button type="button" class="btn btn-link p-0 me-2 er-obs-overallbtn{{#hascomment}} er-obs-hascomment{{/hascomment}}" data-action="overall" data-userid="{{userid}}" data-learner="{{name}}" data-comment="{{comment}}" {{#finished}}disabled{{/finished}}>{{#str}} obsoverall, report_evidencereporter {{/str}}</button>
-    <a href="{{url}}">{{#str}} obsopenlearner, report_evidencereporter {{/str}}</a>
+    <a href="{{url}}">{{lbl.obsopenlearner}}</a>
 </div>

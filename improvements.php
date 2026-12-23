@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\improvements;
+use report_evidencereporter\local\terms;
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $status = optional_param('status', 'open', PARAM_ALPHA);
@@ -37,7 +38,7 @@ $download = optional_param('download', '', PARAM_ALPHA);
 
 admin_externalpage_setup('report_evidencereporter_improvements');
 require_capability(improvements::CAPABILITY, context_system::instance());
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $url = new moodle_url('/report/evidencereporter/improvements.php', ['status' => $status] + ($source ? ['source' => $source] : []));
 $PAGE->set_url($url);
 $userlink = function (int $userid): string {

@@ -30,6 +30,7 @@ use report_evidencereporter\form\default_form;
 use report_evidencereporter\form\default_import_form;
 use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
+use report_evidencereporter\local\terms;
 
 $contextid = required_param('contextid', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -39,6 +40,7 @@ $context = context::instance_by_id($contextid);
 if ($context->contextlevel == CONTEXT_COURSE) {
     $course = get_course($context->instanceid);
     require_login($course, false);
+    terms::use_course((int) $course->id);
     $PAGE->set_pagelayout('report');
     $placename = format_string($course->fullname, true, ['context' => $context]);
     $PAGE->set_heading($placename);
@@ -145,7 +147,7 @@ if ($data = $form->get_data()) {
     $changed = declaration_defaults::save($context, 0, default_form::to_values($data));
     redirect(
         $baseurl,
-        get_string($changed ? 'ddefsaved' : 'declnochanges', 'report_evidencereporter'),
+        terms::str($changed ? 'ddefsaved' : 'declnochanges'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -167,7 +169,7 @@ if ($action === 'import' && ($importdata = $importform->get_data())) {
 // Page.
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
-echo html_writer::div(get_string($iscourse ? 'ddefintrocourse' : 'ddefintrocategory', 'report_evidencereporter'), 'mb-3');
+echo html_writer::div(terms::str($iscourse ? 'ddefintrocourse' : 'ddefintrocategory'), 'mb-3');
 
 // What applies from above.
 $inherited = [];
@@ -204,7 +206,7 @@ if ($inherited) {
 }
 
 // Everyone.
-echo $OUTPUT->heading(get_string($iscourse ? 'ddefeveryonecourse' : 'ddefeveryonecategory', 'report_evidencereporter'), 4);
+echo $OUTPUT->heading(terms::str($iscourse ? 'ddefeveryonecourse' : 'ddefeveryonecategory'), 4);
 if ($everyone) {
     echo html_writer::div(s(declaration_defaults::describe($everyone, $context)), 'small text-muted mb-2');
 }

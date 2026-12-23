@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -33,7 +35,7 @@ class validation_judgements_form extends \moodleform {
      */
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
         $mform->addElement('hidden', 'action', 'judge');
@@ -54,7 +56,7 @@ class validation_judgements_form extends \moodleform {
         $mform->addElement('header', 'summaryheader', $str('validationsummary'));
         $mform->addElement('textarea', 'summary', $str('validationsummary'), ['rows' => 4, 'cols' => 70]);
         $mform->setType('summary', PARAM_TEXT);
-        $mform->addHelpButton('summary', 'validationsummary', 'report_evidencereporter');
+        $mform->addHelpButton('summary', terms::help('validationsummary'), 'report_evidencereporter');
         $this->add_action_buttons(false, $str('validationsavejudgements'));
     }
 }

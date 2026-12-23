@@ -77,9 +77,9 @@ class assessment_tool {
         $nys = terms::get('notsatisfactory');
         $competencies = $this->linked_competencies();
 
-        $html = '<h1>' . s(get_string('assessorguide', 'report_evidencereporter')) . ': '
+        $html = '<h1>' . s(terms::str('assessorguide')) . ': '
             . s($cm->get_formatted_name()) . '</h1>'
-            . '<p><small>' . s(get_string('assessmenttool_blank', 'report_evidencereporter', dates::date(time())))
+            . '<p><small>' . s(terms::str('assessmenttool_blank', dates::date(time())))
             . '</small></p>';
 
         // Tool details.
@@ -115,35 +115,35 @@ class assessment_tool {
         }
 
         // Blank learner and assessment details.
-        $html .= '<h2>' . s(get_string('assessmentdetails', 'report_evidencereporter')) . '</h2>'
+        $html .= '<h2>' . s(terms::str('assessmentdetails')) . '</h2>'
             . '<table border="1" cellpadding="6" width="100%">';
         foreach (['blank_learnername', 'blank_learnerid', 'blank_assessorname', 'blank_dates', 'blank_location'] as $key) {
-            $html .= $this->row(get_string($key, 'report_evidencereporter'), '');
+            $html .= $this->row(terms::str($key), '');
         }
         $html .= '</table>';
 
         // Instructions, conditions and the activity's settings.
         $individual = group_submissions::individual_evidence($cm);
         if ($individual && !$individual->ok) {
-            $this->reviewnotes[] = get_string('reviewnote_noindividual', 'report_evidencereporter');
+            $this->reviewnotes[] = terms::str('reviewnote_noindividual');
         }
         $intro = trim(strip_tags((string) ($instance->intro ?? ''))) !== ''
             ? $this->clean(format_module_intro($cm->modname, $instance, $cm->id, false)) : $this->notset();
         $html .= '<h2>' . s(get_string('assessorinstructions', 'report_evidencereporter')) . '</h2>'
             . '<table border="1" cellpadding="4" width="100%">'
-            . $this->row(get_string('toolinstructions', 'report_evidencereporter'), $this->text($details->instructions))
-            . $this->row(get_string('learnerinstructions', 'report_evidencereporter'), $intro)
+            . $this->row(terms::str('toolinstructions'), $this->text($details->instructions))
+            . $this->row(terms::str('learnerinstructions'), $intro)
             . $this->row(get_string('toolconditions', 'report_evidencereporter'), $this->text($details->conditions))
             . $this->row(get_string('toolresources', 'report_evidencereporter'), $this->text($details->resources))
             . ($individual ? $this->row(
-                get_string('toolindividual', 'report_evidencereporter'),
+                terms::str('toolindividual'),
                 $individual->note !== '' ? $this->text($individual->note) : $this->notset()
             ) : '')
             . $this->settings_rows($instance)
             . $this->row(get_string('gradepass', 'grades'), $this->pass_mark())
             . '</table>';
         if ($details->instructions === '') {
-            $this->reviewnotes[] = get_string('reviewnote_noinstructions', 'report_evidencereporter');
+            $this->reviewnotes[] = terms::str('reviewnote_noinstructions');
         }
         if ($details->conditions === '') {
             $this->reviewnotes[] = get_string('reviewnote_noconditions', 'report_evidencereporter');
@@ -153,7 +153,7 @@ class assessment_tool {
         $html .= '<h2>' . s(get_string('tooladjustments', 'report_evidencereporter')) . '</h2>'
             . '<p>' . $this->text($details->adjustments) . '</p>'
             . '<table border="1" cellpadding="6" width="100%"><tr><td><strong>'
-            . s(get_string('adjustmentsmade', 'report_evidencereporter')) . '</strong><br><br><br><br></td></tr></table>';
+            . s(terms::str('adjustmentsmade')) . '</strong><br><br><br><br></td></tr></table>';
         if ($details->adjustments === '') {
             $this->reviewnotes[] = get_string('reviewnote_noadjustments', 'report_evidencereporter');
         }
@@ -162,7 +162,7 @@ class assessment_tool {
                 $this->reviewnotes[] = get_string(
                     'reviewnote_example',
                     'report_evidencereporter',
-                    get_string('tool' . $field, 'report_evidencereporter')
+                    terms::str('tool' . $field)
                 );
             }
         }
@@ -179,32 +179,32 @@ class assessment_tool {
         // Evidence seen, outcome across attempts, feedback and sign-off.
         $attempts = $this->attempts_allowed($instance);
         $html .= '<h2>' . s(get_string('evidencecollected', 'report_evidencereporter')) . '</h2>'
-            . '<p><small>' . s(get_string('evidencecollected_help', 'report_evidencereporter')) . '</small></p>'
+            . '<p><small>' . s(terms::str('evidencecollected_help')) . '</small></p>'
             . '<table border="1" cellpadding="6" width="100%"><tr><td><br><br><br><br></td></tr></table>'
             . '<h2>' . s(get_string('outcomesummary', 'report_evidencereporter')) . '</h2>'
             . '<table border="1" cellpadding="6" width="100%" nobr="true"><tr style="background-color:#e9ecef;font-weight:bold;">'
             . '<td width="20%">' . s(get_string('attemptnumber', 'report_evidencereporter')) . '</td>'
             . '<td width="20%">' . s(get_string('date')) . '</td>'
             . '<td width="35%">' . s(get_string('attemptresult', 'report_evidencereporter')) . '</td>'
-            . '<td width="25%">' . s(get_string('assessorinitials', 'report_evidencereporter')) . '</td></tr>';
+            . '<td width="25%">' . s(terms::str('assessorinitials')) . '</td></tr>';
         for ($i = 1; $i <= $attempts; $i++) {
             $html .= '<tr><td width="20%">' . $i . '</td><td width="20%"></td><td width="35%">'
                 . $this->boxes($sat, $nys) . '</td><td width="25%"></td></tr>';
         }
         $html .= '</table>'
-            . '<h2>' . s(get_string('generalfeedback', 'report_evidencereporter')) . '</h2>'
+            . '<h2>' . s(terms::str('generalfeedback')) . '</h2>'
             . '<table border="1" cellpadding="6" width="100%"><tr><td><br><br><br><br><br><br></td></tr></table>'
             . '<h2>' . s(get_string('signoff', 'report_evidencereporter')) . '</h2>'
             . '<table border="1" cellpadding="6" width="100%" nobr="true">'
             . '<tr><td colspan="3" width="100%"><strong>' . s(get_string('taskoutcome', 'report_evidencereporter'))
             . '</strong>: ' . $this->boxes($sat, $nys) . '</td></tr>'
-            . $this->signature_row(get_string('assessordeclaration', 'report_evidencereporter'))
-            . $this->signature_row(get_string('learnerdeclaration', 'report_evidencereporter'))
+            . $this->signature_row(terms::str('assessordeclaration'))
+            . $this->signature_row(terms::str('learnerdeclaration'))
             . '</table>';
 
         if ($this->reviewnotes) {
             $html .= '<h2>' . s(get_string('reviewnotes', 'report_evidencereporter')) . '</h2>'
-                . '<p><small>' . s(get_string('reviewnotes_intro', 'report_evidencereporter')) . '</small></p><ul>'
+                . '<p><small>' . s(terms::str('reviewnotes_intro')) . '</small></p><ul>'
                 . implode('', array_map(fn($note) => '<li>' . s($note) . '</li>', $this->reviewnotes)) . '</ul>';
         }
         return $html;
@@ -338,11 +338,11 @@ class assessment_tool {
                 $scale->load_items();
                 $pass = (float) $item->gradepass > 0 ? ($scale->scale_items[(int) $item->gradepass - 1] ?? '') : '';
                 return s(implode(', ', $scale->scale_items))
-                    . ($pass !== '' ? '<br>' . s(get_string('passfrom', 'report_evidencereporter', $pass)) : '');
+                    . ($pass !== '' ? '<br>' . s(terms::str('passfrom', $pass)) : '');
             }
         }
         if ((float) $item->gradepass <= 0) {
-            $this->reviewnotes[] = get_string('reviewnote_nopassmark', 'report_evidencereporter');
+            $this->reviewnotes[] = terms::str('reviewnote_nopassmark');
             return $this->notset();
         }
         return s(format_float((float) $item->gradepass, 2) . ' / ' . format_float((float) $item->grademax, 2));
@@ -426,7 +426,7 @@ class assessment_tool {
             return '';
         }
         $text = fn(?string $value) => s(trim(html_to_text((string) $value, 0, false)));
-        $out = '<h2>' . s(get_string($method === 'rubric' ? 'blankrubric' : 'blankguide', 'report_evidencereporter'))
+        $out = '<h2>' . s(terms::str($method === 'rubric' ? 'blankrubric' : 'blankguide'))
             . ': ' . s(format_string($definition->name)) . '</h2>';
 
         if ($method === 'rubric') {

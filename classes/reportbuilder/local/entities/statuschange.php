@@ -23,6 +23,7 @@ use core_reportbuilder\local\filters\{date, select};
 use core_reportbuilder\local\report\{column, filter};
 use lang_string;
 use report_evidencereporter\local\{sms_export, status_log};
+use report_evidencereporter\local\terms;
 use report_evidencereporter\reportbuilder\local\filters\quarter;
 
 /**
@@ -123,7 +124,7 @@ class statuschange extends base {
     protected function get_all_filters(): array {
         $s = $this->get_table_alias(status_log::TABLE);
         $name = $this->get_entity_name();
-        $str = fn($key) => new lang_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::lang($key);
 
         $filters[] = (new filter(select::class, 'studentstatus', $str('statuschange_studentstatus'), $name, "{$s}.status"))
             ->add_joins($this->get_joins())

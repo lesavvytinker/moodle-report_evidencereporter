@@ -21,6 +21,7 @@ use report_evidencereporter\local\checklist_items;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\identity;
 use report_evidencereporter\local\observations;
+use report_evidencereporter\local\terms;
 use stdClass;
 
 /**
@@ -44,7 +45,7 @@ class checklist extends base {
 
     #[\Override]
     public function get_description(): string {
-        return get_string('sourcedesc_checklist', 'report_evidencereporter');
+        return terms::str('sourcedesc_checklist');
     }
 
     #[\Override]
@@ -117,7 +118,7 @@ class checklist extends base {
                     $pack->includes_feedback()
                 );
             if (!$pack->includes_feedback()) {
-                $html .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
+                $html .= '<p><em>' . s(terms::str('feedbackexcluded')) . '</em></p>';
             }
             $pack->add_content(
                 $folder . '/' . get_string('packchecklistrecord', 'report_evidencereporter') . '.pdf',

@@ -153,7 +153,7 @@ class credit_transfer {
             'issuer' => $record->issuer !== '' ? $record->issuer : get_string('ctissuerunknown', 'report_evidencereporter'),
             'achieved' => $record->achieved ? userdate((int) $record->achieved, get_string('strftimedatefullshort', 'langconfig'))
                 : get_string('ctdateunknown', 'report_evidencereporter'),
-            'verified' => get_string('ctverified_' . $record->verified, 'report_evidencereporter'),
+            'verified' => terms::str('ctverified_' . $record->verified),
         ];
         $text = get_string('ctsummary', 'report_evidencereporter', $a);
         return $record->note !== '' ? $text . ' ' . $record->note : $text;

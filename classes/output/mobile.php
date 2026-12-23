@@ -19,6 +19,7 @@ namespace report_evidencereporter\output;
 use report_evidencereporter\local\checklist_items;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\observations;
+use report_evidencereporter\local\terms;
 
 /**
  * Moodle app: observe learners on checklists. A course tab lists the checklists with their progress, open sessions
@@ -62,7 +63,7 @@ class mobile {
         global $DB, $USER;
         $courseid = (int) $args['courseid'];
         require_login($courseid, false, null, false, true);
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $learners = marking::get_learners($courseid);
         $checklists = [];
         $otherdata = [];
@@ -125,7 +126,7 @@ class mobile {
         [$course, $cm] = get_course_and_cm_from_cmid($session->cmid, 'checklist');
         require_login($course, false, $cm, false, true);
         observations::require_session($session, $cm);
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $open = (int) $session->status === observations::STATUS_OPEN;
         $learners = observations::learners((int) $session->id);
         $marks = observations::marks((int) $session->id);
@@ -210,7 +211,7 @@ class mobile {
      * @return string
      */
     private static function str(string $key, $a = null): string {
-        return s(get_string($key, 'report_evidencereporter', $a));
+        return s(terms::str($key, $a));
     }
 
     /**

@@ -56,7 +56,7 @@ class findings_import {
      */
     public static function preview(string $content, stdClass $validation): stdClass {
         global $DB;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $result = (object) ['rows' => [], 'error' => ''];
         $lines = self::read_csv($content);
         if (count($lines) < 2) {
@@ -64,11 +64,21 @@ class findings_import {
             return $result;
         }
         $header = array_map(fn($h) => \core_text::strtolower(trim((string) $h)), array_shift($lines));
+        // The register may have been downloaded in another profile's wording.
+        $find = function (string $key) use ($header) {
+            foreach (terms::every_wording($key) as $text) {
+                $at = array_search(\core_text::strtolower($text), $header, true);
+                if ($at !== false) {
+                    return $at;
+                }
+            }
+            return false;
+        };
         $col = [
             'number' => array_search('#', $header, true),
-            'unit' => array_search(\core_text::strtolower(terms::get('unit')), $header, true),
-            'findings' => array_search(\core_text::strtolower($str('samplefindings')), $header, true),
-            'confirmed' => array_search(\core_text::strtolower($str('sampleconfirmed')), $header, true),
+            'unit' => $find('term_unit'),
+            'findings' => $find('samplefindings'),
+            'confirmed' => $find('sampleconfirmed'),
         ];
         if ($col['number'] === false || $col['findings'] === false || $col['confirmed'] === false) {
             $result->error = $str('importfindingscolumns', (object) ['findings' => $str('samplefindings'),

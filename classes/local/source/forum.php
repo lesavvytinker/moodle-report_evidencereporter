@@ -39,7 +39,7 @@ class forum extends base {
 
     #[\Override]
     public function get_description(): string {
-        return get_string('sourcedesc_forum', 'report_evidencereporter');
+        return terms::str('sourcedesc_forum');
     }
 
     /**
@@ -70,7 +70,7 @@ class forum extends base {
                 'competencyid' => (int) $link->competencyid,
                 'activity' => $data->cm->get_formatted_name(),
                 'cmid' => (int) $link->cmid,
-                'count' => get_string('forumpostcount', 'report_evidencereporter', count($data->posts)),
+                'count' => terms::str('forumpostcount', count($data->posts)),
                 'html' => forum_posts::html(
                     $data,
                     $identity,
@@ -119,7 +119,7 @@ class forum extends base {
                     $pack->includes_feedback()
                 );
             if (!$pack->includes_feedback()) {
-                $html .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
+                $html .= '<p><em>' . s(terms::str('feedbackexcluded')) . '</em></p>';
             }
             $pack->add_content(
                 $folder . '/' . get_string('packforumposts', 'report_evidencereporter') . '.pdf',

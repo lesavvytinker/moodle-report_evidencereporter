@@ -48,7 +48,7 @@ class workshop extends base {
 
     #[\Override]
     public function get_description(): string {
-        return get_string('sourcedesc_workshop', 'report_evidencereporter');
+        return terms::str('sourcedesc_workshop');
     }
 
     #[\Override]

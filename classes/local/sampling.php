@@ -333,7 +333,7 @@ class sampling {
         switch ($spread) {
             case 'assessor':
                 $user = $pair->assessorid ? \core_user::get_user($pair->assessorid) : null;
-                return $user ? fullname($user) : get_string('samplenoassessor', 'report_evidencereporter');
+                return $user ? fullname($user) : terms::str('samplenoassessor');
             case 'result':
                 return $pair->result;
             case 'markband':
@@ -342,7 +342,7 @@ class sampling {
                 }
                 foreach (self::MARK_BANDS as $min => $name) {
                     if ($pair->mark >= $min) {
-                        return get_string('sample' . $name, 'report_evidencereporter');
+                        return terms::str('sample' . $name);
                     }
                 }
                 return '';
@@ -531,7 +531,7 @@ class sampling {
      * @return string[]
      */
     public static function cover_both(string $factor): array {
-        $str = fn($id) => get_string($id, 'report_evidencereporter');
+        $str = fn($id) => terms::str($id);
         return match ($factor) {
             'attempts' => [$str('samplecover_attempts_one'), $str('samplecover_attempts_more')],
             'support' => [$str('samplecover_support_none'), $str('samplecover_support_yes')],
@@ -553,7 +553,7 @@ class sampling {
         if (isset($pair->covervalues[$factor])) {
             return $pair->covervalues[$factor];
         }
-        $str = fn($id) => get_string($id, 'report_evidencereporter');
+        $str = fn($id) => terms::str($id);
         switch ($factor) {
             case 'assessor':
             case 'result':
@@ -645,7 +645,7 @@ class sampling {
      */
     public static function covers_text(stdClass $item): string {
         $covers = json_decode((string) ($item->covers ?? ''), true) ?: [];
-        return implode('; ', array_map(fn($c) => get_string('samplecover_' . $c[0], 'report_evidencereporter') . ': '
+        return implode('; ', array_map(fn($c) => terms::str('samplecover_' . $c[0]) . ': '
             . $c[1], $covers));
     }
 
@@ -661,7 +661,7 @@ class sampling {
         if (!$coverage) {
             return [];
         }
-        $str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+        $str = fn($id, $a = null) => terms::str($id, $a);
         $lines = [];
         foreach ($coverage['present'] ?? [] as $factor => $values) {
             $text = implode(', ', $values);
@@ -865,7 +865,7 @@ class sampling {
     public static function describe_filters(array $filters): array {
         global $DB;
         $rows = [];
-        $str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+        $str = fn($id, $a = null) => terms::str($id, $a);
         if ($filters['courseid']) {
             $rows[get_string('course')] = format_string((string) $DB->get_field(
                 'course',
@@ -921,7 +921,7 @@ class sampling {
      */
     public static function register_csv(int $sampleid, array $redact = [], array $fileforitem = []): string {
         global $DB;
-        $str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+        $str = fn($id, $a = null) => terms::str($id, $a);
         $rows = [['#', terms::get('learner'), get_string('username'), get_string('idnumber'), terms::get('unit'),
             get_string('course'), terms::get('assessor'), $str('sampleresult'), $str('samplemark'), $str('samplejudged'),
             $str('samplegroup'), $str('samplehow'), $str('samplestatus'), $str('sampleadjustments'), $str('samplelln'),
@@ -1004,7 +1004,7 @@ class sampling {
         $filters = self::normalise_filters(json_decode($sample->filters, true) ?: []);
         $identity = identity::from_flags((object) ['id' => 0], $redact);
         $creator = \core_user::get_user($sample->createdby);
-        $str = fn($id, $a = null) => get_string($id, 'report_evidencereporter', $a);
+        $str = fn($id, $a = null) => terms::str($id, $a);
         $items = self::get_items($sampleid);
         $active = array_filter($items, fn($i) => !$i->removed);
         $lines = [

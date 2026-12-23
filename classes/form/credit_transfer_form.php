@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -35,7 +37,7 @@ class credit_transfer_form extends \moodleform {
      */
     protected function definition(): void {
         $mform = $this->_form;
-        $str = fn($k) => get_string($k, 'report_evidencereporter');
+        $str = fn($k) => terms::str($k);
         $mform->addElement('hidden', 'courseid', $this->_customdata['courseid']);
         $mform->setType('courseid', PARAM_INT);
 
@@ -47,14 +49,14 @@ class credit_transfer_form extends \moodleform {
         $mform->addElement('text', 'issuer', $str('ctissuer'), ['size' => 50]);
         $mform->setType('issuer', PARAM_TEXT);
         $mform->addRule('issuer', null, 'required', null, 'client');
-        $mform->addHelpButton('issuer', 'ctissuer', 'report_evidencereporter');
+        $mform->addHelpButton('issuer', terms::help('ctissuer'), 'report_evidencereporter');
         $mform->addElement('date_selector', 'achieved', $str('ctachieved'), ['optional' => true]);
         $options = [];
         foreach (\report_evidencereporter\local\credit_transfer::VERIFIED as $v) {
             $options[$v] = $str('ctverified_' . $v);
         }
         $mform->addElement('select', 'verified', $str('ctverified'), $options);
-        $mform->addHelpButton('verified', 'ctverified', 'report_evidencereporter');
+        $mform->addHelpButton('verified', terms::help('ctverified'), 'report_evidencereporter');
         $mform->addElement('textarea', 'note', $str('ctnote'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('note', PARAM_TEXT);
         $this->add_action_buttons(false, $str('ctgrant'));

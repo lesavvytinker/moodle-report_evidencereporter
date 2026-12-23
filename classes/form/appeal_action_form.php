@@ -16,6 +16,8 @@
 
 namespace report_evidencereporter\form;
 
+use report_evidencereporter\local\terms;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -32,7 +34,7 @@ class appeal_action_form extends \moodleform {
     #[\Override]
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $action = $this->_customdata['action'];
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
@@ -56,7 +58,7 @@ class appeal_action_form extends \moodleform {
                 $mform->addRule('outcome', null, 'required', null, 'client');
                 $mform->addElement('textarea', 'nextsteps', $str('appealnextsteps'), ['rows' => 3, 'cols' => 60]);
                 $mform->setType('nextsteps', PARAM_TEXT);
-                $mform->addHelpButton('nextsteps', 'appealnextsteps', 'report_evidencereporter');
+                $mform->addHelpButton('nextsteps', terms::help('appealnextsteps'), 'report_evidencereporter');
                 $button = $str('appealdecide');
                 break;
             case 'withdraw':

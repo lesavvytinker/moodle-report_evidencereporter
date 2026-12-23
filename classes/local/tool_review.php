@@ -98,7 +98,7 @@ class tool_review {
     public static function facts(cm_info $cm): array {
         global $CFG, $DB;
         require_once($CFG->libdir . '/gradelib.php');
-        $str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+        $str = fn($key, $a = null) => terms::str($key, $a);
         $fact = fn(string $key, string $value, ?bool $ok = null, array $items = []) => [
             'label' => $str('toolfact_' . $key), 'value' => $value, 'ok' => $ok, 'items' => array_values($items)];
         $facts = [];

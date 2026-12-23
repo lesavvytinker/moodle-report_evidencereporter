@@ -184,7 +184,7 @@ class checklist_items {
      */
     public static function mark(stdClass $item, int $marking): string {
         if ($marking === self::MARKING_STUDENT) {
-            return $item->studentchecked ? get_string('checklistticked', 'report_evidencereporter') : '';
+            return $item->studentchecked ? terms::str('checklistticked') : '';
         }
         return match ($item->teachermark) {
             self::MARK_YES => get_string('yes'),

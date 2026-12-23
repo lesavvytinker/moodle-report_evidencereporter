@@ -25,12 +25,14 @@
 require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\reasonable_adjustments;
+use report_evidencereporter\local\terms;
 
 $cmid = required_param('cmid', PARAM_INT);
 $delete = optional_param('delete', 0, PARAM_INT);
 $confirm = optional_param('confirm', 0, PARAM_BOOL);
 [$course, $cm] = get_course_and_cm_from_cmid($cmid);
 require_login($course, false, $cm);
+terms::use_course((int) $course->id);
 $context = context_module::instance($cm->id);
 if (!reasonable_adjustments::available($cm)) {
     throw new moodle_exception('invalidcoursemodule');
@@ -82,12 +84,12 @@ $suggested = $canmanage ? reasonable_adjustments::get_suggestions($cm) : [];
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('adjustments', 'report_evidencereporter') . ': ' . $cm->get_formatted_name());
-echo html_writer::tag('p', get_string('adjustmentsintro', 'report_evidencereporter'), ['class' => 'text-muted']);
+echo html_writer::tag('p', terms::str('adjustmentsintro'), ['class' => 'text-muted']);
 if ($groupmode) {
     groups_print_activity_menu($cm, $url);
 }
 if (!$learners) {
-    echo $OUTPUT->notification(get_string('adjustmentsnonelearners', 'report_evidencereporter'), 'info');
+    echo $OUTPUT->notification(terms::str('adjustmentsnonelearners'), 'info');
     echo $OUTPUT->footer();
     die();
 }
@@ -120,7 +122,7 @@ foreach ($learners as $learner) {
             'source' => $suggestion->source, 'sourceid' => $suggestion->sourceid]);
         $rows[] = [s(reasonable_adjustments::type_label($suggestion->adjtype)) . html_writer::div(
             s(get_string('rasource_' . $suggestion->source, 'report_evidencereporter')) . ' · '
-                . s(get_string('adjustmentssuggested', 'report_evidencereporter')),
+                . s(terms::str('adjustmentssuggested')),
             'small text-warning'
         ), s($suggestion->details), '', '', '', html_writer::link(
             $confirmurl,

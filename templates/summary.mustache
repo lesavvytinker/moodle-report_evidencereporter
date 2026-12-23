@@ -21,6 +21,9 @@
 
     Example context (json):
     {
+        "lbl": {"packbuilding": "Building the pack.", "learnerreference": "Learner reference", "feedbackexcluded": "Left out.",
+            "adjustmentsnote": "Adjustments made.", "note": "Assessor note", "groupothers": "Other learners in the group",
+            "judgementnotice": "Judgement is the most recent rating."},
         "learnername": "Ethan Brown",
         "learnerusername": "erseed_s10",
         "learneridnumber": "ER-S10",
@@ -99,7 +102,7 @@
     <div class="er-controls er-noprint mb-4">
     <div class="mb-3 d-flex flex-wrap align-items-center">
         <button type="button" class="btn btn-primary me-2" data-action="report_evidencereporter-print">{{#str}} printsummary, report_evidencereporter {{/str}}</button>
-        <a class="btn btn-secondary me-4" href="{{packurl}}" data-action="report_evidencereporter-pack" title="{{#str}} packbuilding, report_evidencereporter {{/str}}">{{downloadpacklabel}}</a>
+        <a class="btn btn-secondary me-4" href="{{packurl}}" data-action="report_evidencereporter-pack" title="{{lbl.packbuilding}}">{{downloadpacklabel}}</a>
         <div class="form-check">
             <input type="checkbox" class="form-check-input" id="report_evidencereporter-includefeedback" checked data-action="report_evidencereporter-togglefeedback">
             <label class="form-check-label" for="report_evidencereporter-includefeedback">{{#str}} includefeedback, report_evidencereporter {{/str}}</label>
@@ -148,7 +151,7 @@
             <tr><th scope="row">{{terms.learner}}</th><td>{{learnername}}</td></tr>
             <tr><th scope="row">{{#str}} username {{/str}}</th><td>{{learnerusername}}</td></tr>
             {{#learneridnumber}}<tr><th scope="row">{{#str}} idnumber {{/str}}</th><td>{{.}}</td></tr>{{/learneridnumber}}
-            <tr><th scope="row">{{#str}} learnerreference, report_evidencereporter {{/str}}</th><td>{{learnerreference}}</td></tr>
+            <tr><th scope="row">{{lbl.learnerreference}}</th><td>{{learnerreference}}</td></tr>
             {{#scoperows}}<tr><th scope="row">{{label}}</th><td>{{value}}</td></tr>{{/scoperows}}
             <tr><th scope="row">{{#str}} generated, report_evidencereporter {{/str}}</th><td>{{generatedon}} &middot; {{generatedby}} &middot; {{sitename}}</td></tr>
             <tr><th scope="row">{{#str}} overview, report_evidencereporter {{/str}}</th><td>{{overviewtext}}</td></tr>
@@ -160,7 +163,7 @@
     {{/coursefilter}}
     {{#redactionnote}}<p class="er-redactionnote fst-italic">{{.}}</p>{{/redactionnote}}
     {{#frozennote}}<p class="er-frozennote fst-italic">{{#str}} frozenratings, report_evidencereporter {{/str}}</p>{{/frozennote}}
-    <p class="er-feedbackexcluded fst-italic small text-muted">{{#str}} feedbackexcluded, report_evidencereporter {{/str}}</p>
+    <p class="er-feedbackexcluded fst-italic small text-muted">{{lbl.feedbackexcluded}}</p>
     {{#restricted}}
         <div class="alert alert-info">{{#str}} restrictednotice, report_evidencereporter {{/str}}</div>
     {{/restricted}}
@@ -212,7 +215,7 @@
 
     {{#showadjustments}}
     <h3 class="h4 er-section" id="er-sec-adjustments">{{#str}} adjustmentsbyassessment, report_evidencereporter {{/str}}</h3>
-    <p class="small text-muted mb-1">{{#str}} adjustmentsnote, report_evidencereporter {{/str}}</p>
+    <p class="small text-muted mb-1">{{lbl.adjustmentsnote}}</p>
     {{#hasadjustments}}
     <table class="table table-sm table-bordered er-adjustments">
         <thead class="table-light">
@@ -347,7 +350,7 @@
                         {{#url}}<br><a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} viewevidence, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a><span class="er-printurl">{{.}}</span>{{/url}}
                     </td>
                     <td>{{ratinggiven}}</td>
-                    <td>{{assessor}}{{#credentials}}<br><span class="small text-muted er-credentials">{{.}}</span>{{/credentials}}{{#credentialstatus}}<br><span class="badge {{#credentiallapsed}}bg-danger{{/credentiallapsed}}{{^credentiallapsed}}bg-warning text-dark{{/credentiallapsed}} er-credentialstatus">{{.}}</span>{{/credentialstatus}}{{#note}}<br><span class="small">{{#str}} note, report_evidencereporter {{/str}}: {{{.}}}</span>{{/note}}</td>
+                    <td>{{assessor}}{{#credentials}}<br><span class="small text-muted er-credentials">{{.}}</span>{{/credentials}}{{#credentialstatus}}<br><span class="badge {{#credentiallapsed}}bg-danger{{/credentiallapsed}}{{^credentiallapsed}}bg-warning text-dark{{/credentiallapsed}} er-credentialstatus">{{.}}</span>{{/credentialstatus}}{{#note}}<br><span class="small">{{lbl.note}}: {{{.}}}</span>{{/note}}</td>
                     <td class="er-feedback">{{{feedback}}}{{#releasestatus}}<br><span class="small text-muted">{{.}}</span>{{/releasestatus}}</td>
                 </tr>
                 {{/evidence}}
@@ -373,7 +376,7 @@
             <tbody>
                 {{#attempts}}
                 <tr>
-                    <td>{{activity}}{{#group}}<br><span class="small text-muted er-group">{{#str}} groupsubmission, report_evidencereporter {{/str}}: {{.}}{{#groupmembers}}<br>{{#str}} groupothers, report_evidencereporter {{/str}}: {{.}}{{/groupmembers}}</span>{{#groupwarning}}<br><span class="small er-groupwarning"><strong>{{.}}</strong></span>{{/groupwarning}}{{/group}}{{#url}}<br><a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} viewattempt, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a><span class="er-printurl">{{.}}</span>{{/url}}{{#historyurl}}<br><a href="{{.}}" class="er-link er-noprint">{{#str}} historylink, report_evidencereporter {{/str}}</a>{{/historyurl}}</td>
+                    <td>{{activity}}{{#group}}<br><span class="small text-muted er-group">{{#str}} groupsubmission, report_evidencereporter {{/str}}: {{.}}{{#groupmembers}}<br>{{lbl.groupothers}}: {{.}}{{/groupmembers}}</span>{{#groupwarning}}<br><span class="small er-groupwarning"><strong>{{.}}</strong></span>{{/groupwarning}}{{/group}}{{#url}}<br><a href="{{.}}" class="er-link" target="_blank" rel="noopener">{{#str}} viewattempt, report_evidencereporter {{/str}}<span class="visually-hidden"> {{#str}} opensinnewwindowbracketed {{/str}}</span></a><span class="er-printurl">{{.}}</span>{{/url}}{{#historyurl}}<br><a href="{{.}}" class="er-link er-noprint">{{#str}} historylink, report_evidencereporter {{/str}}</a>{{/historyurl}}</td>
                     <td>{{label}}</td>
                     <td>{{graded}}{{#submitted}}<br><span class="small text-muted">{{#str}} timesubmitted, report_evidencereporter {{/str}}: {{.}}</span>{{/submitted}}</td>
                     <td>{{grade}}</td>
@@ -487,7 +490,7 @@
                 <tr><td>{{#str}} reviewedby, report_evidencereporter {{/str}}: ______________________________</td><td>{{#str}} signature, report_evidencereporter {{/str}}: ______________________</td><td>{{#str}} date {{/str}}: ____________</td></tr>
             </tbody>
         </table>
-        <p class="small text-muted">{{#str}} judgementnotice, report_evidencereporter {{/str}}</p>
+        <p class="small text-muted">{{lbl.judgementnotice}}</p>
         <p class="small text-muted">{{#str}} linknotice, report_evidencereporter {{/str}}</p>
     </div>
     {{/showsignoff}}

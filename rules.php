@@ -25,12 +25,14 @@
 require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\rule_outcomes;
+use report_evidencereporter\local\terms;
 
 $contextid = required_param('contextid', PARAM_INT);
 $context = context::instance_by_id($contextid, MUST_EXIST);
 if ($context instanceof context_course) {
     $course = get_course($context->instanceid);
     require_login($course, false);
+    terms::use_course((int) $course->id);
     $name = format_string($course->fullname, true, ['context' => $context]);
 } else if ($context instanceof context_coursecat) {
     require_login();
@@ -44,7 +46,7 @@ if (!rule_outcomes::can_manage($context)) {
     require_capability(rule_outcomes::CAPABILITY, $context);
     throw new moodle_exception('competenciesarenotenabled', 'core_competency');
 }
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 $url = new moodle_url('/report/evidencereporter/rules.php', ['contextid' => $context->id]);
 $PAGE->set_url($url);
 $PAGE->set_context($context);

@@ -44,7 +44,7 @@ $listurl = new moodle_url('/report/evidencereporter/sampling.php');
 if (!\core_competency\api::is_enabled()) {
     throw new moodle_exception('competenciesarenotenabled', 'core_competency');
 }
-$str = fn($key, $a = null) => get_string($key, 'report_evidencereporter', $a);
+$str = fn($key, $a = null) => terms::str($key, $a);
 
 // The list of samples, and a form to draw a new one.
 if (!$id) {

@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 use report_evidencereporter\local\placements;
+use report_evidencereporter\local\terms;
 
 /**
  * Form: set up or change a learner's work placement: the workplace, the supervisor (whose email gets the sign-off
@@ -34,7 +35,7 @@ class placement_form extends \moodleform {
     #[\Override]
     protected function definition() {
         $mform = $this->_form;
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
         $mform->addElement('hidden', 'courseid');
@@ -54,7 +55,7 @@ class placement_form extends \moodleform {
         $mform->addElement('text', 'supervisoremail', $str('plcsupervisoremail'), ['size' => 40, 'maxlength' => 255]);
         $mform->setType('supervisoremail', PARAM_RAW_TRIMMED);
         $mform->addRule('supervisoremail', null, 'required', null, 'client');
-        $mform->addHelpButton('supervisoremail', 'plcsupervisoremail', 'report_evidencereporter');
+        $mform->addHelpButton('supervisoremail', terms::help('plcsupervisoremail'), 'report_evidencereporter');
         $mform->addElement('text', 'supervisorrole', $str('plcsupervisorrole'), ['size' => 40, 'maxlength' => 255]);
         $mform->setType('supervisorrole', PARAM_TEXT);
         $mform->addElement('text', 'supervisorphone', $str('plcsupervisorphone'), ['size' => 20, 'maxlength' => 50]);
@@ -63,7 +64,7 @@ class placement_form extends \moodleform {
         $mform->addElement('date_selector', 'enddate', $str('plcend'), ['optional' => true]);
         $mform->addElement('text', 'hoursrequired', $str('plchoursrequired'), ['size' => 6]);
         $mform->setType('hoursrequired', PARAM_RAW_TRIMMED);
-        $mform->addHelpButton('hoursrequired', 'plchoursrequired', 'report_evidencereporter');
+        $mform->addHelpButton('hoursrequired', terms::help('plchoursrequired'), 'report_evidencereporter');
         $mform->addElement('textarea', 'notes', $str('plcnotes'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
         $this->add_action_buttons(true);
@@ -72,7 +73,7 @@ class placement_form extends \moodleform {
     #[\Override]
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $str = fn($key) => terms::str($key);
         if (empty($this->_customdata['editing']) && !isset($this->_customdata['learners'][(int) ($data['userid'] ?? 0)])) {
             $errors['userid'] = get_string('required');
         }

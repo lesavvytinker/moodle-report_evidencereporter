@@ -29,4 +29,8 @@ $callbacks = [
         'hook' => \core\hook\output\before_http_headers::class,
         'callback' => [\report_evidencereporter\hook_callbacks::class, 'before_http_headers'],
     ],
+    [
+        'hook' => \core\hook\navigation\secondary_extend::class,
+        'callback' => [\report_evidencereporter\hook_callbacks::class, 'secondary_extend'],
+    ],
 ];
