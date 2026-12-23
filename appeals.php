@@ -239,7 +239,7 @@ foreach ($details as $label => $value) {
 }
 echo html_writer::table($table);
 
-if ((int) $appeal->assessorid === (int) $USER->id && in_array($appeal->status, appeals::OPEN, true)) {
+if (in_array((int) $USER->id, appeals::original_assessors($appeal), true) && in_array($appeal->status, appeals::OPEN, true)) {
     echo $OUTPUT->notification($str('appealyouassessed'), 'info', false);
 }
 $buttons = [];

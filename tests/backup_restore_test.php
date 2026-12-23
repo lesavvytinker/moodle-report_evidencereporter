@@ -90,7 +90,7 @@ final class backup_restore_test extends \advanced_testcase {
         $assign = $gen->create_module('assign', ['course' => $course->id, 'name' => 'AT1 Report']);
         $survey = $gen->create_module('feedback', ['course' => $course->id, 'name' => 'AT1 feedback']);
         tool_details::save((int) $assign->cmid, (object) ['toolversion' => 'v3.1', 'reviewdate' => 1795000000,
-            'reviewedby' => 'Bobby Doona', 'conditions' => 'Simulated workplace']);
+            'reviewedby' => 'Bobby Doona', 'conditions' => 'Simulated workplace', 'individual' => 'Two questions each']);
         feedback_surveys::save_from_form((object) ['coursemodule' => $survey->cmid, 'modulename' => 'feedback',
             feedback_surveys::FIELD => $assign->cmid]);
 
@@ -105,6 +105,7 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertEquals(1795000000, $tool->reviewdate);
         $this->assertSame('Bobby Doona', $tool->reviewedby);
         $this->assertSame('Simulated workplace', $tool->conditions);
+        $this->assertSame('Two questions each', $tool->individual);
         $this->assertSame([], tool_details::get_missing_fields((int) $newassign->id));
         $this->assertSame([(int) $newsurvey->id => (int) $newassign->id], feedback_surveys::get_links($newcourseid));
         // The original keeps its own.

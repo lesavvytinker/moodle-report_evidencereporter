@@ -553,8 +553,16 @@ class summary {
                 }
                 $group = $raw->modname === 'assign'
                     ? group_submissions::get((int) $link->cmid, $userid, (int) $attempt->attemptno) : null;
+                $markers = $raw->modname === 'assign' && $attempt->canseeunreleased
+                    ? multiple_markers::get((int) $raw->attemptid, (int) $raw->gradeitemid) : null;
                 $result[$link->competencyid][] = (object) [
                     'activity' => $activity,
+                    'markers' => $markers ? multiple_markers::lines($markers, $identity) : [],
+                    'markersmethod' => $markers ? get_string(
+                        'markersfinal',
+                        'report_evidencereporter',
+                        $markers->method
+                    ) : '',
                     'group' => $group ? group_submissions::label($group, $identity) : '',
                     'groupmembers' => $group ? group_submissions::members_text($group, $identity) : '',
                     'groupwarning' => $group ? group_submissions::warning($group) : '',

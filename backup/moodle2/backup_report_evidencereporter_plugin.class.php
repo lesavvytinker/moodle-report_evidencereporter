@@ -36,7 +36,7 @@ class backup_report_evidencereporter_plugin extends backup_plugin {
         $plugin->add_child($wrapper);
 
         $tool = new backup_nested_element('tool', ['id'], ['toolversion', 'reviewdate', 'reviewedby', 'conditions',
-            'resources', 'instructions', 'adjustments', 'timemodified']);
+            'resources', 'instructions', 'adjustments', 'individual', 'timemodified']);
         $wrapper->add_child($tool);
         $tool->set_source_table('report_evidencereporter_tool', ['cmid' => backup::VAR_MODID]);
 

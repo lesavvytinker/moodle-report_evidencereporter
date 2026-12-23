@@ -175,6 +175,55 @@ class group_submissions {
     }
 
     /**
+     * How each learner's own contribution to a group assignment is judged: a note in the tool details, or another
+     * assessment of the same unit that each learner does individually (a checklist, quiz or assignment, for example).
+     *
+     * @param \cm_info $cm
+     * @return stdClass|null Null when it isn't a group assignment, or: note, units (label => names of the individual
+     *                       assessments), missing (labels of units with none), ok (bool)
+     */
+    public static function individual_evidence(\cm_info $cm): ?stdClass {
+        global $DB;
+        if (!self::get_assign((int) $cm->id)) {
+            return null;
+        }
+        $note = tool_details::get((int) $cm->id)->individual;
+        $links = $DB->get_records_sql(
+            "SELECT mc.id, mc.cmid, c.id AS competencyid, c.path, a.teamsubmission
+               FROM {competency_modulecomp} mc
+               JOIN {course_modules} cm ON cm.id = mc.cmid
+               JOIN {modules} m ON m.id = cm.module
+               JOIN {competency} c ON c.id = mc.competencyid
+          LEFT JOIN {assign} a ON a.id = cm.instance AND m.name = 'assign'
+              WHERE cm.course = :courseid AND cm.deletioninprogress = 0",
+            ['courseid' => $cm->course]
+        );
+        $modinfo = get_fast_modinfo($cm->course);
+        $tools = tool_details::get_modnames();
+        $result = (object) ['note' => tool_details::is_example($note) ? '' : trim($note), 'units' => [], 'missing' => []];
+        foreach (marking::get_units((int) $cm->course) as $unit) {
+            $here = array_filter($links, fn($l) => (int) $l->competencyid === (int) $unit->id
+                || str_contains($l->path, '/' . $unit->id . '/'));
+            if (!in_array((int) $cm->id, array_map(fn($l) => (int) $l->cmid, $here), true)) {
+                continue;
+            }
+            $names = [];
+            foreach ($here as $link) {
+                $other = $modinfo->cms[$link->cmid] ?? null;
+                if ($other && empty($link->teamsubmission) && in_array($other->modname, $tools, true)) {
+                    $names[(int) $other->id] = $other->get_formatted_name();
+                }
+            }
+            $result->units[$unit->label] = array_values($names);
+            if (!$names) {
+                $result->missing[] = $unit->label;
+            }
+        }
+        $result->ok = $result->note !== '' || ($result->units && !$result->missing);
+        return $result;
+    }
+
+    /**
      * Redacting a learner's documents: also redact the learners they submitted with, whose names can be in the group's
      * work and feedback.
      *

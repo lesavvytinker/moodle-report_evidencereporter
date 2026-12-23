@@ -783,6 +783,19 @@ Moodle only knows who is in a group *now*. If a learner joined after the work wa
 their group's submission can't be found, the record says so and a person should check. Avoid changing groups once they've
 submitted. Redacting names also redacts the other learners in the group, but not inside uploaded files.
 
+Learners are still judged one by one. The pre-use review warns when nothing shows each learner's own contribution: fill in
+*How each learner's contribution is judged* in the assessment tool details, or have another assessment for every unit the
+group assignment covers that each learner does on their own.
+
+## Multiple markers
+
+Moodle 5.2 and later can have several markers for an assignment (marking workflow and marker allocation on, *Markers* 2 or
+more). Evidence Reporter shows staff each marker's mark, its date, and how the final grade was worked out, on the evidence
+summary and attempt record. The marking page shows how many markers are done, and work you've given your mark for stops
+counting as waiting for you. Every marker counts as having assessed the learner, for appeals and validation. Moodle keeps
+one feedback comment for the final grade, shared by the markers. Earlier versions of Moodle keep only the final grade and
+who saved it.
+
 ## Printable evidence summary
 
 Each learner has a **Competency evidence summary**, suitable for printing or saving as a PDF to hand to an auditor. Open it from:

@@ -123,6 +123,10 @@ class assessment_tool {
         $html .= '</table>';
 
         // Instructions, conditions and the activity's settings.
+        $individual = group_submissions::individual_evidence($cm);
+        if ($individual && !$individual->ok) {
+            $this->reviewnotes[] = get_string('reviewnote_noindividual', 'report_evidencereporter');
+        }
         $intro = trim(strip_tags((string) ($instance->intro ?? ''))) !== ''
             ? $this->clean(format_module_intro($cm->modname, $instance, $cm->id, false)) : $this->notset();
         $html .= '<h2>' . s(get_string('assessorinstructions', 'report_evidencereporter')) . '</h2>'
@@ -131,6 +135,10 @@ class assessment_tool {
             . $this->row(get_string('learnerinstructions', 'report_evidencereporter'), $intro)
             . $this->row(get_string('toolconditions', 'report_evidencereporter'), $this->text($details->conditions))
             . $this->row(get_string('toolresources', 'report_evidencereporter'), $this->text($details->resources))
+            . ($individual ? $this->row(
+                get_string('toolindividual', 'report_evidencereporter'),
+                $individual->note !== '' ? $this->text($individual->note) : $this->notset()
+            ) : '')
             . $this->settings_rows($instance)
             . $this->row(get_string('gradepass', 'grades'), $this->pass_mark())
             . '</table>';
@@ -253,6 +261,17 @@ class assessment_tool {
                 get_string('submissiontypes', 'report_evidencereporter'),
                 $types ? s(implode(', ', $types)) : s(get_string('none'))
             );
+            if (!empty($instance->teamsubmission)) {
+                $rows .= $this->row(get_string('teamsubmission', 'mod_assign'), s(get_string('yes')));
+            }
+            $markers = multiple_markers::count($instance);
+            if ($markers > 1) {
+                $rows .= $this->row(get_string('markers', 'report_evidencereporter'), s(get_string(
+                    'markerscount',
+                    'report_evidencereporter',
+                    ['count' => $markers, 'method' => multiple_markers::method_text($instance)]
+                )));
+            }
         }
         try {
             $dates = \core\activity_dates::get_dates_for_module($this->cm, 0);

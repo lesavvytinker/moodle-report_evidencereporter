@@ -735,6 +735,19 @@ class validation {
         foreach ($validators as $validator) {
             $involved = false;
             $userid = (int) $validator->userid;
+            // Also anything they gave one of several marks for, without giving the unit's result.
+            foreach ($userid ? $items : [] as $item) {
+                if (
+                    (int) $item->assessorid !== $userid && multiple_markers::marked_unit(
+                        $userid,
+                        (int) $item->userid,
+                        (int) $item->courseid,
+                        (int) $item->competencyid
+                    )
+                ) {
+                    $assessed[$userid][] = $item;
+                }
+            }
             if ($userid && !empty($assessed[$userid])) {
                 $warnings[] = get_string(
                     'validationwarnassessed',

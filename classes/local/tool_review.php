@@ -37,7 +37,7 @@ class tool_review {
     public const CHECKS = [
         'validity' => ['competencies', 'unitcoverage', 'uncovered'],
         'sufficiency' => ['onlysource', 'gradepass'],
-        'authenticity' => ['statement', 'submissiontypes'],
+        'authenticity' => ['statement', 'submissiontypes', 'individual'],
         'currency' => ['toolversion', 'reviewdate', 'lastchanged'],
         'reliability' => ['instructions', 'guidenotes', 'workflow'],
         'fairness' => ['adjustments', 'declarations'],
@@ -171,11 +171,26 @@ class tool_review {
             )) : $str('toolfactnone');
             $attempts = (int) $instance->maxattempts === -1 ? $str('toolfactunlimited') : (string) (int) $instance->maxattempts;
             $workflow = empty($instance->markingworkflow) ? get_string('no') : get_string('yes');
+            $markers = multiple_markers::count($instance);
+            if ($markers > 1) {
+                $workflow .= '. ' . $str('markerscount', ['count' => $markers,
+                    'method' => multiple_markers::method_text($instance)]);
+            }
         } else if ($cm->modname === 'quiz' && $instance) {
             $attempts = (int) $instance->attempts === 0 ? $str('toolfactunlimited') : (string) (int) $instance->attempts;
         }
         $facts['statement'] = $fact('statement', $statement, $statementok);
         $facts['submissiontypes'] = $fact('submissiontypes', $types);
+        // Learners submitting in groups are still judged one by one.
+        $individual = group_submissions::individual_evidence($cm);
+        if ($individual) {
+            $lines = [];
+            foreach ($individual->units as $label => $names) {
+                $lines[] = $label . ': ' . ($names ? implode(', ', $names) : $str('toolfactnone'));
+            }
+            $value = $individual->note !== '' ? $individual->note : $str($individual->ok ? 'individualother' : 'individualnone');
+            $facts['individual'] = $fact('individual', $value, $individual->ok, $lines);
+        }
         $facts['attempts'] = $fact('attempts', $attempts);
         $facts['workflow'] = $fact('workflow', $workflow);
 

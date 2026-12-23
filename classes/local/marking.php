@@ -260,7 +260,9 @@ class marking {
      * @param int[] $userids
      * @return array userid => stdClass: status, days (waiting, or null), age, submitted (time or null), graded (time or
      *               null), grade (text), attempt (e.g. "Attempt 2 of 3", or ''), noattemptsleft (bool: Not satisfactory
-     *               on the last attempt), url, adjustments (count), toconfirm
+     *               on the last attempt), markers (e.g. "1 of 2 markers done", or ''), minedone (bool: the current user
+     *               has given their mark and another marker hasn't), groupwaiting (bool: submitted, but not yet by the
+     *               rest of the group), url, adjustments (count), toconfirm
      *               (count), adjustmentsurl (null when the activity doesn't record them)
      */
     public static function get_cells(cm_info $cm, array $userids): array {
@@ -306,6 +308,7 @@ class marking {
             $hasfeedback = !empty($fact->feedback) || ($grade && trim(strip_tags((string) $grade->feedback)) !== '');
             $cell = (object) ['status' => self::STATUS_NOTSUBMITTED, 'days' => null, 'age' => null,
                 'submitted' => $submitted, 'graded' => $gradedtime, 'grade' => '',
+                'markers' => '', 'minedone' => false, 'groupwaiting' => !empty($fact->groupwaiting),
                 'attempt' => $fact->attempt ?? '', 'url' => self::marking_url($cm, $userid, $fact)->out(false),
                 'adjustments' => count($recorded[$userid] ?? []) ?: (!empty($declared[$userid]->ra) ? 1 : 0),
                 // Moodle overrides or extensions to consider, while RA isn't answered yet.
@@ -323,6 +326,13 @@ class marking {
                 $cell->status = self::STATUS_TOMARK;
                 $cell->days = max(0, (int) floor(($now - $submitted) / DAYSECS));
                 $cell->age = self::age($cell->days);
+                if (!empty($fact->markers)) {
+                    $m = $fact->markers;
+                    $cell->minedone = $m->mine && $m->done < $m->count;
+                    $cell->markers = get_string($m->done >= $m->count ? 'markersalldone' : ($cell->minedone
+                        ? 'markersminedone' : 'markersdone'), 'report_evidencereporter', ['done' => $m->done,
+                            'count' => $m->count]);
+                }
             } else if ($gradevalue !== null) {
                 $pass = $item && (float) $item->gradepass > 0 ? $gradevalue + 0.00001 >= (float) $item->gradepass : null;
                 if ($pass === false && !$hasfeedback) {
@@ -363,6 +373,58 @@ class marking {
     }
 
     /**
+     * Learners' submissions in a group assignment: submitted when the group's submission is, whichever learner sent it.
+     *
+     * When every learner in the group has to submit, one who has is waiting for the others, not for marking.
+     *
+     * @param cm_info $cm
+     * @param stdClass $assign The assign record
+     * @param int[] $userids
+     * @param stdClass[] $rows userid => the learner's own row, where there is one
+     * @return stdClass[] userid => row
+     */
+    private static function group_rows(cm_info $cm, stdClass $assign, array $userids, array $rows): array {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        $api = new \assign(context_module::instance($cm->id), $cm, get_course($cm->course));
+        $groups = [];
+        foreach (
+            $DB->get_records('assign_submission', ['assignment' => $assign->id, 'userid' => 0, 'latest' => 1]) as $submission
+        ) {
+            $groups[(int) $submission->groupid] = $submission;
+        }
+        foreach ($userids as $userid) {
+            $group = $api->get_submission_group($userid);
+            $submission = $groups[$group ? (int) $group->id : 0] ?? null;
+            if (!$submission) {
+                // Their group hasn't submitted, or they've changed groups since: only their own row to go on.
+                continue;
+            }
+            $row = $rows[$userid] ?? null;
+            if (!$row) {
+                if ($submission->status !== 'submitted') {
+                    continue;
+                }
+                // Joined the group later, or never opened the assignment: the group's submission is theirs too.
+                $grade = $DB->get_record('assign_grades', ['assignment' => $assign->id, 'userid' => $userid,
+                    'attemptnumber' => $submission->attemptnumber]);
+                $row = (object) ['userid' => $userid, 'attemptnumber' => $submission->attemptnumber,
+                    'gradeid' => $grade->id ?? null, 'grade' => $grade->grade ?? null,
+                    'gradedtime' => $grade->timemodified ?? null, 'workflowstate' => (string) $DB->get_field(
+                        'assign_user_flags',
+                        'workflowstate',
+                        ['assignment' => $assign->id, 'userid' => $userid]
+                    )];
+            }
+            $row->groupwaiting = ($row->status ?? '') === 'submitted' && $submission->status !== 'submitted';
+            $row->status = $submission->status;
+            $row->timemodified = $submission->timemodified;
+            $rows[$userid] = $row;
+        }
+        return $rows;
+    }
+
+    /**
      * What each activity type knows about learners' submissions and marking.
      *
      * @param cm_info $cm
@@ -377,7 +439,7 @@ class marking {
         $facts = [];
         switch ($cm->modname) {
             case 'assign':
-                $assign = $DB->get_record('assign', ['id' => $cm->instance], 'id, markingworkflow, maxattempts, teamsubmission');
+                $assign = $DB->get_record('assign', ['id' => $cm->instance]);
                 $rows = $DB->get_records_sql("SELECT s.userid, s.status, s.timemodified, s.attemptnumber,
                                                      g.id AS gradeid, g.grade, g.timemodified AS gradedtime,
                                                      f.workflowstate
@@ -388,7 +450,11 @@ class marking {
                                                      AND f.userid = s.userid
                                                WHERE s.assignment = :instance AND s.latest = 1 AND s.groupid = 0
                                                      AND s.userid {$insql}", $params);
+                if ($assign->teamsubmission) {
+                    $rows = self::group_rows($cm, $assign, $userids, $rows);
+                }
                 $gradeids = array_filter(array_map(fn($r) => (int) $r->gradeid, $rows));
+                $markers = multiple_markers::progress($assign, array_map(fn($r) => (int) $r->gradeid, $rows));
                 $comments = [];
                 if ($gradeids && $DB->get_manager()->table_exists('assignfeedback_comments')) {
                     [$gsql, $gparams] = $DB->get_in_or_equal($gradeids, SQL_PARAMS_NAMED, 'mkg');
@@ -420,6 +486,9 @@ class marking {
                             'no' => (int) $row->attemptnumber + 1, 'max' => $max > 0 ? $max : '∞']),
                         'attemptno' => (int) $row->attemptnumber + 1,
                         'maxattempts' => $max > 0 ? $max : 0,
+                        'markers' => $markers[(int) $row->userid] ?? null,
+                        'inprogress' => !empty($row->groupwaiting),
+                        'groupwaiting' => !empty($row->groupwaiting),
                     ];
                 }
                 break;
@@ -584,7 +653,8 @@ class marking {
                 $cell = $cells[$cmid][$userid];
                 $row->cells[$cmid] = $cell;
                 $row->declmissing += empty($cell->declmissing) ? 0 : 1;
-                $p = $cell->status === self::STATUS_TOMARK ? $agepriority[$cell->age] : ($priority[$cell->status] ?? 0);
+                $p = $cell->minedone ? 5 : ($cell->status === self::STATUS_TOMARK ? $agepriority[$cell->age]
+                    : ($priority[$cell->status] ?? 0));
                 $row->priority = max($row->priority, $p);
                 $row->maxdays = max($row->maxdays, (int) $cell->days);
             }
@@ -749,7 +819,8 @@ class marking {
             'toconfirm' => 0, 'ready' => 0, 'torecord' => 0, 'observe' => 0, 'observeamber' => 0, 'observered' => 0];
         foreach ($rows as $row) {
             foreach ($row->cells as $cell) {
-                if ($cell->status === self::STATUS_TOMARK) {
+                // Not when this marker's part is done, and it's waiting for another marker.
+                if ($cell->status === self::STATUS_TOMARK && empty($cell->minedone)) {
                     $counts->tomark++;
                     if ($cell->age === self::AGE_AMBER) {
                         $counts->amber++;

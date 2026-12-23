@@ -145,6 +145,19 @@ class appeals {
     }
 
     /**
+     * Who made the decision appealed: the assessor who gave the result, and anyone who gave one of several marks for it.
+     *
+     * @param stdClass $appeal
+     * @return int[] User IDs
+     */
+    public static function original_assessors(stdClass $appeal): array {
+        return array_values(array_unique(array_filter(array_merge(
+            [(int) $appeal->assessorid],
+            multiple_markers::marker_ids((int) $appeal->cmid, (int) $appeal->userid)
+        ))));
+    }
+
+    /**
      * May the current user record the outcome: its reviewer, or a manager who isn't the original assessor?
      *
      * @param stdClass $appeal
@@ -155,7 +168,7 @@ class appeals {
         if (!in_array($appeal->status, self::OPEN, true) || !$appeal->reviewerid) {
             return false;
         }
-        if ((int) $appeal->assessorid === (int) $USER->id) {
+        if (in_array((int) $USER->id, self::original_assessors($appeal), true)) {
             return false;
         }
         return (int) $appeal->reviewerid === (int) $USER->id || self::can_manage((int) $appeal->courseid);
@@ -269,8 +282,9 @@ class appeals {
             true
         );
         $names = [];
+        $assessors = self::original_assessors($appeal);
         foreach ($users as $user) {
-            if ((int) $user->id !== (int) $appeal->assessorid && (int) $user->id !== (int) $appeal->userid) {
+            if (!in_array((int) $user->id, $assessors, true) && (int) $user->id !== (int) $appeal->userid) {
                 $names[(int) $user->id] = fullname($user);
             }
         }
@@ -289,7 +303,10 @@ class appeals {
         if (!in_array($appeal->status, self::OPEN, true)) {
             throw new \moodle_exception('appealclosed', 'report_evidencereporter');
         }
-        if (!$reviewerid || $reviewerid === (int) $appeal->assessorid || $reviewerid === (int) $appeal->userid) {
+        if (
+            !$reviewerid || in_array($reviewerid, self::original_assessors($appeal), true)
+                || $reviewerid === (int) $appeal->userid
+        ) {
             throw new \moodle_exception('appealreviewerindependent', 'report_evidencereporter');
         }
         $now = time();

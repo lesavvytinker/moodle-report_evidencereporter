@@ -138,6 +138,7 @@ foreach ($grid->rows as $row) {
             'age' => $cell->age,
             'label' => $label,
             'grade' => $cell->grade,
+            'markers' => $cell->groupwaiting ? get_string('markinggroupwaiting', 'report_evidencereporter') : $cell->markers,
             'attempt' => in_array($cell->status, [marking::STATUS_NOTSUBMITTED, marking::STATUS_NOTMARKED]) ? '' : $cell->attempt,
             // With "Check before marking" on, a learner with something still to do goes through the checklist first.
             'url' => $checkbefore && (!$toolcomplete[$cmid] || !empty($cell->declmissing))

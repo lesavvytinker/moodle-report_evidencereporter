@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.82.0 (2026-12-23)
+- **Multiple markers (Moodle 5.2 and later).** The evidence summary and attempt record show each marker, their own mark and
+  its date, and how the final grade was worked out (average, highest, or set by hand). A marker taken off the learner
+  after marking still shows. Only staff see the separate marks; staff name redaction applies.
+- The marking page shows "1 of 2 markers done". Work a marker has already given their mark for no longer counts as waiting
+  for them on the marking page, Marking nudge or daily summary; it still counts for the other marker.
+- Every marker counts as having assessed the learner: none of them can review an appeal against the result, and a
+  validator who gave one of the marks is flagged as not independent.
+- **Pre-use review: each learner's contribution to a group assignment.** The review (and its workbook, report and the
+  assessor guide's review notes) warns when nothing shows what each learner did. Either fill in the new tool detail, How
+  each learner's contribution is judged, or have an assessment of every unit here that each learner does on their own.
+- The review and assessor guide show the number of markers and how the grade is worked out.
+- **Fixed:** when every learner in a group has to submit, a learner who had was shown as waiting to be marked before the
+  rest of the group submitted. They now show as waiting for the group. A learner who joined a group after it submitted
+  shows as submitted.
+
 ## 0.81.0 (2026-12-23)
 - **Group assignments: the group's work is now in evidence packs.** Moodle keeps files and online text submitted in
   groups against the group, and they were left out of every learner's pack without saying so. They're now in the pack of

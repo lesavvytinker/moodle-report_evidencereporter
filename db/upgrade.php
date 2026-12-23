@@ -926,5 +926,15 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027013100, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027013200) {
+        // Group assignments: how each learner's own contribution is judged.
+        $table = new xmldb_table('report_evidencereporter_tool');
+        $field = new xmldb_field('individual', XMLDB_TYPE_TEXT, null, null, null, null, null, 'adjustments');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2027013200, 'report', 'evidencereporter');
+    }
+
     return true;
 }

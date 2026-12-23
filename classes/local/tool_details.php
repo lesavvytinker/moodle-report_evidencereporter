@@ -34,6 +34,9 @@ class tool_details {
     /** @var string[] Text fields (plain text, several lines). */
     public const TEXTFIELDS = ['conditions', 'resources', 'instructions', 'adjustments'];
 
+    /** @var string How each learner's own contribution is judged (plain text): only for group assignments. */
+    public const GROUPFIELD = 'individual';
+
     /** @var string Prefix of the fields on the activity settings form. */
     private const PREFIX = 'ertool_';
 
@@ -50,7 +53,8 @@ class tool_details {
      * An activity's tool details, or empty ones.
      *
      * @param int $cmid
-     * @return stdClass toolversion, reviewdate, reviewedby, conditions, resources, instructions, adjustments, timemodified
+     * @return stdClass toolversion, reviewdate, reviewedby, conditions, resources, instructions, adjustments, individual,
+     *                  timemodified
      */
     public static function get(int $cmid): stdClass {
         global $DB;
@@ -65,6 +69,7 @@ class tool_details {
         foreach (self::TEXTFIELDS as $field) {
             $record->$field = (string) ($record->$field ?? '');
         }
+        $record->{self::GROUPFIELD} = (string) ($record->{self::GROUPFIELD} ?? '');
         $record->reviewdate = (int) $record->reviewdate;
         $record->reviewrequested = (int) ($record->reviewrequested ?? 0);
         $record->reviewrequestedby = (int) ($record->reviewrequestedby ?? 0);
@@ -159,7 +164,7 @@ class tool_details {
      * Save an activity's tool details. Empty details remove the record.
      *
      * @param int $cmid
-     * @param stdClass $data toolversion, reviewdate, reviewedby and the text fields
+     * @param stdClass $data toolversion, reviewdate, reviewedby and the text fields; individual, or leave it out to keep it
      */
     public static function save(int $cmid, stdClass $data): void {
         global $DB;
@@ -175,7 +180,9 @@ class tool_details {
             $record->$field = trim((string) ($data->$field ?? ''));
             $empty = $empty && $record->$field === '';
         }
-        $existing = $DB->get_record(self::TABLE, ['cmid' => $cmid], 'id');
+        $existing = $DB->get_record(self::TABLE, ['cmid' => $cmid], 'id, individual');
+        $record->{self::GROUPFIELD} = trim((string) ($data->{self::GROUPFIELD} ?? $existing->{self::GROUPFIELD} ?? ''));
+        $empty = $empty && $record->{self::GROUPFIELD} === '';
         if ($empty) {
             if ($existing) {
                 $DB->delete_records(self::TABLE, ['id' => $existing->id]);
@@ -238,8 +245,24 @@ class tool_details {
             $mform->addHelpButton($p . $field, 'tool' . $field, 'report_evidencereporter');
         }
 
+        if ($modname === 'assign') {
+            $name = $p . self::GROUPFIELD;
+            $mform->addElement(
+                'textarea',
+                $name,
+                get_string('toolindividual', 'report_evidencereporter'),
+                ['rows' => 3, 'cols' => 60]
+            );
+            $mform->setType($name, PARAM_TEXT);
+            $mform->addHelpButton($name, 'toolindividual', 'report_evidencereporter');
+            $mform->hideIf($name, 'teamsubmission', 'eq', 0);
+        }
+
         if (self::exists($cmid)) {
             $details = self::get($cmid);
+            if ($modname === 'assign') {
+                $mform->setDefault($p . self::GROUPFIELD, $details->{self::GROUPFIELD});
+            }
             $mform->setDefault($p . 'toolversion', $details->toolversion);
             $mform->setDefault($p . 'reviewdate', $details->reviewdate);
             $mform->setDefault($p . 'reviewedby', $details->reviewedby);
@@ -315,6 +338,10 @@ class tool_details {
         $values = new stdClass();
         foreach (array_merge(['toolversion', 'reviewdate', 'reviewedby'], self::TEXTFIELDS) as $field) {
             $values->$field = $data->{$p . $field} ?? '';
+        }
+        // Hidden, so not sent, unless learners submit in groups: what's there is kept.
+        if (property_exists($data, $p . self::GROUPFIELD)) {
+            $values->{self::GROUPFIELD} = $data->{$p . self::GROUPFIELD};
         }
         self::save((int) $data->coursemodule, $values);
         if (!empty($data->{$p . 'requestreview'})) {

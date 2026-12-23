@@ -196,6 +196,83 @@ final class group_submissions_test extends \advanced_testcase {
     }
 
     /**
+     * When every learner in the group has to submit, one who has is waiting for the others, not for marking; once they all
+     * have, everyone in the group is waiting to be marked, including a learner who joined later.
+     */
+    public function test_marking_page(): void {
+        global $DB;
+        $d = $this->setup_data();
+        $assign = $this->create_instance($d->course, ['name' => 'All submit', 'teamsubmission' => 1,
+            'requireallteammemberssubmit' => 1, 'submissiondrafts' => 1, 'assignsubmission_onlinetext_enabled' => 1]);
+        $cm = get_fast_modinfo($d->course)->get_cm($assign->get_course_module()->id);
+        $this->setUser($d->bella);
+        $notices = [];
+        $assign->save_submission((object) ['onlinetext_editor' => ['itemid' => file_get_unused_draft_itemid(),
+            'text' => 'Ours', 'format' => FORMAT_HTML]], $notices);
+        $assign->submit_for_grading((object) ['userid' => $d->bella->id], $notices);
+        $this->setAdminUser();
+        $ids = [(int) $d->mark->id, (int) $d->bella->id, (int) $d->cara->id];
+        $cells = marking::get_cells($cm, $ids);
+        $this->assertSame(marking::STATUS_INPROGRESS, $cells[$d->bella->id]->status);
+        $this->assertTrue($cells[$d->bella->id]->groupwaiting);
+        $this->assertNotSame(marking::STATUS_TOMARK, $cells[$d->mark->id]->status);
+
+        $this->setUser($d->mark);
+        $assign->submit_for_grading((object) ['userid' => $d->mark->id], $notices);
+        $this->setAdminUser();
+        $new = $this->getDataGenerator()->create_and_enrol($d->course, 'student');
+        groups_add_member($d->group, $new);
+        $cells = marking::get_cells($cm, array_merge($ids, [(int) $new->id]));
+        foreach ([$d->bella, $d->mark, $new] as $learner) {
+            $this->assertSame(marking::STATUS_TOMARK, $cells[$learner->id]->status);
+            $this->assertFalse($cells[$learner->id]->groupwaiting);
+        }
+        $this->assertSame(marking::STATUS_NOTSUBMITTED, $cells[$d->cara->id]->status);
+    }
+
+    /**
+     * The pre-use review warns when nothing shows what each learner in a group did: until there's a note saying how it's
+     * judged, or an assessment of the same unit each learner does on their own.
+     */
+    public function test_individual_contribution(): void {
+        $d = $this->setup_data();
+        $gen = $this->getDataGenerator();
+        $cgen = $gen->get_plugin_generator('core_competency');
+        $cm = get_fast_modinfo($d->course)->get_cm($d->cmid);
+        $facts = tool_review::facts($cm);
+        $this->assertFalse($facts['individual']['ok']);
+        $this->assertStringContainsString(s($facts['individual']['value']), tool_review::facts_html($facts, 'authenticity'));
+        $this->assertContains(
+            get_string('reviewnote_noindividual', 'report_evidencereporter'),
+            $facts['guidenotes']['items']
+        );
+
+        // Another group assignment for the unit doesn't help.
+        $group = $gen->create_module('assign', ['course' => $d->course->id, 'teamsubmission' => 1]);
+        $cgen->create_course_module_competency(['cmid' => $group->cmid, 'competencyid' => $d->unit->get('id')]);
+        $this->assertFalse(group_submissions::individual_evidence($cm)->ok);
+
+        // A note does, and saving the other details without it keeps it.
+        tool_details::save($d->cmid, (object) ['toolversion' => '1.0', 'individual' => 'Each learner answers two questions.']);
+        tool_details::save($d->cmid, (object) ['toolversion' => '1.1']);
+        $facts = tool_review::facts($cm);
+        $this->assertTrue($facts['individual']['ok']);
+        $this->assertSame('Each learner answers two questions.', $facts['individual']['value']);
+
+        // So does something each learner does on their own.
+        tool_details::save($d->cmid, (object) ['toolversion' => '1.1', 'individual' => '']);
+        $quiz = $gen->create_module('quiz', ['course' => $d->course->id, 'name' => 'Knowledge quiz']);
+        $cgen->create_course_module_competency(['cmid' => $quiz->cmid, 'competencyid' => $d->unit->get('id')]);
+        $cm = get_fast_modinfo($d->course)->get_cm($d->cmid);
+        $evidence = group_submissions::individual_evidence($cm);
+        $this->assertTrue($evidence->ok);
+        $this->assertSame([['Knowledge quiz']], array_values($evidence->units));
+
+        // Not for assessments learners do on their own.
+        $this->assertArrayNotHasKey('individual', tool_review::facts(get_fast_modinfo($d->course)->get_cm($quiz->cmid)));
+    }
+
+    /**
      * Archives made before group work was included: a finished one is flagged and can be made again, an unfinished one has
      * its packs made again, and a flagged one doesn't count when the course is deleted.
      */

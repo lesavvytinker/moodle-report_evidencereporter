@@ -20,6 +20,7 @@ use moodle_url;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\feedback_visibility;
 use report_evidencereporter\local\group_submissions;
+use report_evidencereporter\local\multiple_markers;
 use stdClass;
 
 /**
@@ -158,6 +159,14 @@ class assign extends base {
             $record .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
         }
 
+        // Every marker's own mark, for staff.
+        $markers = $attempt->canseeunreleased ? multiple_markers::get((int) $row->attemptid, (int) $row->gradeitemid) : null;
+        if ($markers) {
+            $record .= '<h3>' . s(get_string('markers', 'report_evidencereporter')) . '</h3><ul><li>'
+                . implode('</li><li>', array_map('s', multiple_markers::lines($markers, $pack->get_identity()))) . '</li></ul>'
+                . '<p>' . s(get_string('markersfinal', 'report_evidencereporter', $markers->method)) . '</p>'
+                . '<p><small>' . s(get_string('markersnote', 'report_evidencereporter')) . '</small></p>';
+        }
         // In a group assignment the work is kept against the group.
         $group = group_submissions::get((int) $cm->id, $pack->get_userid(), (int) $attempt->attemptno);
         if ($group) {

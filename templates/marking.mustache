@@ -117,6 +117,7 @@
                     <a href="{{url}}" class="er-celllink" target="_blank" rel="noopener">{{#checkfirst}}<span class="visually-hidden">{{#str}} markingcheckfirst, report_evidencereporter {{/str}}</span>{{/checkfirst}}{{#flag}}<span class="er-flag" aria-hidden="true">&#9873;</span> {{/flag}}{{label}}</a>
                     {{#grade}}<div class="small">{{.}}</div>{{/grade}}
                     {{#attempt}}<div class="small text-muted">{{.}}</div>{{/attempt}}
+                    {{#markers}}<div class="small er-markers">{{.}}</div>{{/markers}}
                     {{#noattemptsleft}}<div><span class="badge er-noattempts">{{#str}} snapnoattemptsleft, report_evidencereporter {{/str}}</span></div>{{/noattemptsleft}}
                     {{#adjustmentsurl}}
                     <div class="small">

@@ -61,6 +61,7 @@
         <FIELD NAME="resources" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Resources allowed"/>
         <FIELD NAME="instructions" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Instructions for the assessor"/>
         <FIELD NAME="adjustments" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Reasonable adjustment guidance"/>
+        <FIELD NAME="individual" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Group assignments: how each learner's own contribution is judged"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="reviewrequested" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When a pre-use review was asked for (0 when none is waiting)"/>
         <FIELD NAME="reviewrequestedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Who asked for it"/>

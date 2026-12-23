@@ -785,7 +785,9 @@ class evidence_pack {
                         . ($item->groupwarning !== '' ? '<br>' . s($item->groupwarning) : '') . '</small>';
                     $html .= '<tr><td width="30%">' . s($item->activity) . $group . '</td><td width="10%">' . s($item->label)
                         . '</td><td width="20%">' . s($item->graded) . '</td><td width="20%">' . s($item->grade)
-                        . '</td><td width="20%">' . s($item->marker) . self::credentials_html($item) . '</td></tr>';
+                        . '</td><td width="20%">' . s($item->marker) . (empty($item->markers) ? '' : '<br><small>'
+                            . implode('<br>', array_map('s', $item->markers)) . '<br>' . s($item->markersmethod) . '</small>')
+                        . self::credentials_html($item) . '</td></tr>';
                     if (!empty($item->snapshot) && $item->feedbackplain !== '') {
                         // Activities without attempts of their own: the feedback each attempt got.
                         $html .= '<tr><td width="100%"><small>' . nl2br(s($item->feedbackplain)) . '</small></td></tr>';
