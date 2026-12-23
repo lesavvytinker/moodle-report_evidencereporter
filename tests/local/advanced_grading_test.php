@@ -23,6 +23,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/mod/assign/locallib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(advanced_grading::class)]
 /**
  * Rubric and marking guide results for assignments, in the attempt record.
  *
@@ -31,7 +32,6 @@ require_once($CFG->dirroot . '/mod/assign/locallib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \report_evidencereporter\local\advanced_grading
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(advanced_grading::class)]
 final class advanced_grading_test extends \advanced_testcase {
     /** @var \stdClass Course. */
     protected $course;
