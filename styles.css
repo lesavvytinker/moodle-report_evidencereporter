@@ -741,7 +741,7 @@
 
 /* Tables whose headings stay on screen: the heading row when scrolling down, the first column when scrolling across. */
 .er-stickytable {
-    max-height: max(16rem, calc(100vh - 9rem));
+    max-height: calc(100vh - 9rem);
     overflow: auto;
     isolation: isolate;
     margin-bottom: 1rem;
@@ -810,6 +810,12 @@
 
 .er-stickytable > table > thead .er-obs-headingtext {
     left: 13rem;
+}
+
+@media (max-height: 25rem) {
+    .er-stickytable {
+        max-height: 16rem;
+    }
 }
 
 @media (max-width: 767.98px) {
