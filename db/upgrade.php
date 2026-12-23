@@ -914,5 +914,17 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027013000, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027013100) {
+        // Archives made before the work submitted in group assignments was included in evidence packs.
+        $table = new xmldb_table('report_evidencereporter_arc');
+        $field = new xmldb_field('outdated', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'timecompleted');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        require_once(__DIR__ . '/upgradelib.php');
+        report_evidencereporter_flag_group_archives();
+        upgrade_plugin_savepoint(true, 2027013100, 'report', 'evidencereporter');
+    }
+
     return true;
 }

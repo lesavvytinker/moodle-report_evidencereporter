@@ -68,6 +68,12 @@ if ($archive && in_array($action, ['retry', 'download'], true) && confirm_sesske
     );
 }
 
+// Make new archives of the courses whose archives are missing their group assignments' work.
+if ($action === 'remake' && confirm_sesskey()) {
+    $count = archives::remake((int) $USER->id);
+    redirect($baseurl, $str('archivesremade', $count), null, \core\output\notification::NOTIFY_SUCCESS);
+}
+
 // Download one learner's file.
 if ($archive && $action === 'file' && confirm_sesskey()) {
     $name = required_param('file', PARAM_FILE);
@@ -101,7 +107,9 @@ $status = function (stdClass $a) use ($str): string {
         archives::BUILDING => 'bg-secondary text-dark'];
     $badge = html_writer::span($str('archivestatus_' . $a->status), 'badge ' . $colour[$a->status]);
     return $badge . ($a->status === archives::BUILDING && $a->total
-        ? ' ' . html_writer::span($str('archiveprogress', ['included' => $a->learners, 'total' => $a->total]), 'small') : '');
+        ? ' ' . html_writer::span($str('archiveprogress', ['included' => $a->learners, 'total' => $a->total]), 'small') : '')
+        . ((int) $a->outdated === archives::GROUPS_MISSING
+            ? ' ' . html_writer::span($str('archivegroupsbadge'), 'badge bg-warning text-dark') : '');
 };
 
 echo $OUTPUT->header();
@@ -121,6 +129,25 @@ if ($archive) {
         );
     } else if ($building && $canretry) {
         echo $OUTPUT->notification($str('archivestopped'), \core\output\notification::NOTIFY_WARNING);
+    }
+    if ((int) $archive->outdated !== 0) {
+        $newer = archives::replacement($archive);
+        $missing = (int) $archive->outdated === archives::GROUPS_MISSING;
+        $note = s($str($missing ? 'archivegroupsmissing' : 'archivegroupsunknown'));
+        $button = '';
+        if ($newer) {
+            $note .= ' ' . html_writer::link(new moodle_url($baseurl, ['id' => $newer->id]), $str('archivereplacedby'));
+        } else if ($missing && !$archive->coursedeleted) {
+            $button = $OUTPUT->single_button(
+                new moodle_url($baseurl, ['action' => 'make', 'courseid' => $archive->courseid, 'sesskey' => sesskey()]),
+                $str('archiveremake'),
+                'post'
+            );
+        }
+        echo $OUTPUT->notification($note, $missing && !$newer ? \core\output\notification::NOTIFY_WARNING
+            : \core\output\notification::NOTIFY_INFO);
+        // Not in the notice itself: Moodle removes forms from notices.
+        echo $button !== '' ? html_writer::div($button, 'mb-3') : '';
     }
     $details = [
         get_string('status') => $status($archive),
@@ -216,6 +243,17 @@ if ($archive) {
 echo $OUTPUT->heading($str('archives'));
 $auto = archives::auto_enabled() ? $str('archiveautoon', archives::after_days()) : $str('archiveautooff');
 echo html_writer::tag('p', $str('archivesintro', (object) ['years' => archives::keep_years(), 'auto' => $auto]));
+
+// Archives missing their group assignments' work.
+$toremake = count(archives::courses_to_remake());
+if ($toremake) {
+    echo $OUTPUT->notification(s($str('archivesremakeintro', $toremake)), \core\output\notification::NOTIFY_WARNING);
+    echo html_writer::div($OUTPUT->single_button(
+        new moodle_url($baseurl, ['action' => 'remake', 'sesskey' => sesskey()]),
+        $str('archivesremake'),
+        'post'
+    ), 'mb-4');
+}
 
 // Archive a course now.
 $courses = [];

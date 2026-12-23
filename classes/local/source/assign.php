@@ -19,6 +19,7 @@ namespace report_evidencereporter\local\source;
 use moodle_url;
 use report_evidencereporter\local\evidence_pack;
 use report_evidencereporter\local\feedback_visibility;
+use report_evidencereporter\local\group_submissions;
 use stdClass;
 
 /**
@@ -59,8 +60,9 @@ class assign extends base {
         if (!$cm) {
             return '';
         }
-        $submission = $DB->get_record('assign_submission', ['assignment' => $cm->instance, 'userid' => (int) $row->userid,
-            'groupid' => 0, 'latest' => 1]);
+        $group = group_submissions::get((int) $cm->id, (int) $row->userid);
+        $submission = $group ? $group->submission : $DB->get_record('assign_submission', ['assignment' => $cm->instance,
+            'userid' => (int) $row->userid, 'groupid' => 0, 'latest' => 1]);
         if (!$submission) {
             return '';
         }
@@ -156,8 +158,13 @@ class assign extends base {
             $record .= '<p><em>' . s(get_string('feedbackexcluded', 'report_evidencereporter')) . '</em></p>';
         }
 
-        $submission = $DB->get_record('assign_submission', ['assignment' => $cm->instance, 'userid' => $pack->get_userid(),
-            'attemptnumber' => $attempt->attemptno - 1, 'groupid' => 0]);
+        // In a group assignment the work is kept against the group.
+        $group = group_submissions::get((int) $cm->id, $pack->get_userid(), (int) $attempt->attemptno);
+        if ($group) {
+            $record .= self::group_html($group, $pack);
+        }
+        $submission = $group ? $group->submission : $DB->get_record('assign_submission', ['assignment' => $cm->instance,
+            'userid' => $pack->get_userid(), 'attemptnumber' => $attempt->attemptno - 1, 'groupid' => 0]);
         if ($submission) {
             $record .= '<h3>' . s(get_string('packsubmission', 'report_evidencereporter')) . '</h3><p>'
                 . s(get_string('submissionstatus_' . $submission->status, 'mod_assign')) . '</p>';
@@ -213,6 +220,26 @@ class assign extends base {
             $folder . '/' . get_string('packattemptrecord', 'report_evidencereporter') . '.pdf',
             $pack->html_to_pdf($cm->get_formatted_name(), $record)
         );
+    }
+
+    /**
+     * Who submitted in a group assignment, for the attempt record.
+     *
+     * @param stdClass $group From {@see group_submissions::get()}
+     * @param evidence_pack $pack
+     * @return string
+     */
+    private static function group_html(stdClass $group, evidence_pack $pack): string {
+        $str = fn($key) => get_string($key, 'report_evidencereporter');
+        $identity = $pack->get_identity();
+        $warning = group_submissions::warning($group);
+        return '<h3>' . s($str('groupsubmission')) . '</h3><table border="1" cellpadding="4" width="100%">'
+            . $pack->table_row(get_string('group'), s($identity->text($group->groupname)))
+            . ($group->groupingname !== ''
+                ? $pack->table_row(get_string('grouping', 'group'), s($identity->text($group->groupingname))) : '')
+            . $pack->table_row($str('groupothers'), s(group_submissions::members_text($group, $identity) ?: '-'))
+            . '</table><p><small>' . s($str('groupmembersnote')) . '</small></p>'
+            . ($warning !== '' ? '<p><strong>' . s($warning) . '</strong></p>' : '');
     }
 
     /**

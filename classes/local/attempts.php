@@ -331,6 +331,7 @@ class attempts {
      * Reset caches (for unit tests).
      */
     public static function reset_cache(): void {
+        group_submissions::reset_cache();
         source\quiz::reset_cache();
         source\h5pactivity::reset_cache();
         source\scorm::reset_cache();

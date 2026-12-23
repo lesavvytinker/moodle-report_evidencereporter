@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.81.0 (2026-12-23)
+- **Group assignments: the group's work is now in evidence packs.** Moodle keeps files and online text submitted in
+  groups against the group, and they were left out of every learner's pack without saying so. They're now in the pack of
+  every learner in the group, and so in bulk downloads, sample downloads, audit packs and course archives.
+- The attempt record and evidence summary show the group, the grouping and the other learners in it. Moodle doesn't
+  record who was in a group when it submitted, so a learner who joined afterwards, or whose group's submission can't be
+  found, is flagged to check.
+- Redacting names now covers the other learners in the group, in generated text, file names and the members list (as
+  their references). As before, what's inside uploaded files isn't changed.
+- Similarity results show for group submissions.
+- **Archives made before this version** of courses with group assignments are flagged, with a button to archive them again
+  (the old ones are kept). Until then they don't count as complete if the course is deleted. Unfinished ones have every
+  learner's packs made again. Packs already downloaded aren't changed: download them again if they covered a group
+  assignment.
+
 ## 0.80.0 (2026-12-23)
 - **Big course archives are safer.** An archive now has a status: being made, complete or incomplete. If the background
   task is interrupted, the next try carries on where it stopped instead of starting a second archive. Learners whose

@@ -38,6 +38,8 @@ use stdClass;
 class identity {
     /** @var string Replacement text. */
     private string $redacted;
+    /** @var stdClass[] Other learners to redact from text, by ID: those the learner submitted with. */
+    private array $others = [];
 
     /**
      * Constructor.
@@ -74,6 +76,19 @@ class identity {
             !empty($flags['redactusername']),
             !empty($flags['redactstaff'])
         );
+    }
+
+    /**
+     * Also redact other learners from text and file names: those the learner submitted with in a group assignment.
+     *
+     * @param stdClass[] $users User records
+     */
+    public function also(array $users): void {
+        foreach ($users as $user) {
+            if ((int) $user->id !== (int) $this->learner->id) {
+                $this->others[(int) $user->id] = $user;
+            }
+        }
     }
 
     /**
@@ -223,40 +238,68 @@ class identity {
     }
 
     /**
-     * Remove the learner's identifiers from generated text (HTML or plain), as whole words, any case.
+     * Remove the learner's identifiers from generated text (HTML or plain), as whole words, any case; and those of the
+     * learners they submitted with ({@see self::also()}), whose first or last name alone has to match the case too, so
+     * that a learner called Mark doesn't redact every "mark".
      *
      * @param string $text
      * @param bool $filename File names: also match between underscores, e.g. "Ethan_Brown_AT1.docx"
      * @return string
      */
     public function text(string $text, bool $filename = false): string {
+        $terms = $this->terms($this->learner);
+        $exact = [];
+        foreach ($this->others as $other) {
+            $all = $this->terms($other);
+            if ($this->redactname && !$filename) {
+                $names = array_map(fn($f) => trim((string) ($other->{$f} ?? '')), \core_user\fields::get_name_fields());
+                $exact = array_merge($exact, array_intersect($all, $names));
+                $all = array_diff($all, $names);
+            }
+            $terms = array_merge($terms, $all);
+        }
+        $exact = array_diff($exact, $terms);
+        // Longest first, so a full name goes before its parts.
+        $all = array_filter(
+            array_unique(array_map('trim', array_merge($terms, $exact))),
+            fn($t) => \core_text::strlen($t) > 1
+        );
+        usort($all, fn($a, $b) => \core_text::strlen($b) <=> \core_text::strlen($a));
+        foreach ($all as $term) {
+            $before = $filename ? '\p{L}\p{N}' : '\p{L}\p{N}_@.';
+            $after = $filename ? '\p{L}\p{N}' : '\p{L}\p{N}_';
+            $pattern = '/(?<![' . $before . '])' . preg_quote($term, '/') . '(?![' . $after . '])/u'
+                . (in_array($term, $exact, true) ? '' : 'i');
+            $text = preg_replace($pattern, $filename ? $this->redacted_filename() : $this->redacted, $text);
+        }
+        return $text;
+    }
+
+    /**
+     * What identifies a learner, given what's being redacted.
+     *
+     * @param stdClass $user
+     * @return string[]
+     */
+    private function terms(stdClass $user): array {
         $terms = [];
         if ($this->redactname) {
-            $terms[] = fullname($this->learner);
+            $terms[] = fullname($user);
             foreach (\core_user\fields::get_name_fields() as $field) {
                 // Single name parts only when they look like a name: "Student 09" must not redact "09" in times.
-                $part = trim((string) ($this->learner->{$field} ?? ''));
+                $part = trim((string) ($user->{$field} ?? ''));
                 if (preg_match('/\p{L}/u', $part)) {
                     $terms[] = $part;
                 }
             }
         }
         if ($this->redactusername) {
-            $terms[] = (string) $this->learner->username;
-            $terms[] = (string) $this->learner->idnumber;
+            $terms[] = (string) $user->username;
+            $terms[] = (string) $user->idnumber;
         }
         if ($this->redactname || $this->redactusername) {
-            $terms[] = (string) ($this->learner->email ?? '');
+            $terms[] = (string) ($user->email ?? '');
         }
-        // Longest first, so a full name goes before its parts. Ignore one-letter terms.
-        $terms = array_filter(array_unique(array_map('trim', $terms)), fn($t) => \core_text::strlen($t) > 1);
-        usort($terms, fn($a, $b) => \core_text::strlen($b) <=> \core_text::strlen($a));
-        foreach ($terms as $term) {
-            $before = $filename ? '\p{L}\p{N}' : '\p{L}\p{N}_@.';
-            $after = $filename ? '\p{L}\p{N}' : '\p{L}\p{N}_';
-            $pattern = '/(?<![' . $before . '])' . preg_quote($term, '/') . '(?![' . $after . '])/iu';
-            $text = preg_replace($pattern, $filename ? $this->redacted_filename() : $this->redacted, $text);
-        }
-        return $text;
+        return array_filter(array_map('trim', $terms), fn($t) => $t !== '');
     }
 }

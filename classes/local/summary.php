@@ -211,6 +211,12 @@ class summary {
                 'scope' => $scope,
                 'restricted' => (int) $USER->id !== $userid && access::get_sql('uc.userid', 'NULL') !== null];
         }
+        if ($identity && $identity->is_redacted()) {
+            group_submissions::redact_members($identity, $userid, array_map(
+                fn($link) => (int) $link->cmid,
+                self::get_linked_activities($userid, null, $competencyids)
+            ));
+        }
         [$compinsql, $compparams] = $DB->get_in_or_equal($competencyids, SQL_PARAMS_NAMED, 'sc');
         // Narrowed to one course: only what came from it.
         $courseid = $scope->get_courseid();
@@ -545,8 +551,13 @@ class summary {
                 } catch (\Throwable $e) {
                     $activity = '';
                 }
+                $group = $raw->modname === 'assign'
+                    ? group_submissions::get((int) $link->cmid, $userid, (int) $attempt->attemptno) : null;
                 $result[$link->competencyid][] = (object) [
                     'activity' => $activity,
+                    'group' => $group ? group_submissions::label($group, $identity) : '',
+                    'groupmembers' => $group ? group_submissions::members_text($group, $identity) : '',
+                    'groupwarning' => $group ? group_submissions::warning($group) : '',
                     'label' => get_string(
                         $attempt->isentry ? 'entrysummary' : 'attemptsummary',
                         'report_evidencereporter',

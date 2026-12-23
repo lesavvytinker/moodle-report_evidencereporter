@@ -60,6 +60,10 @@ class archives {
     public const COMPLETE = 'complete';
     /** @var string Finished, but some learners (or some of their units) couldn't be included. */
     public const INCOMPLETE = 'incomplete';
+    /** @var int Made before 0.81.0 for a course with group assignments: the groups' submitted work isn't in it. */
+    public const GROUPS_MISSING = 1;
+    /** @var int Made before 0.81.0 for a course since deleted: there's no telling whether it had group assignments. */
+    public const GROUPS_UNKNOWN = 2;
     /** @var string Made automatically after the course ended. */
     public const AUTO = 'auto';
     /** @var string Made on request. */
@@ -209,6 +213,7 @@ class archives {
             'archivedby' => $userid,
             'timearchived' => $now,
             'timecompleted' => 0,
+            'outdated' => 0,
             'keepuntil' => strtotime('+' . self::keep_years() . ' years', $now),
             'coursedeleted' => 0,
         ]);
@@ -540,6 +545,55 @@ class archives {
     }
 
     /**
+     * The newer archive that makes up for one missing its group assignments' work.
+     *
+     * @param stdClass $archive
+     * @return stdClass|null The newer archive, finished or not
+     */
+    public static function replacement(stdClass $archive): ?stdClass {
+        global $DB;
+        $newer = $DB->get_records_select(
+            self::TABLE,
+            'courseid = ? AND outdated = 0 AND id > ? AND coursedeleted = ?',
+            [$archive->courseid, $archive->id, $archive->coursedeleted],
+            'id DESC',
+            '*',
+            0,
+            1
+        );
+        return $newer ? reset($newer) : null;
+    }
+
+    /**
+     * Courses whose only archives are missing their group assignments' work, and can be archived again.
+     *
+     * @return int[]
+     */
+    public static function courses_to_remake(): array {
+        global $DB;
+        return array_map('intval', $DB->get_fieldset_sql(
+            "SELECT DISTINCT a.courseid
+               FROM {" . self::TABLE . "} a
+               JOIN {course} c ON c.id = a.courseid
+              WHERE a.outdated = :missing AND a.coursedeleted = 0
+                    AND NOT EXISTS (SELECT 1 FROM {" . self::TABLE . "} n
+                                     WHERE n.courseid = a.courseid AND n.outdated = 0 AND n.id > a.id)
+           ORDER BY a.courseid",
+            ['missing' => self::GROUPS_MISSING]
+        ));
+    }
+
+    /**
+     * Queue new archives for the courses in {@see self::courses_to_remake()}. The old ones are kept.
+     *
+     * @param int $userid
+     * @return int Queued
+     */
+    public static function remake(int $userid): int {
+        return count(array_filter(self::courses_to_remake(), fn($courseid) => self::queue($courseid, $userid)));
+    }
+
+    /**
      * Is an archive of the course waiting to be made, or being made? (A task Moodle has given up on doesn't count.)
      *
      * @param int $courseid
@@ -657,8 +711,9 @@ class archives {
         $complete = false;
         $partial = null;
         foreach ($archives as $archive) {
-            $complete = $complete || $archive->status === self::COMPLETE;
-            $partial = $archive->status === self::COMPLETE ? $partial : $archive;
+            $whole = $archive->status === self::COMPLETE && (int) $archive->outdated !== self::GROUPS_MISSING;
+            $complete = $complete || $whole;
+            $partial = $whole ? $partial : $archive;
             $DB->update_record(self::TABLE, (object) ['id' => $archive->id, 'coursedeleted' => time(),
                 'status' => $archive->status === self::BUILDING ? self::INCOMPLETE : $archive->status]);
         }
@@ -887,6 +942,10 @@ class archives {
         ];
         if ($archive->status !== self::COMPLETE) {
             $lines[] = $str('archiveincompletenote');
+            $lines[] = '';
+        }
+        if ((int) $archive->outdated !== 0) {
+            $lines[] = $str((int) $archive->outdated === self::GROUPS_MISSING ? 'archivegroupsmissing' : 'archivegroupsunknown');
             $lines[] = '';
         }
         $lines[] = $str('archivereadme');

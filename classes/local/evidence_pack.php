@@ -780,7 +780,10 @@ class evidence_pack {
                     . '<td width="20%">' . s(get_string('activitygrade', 'report_evidencereporter')) . '</td>'
                     . '<td width="20%">' . s(get_string('marker', 'report_evidencereporter')) . '</td></tr>';
                 foreach ($comp->attempts as $item) {
-                    $html .= '<tr><td width="30%">' . s($item->activity) . '</td><td width="10%">' . s($item->label)
+                    $group = empty($item->group) ? '' : '<br><small>'
+                        . s(get_string('groupsubmission', 'report_evidencereporter') . ': ' . $item->group)
+                        . ($item->groupwarning !== '' ? '<br>' . s($item->groupwarning) : '') . '</small>';
+                    $html .= '<tr><td width="30%">' . s($item->activity) . $group . '</td><td width="10%">' . s($item->label)
                         . '</td><td width="20%">' . s($item->graded) . '</td><td width="20%">' . s($item->grade)
                         . '</td><td width="20%">' . s($item->marker) . self::credentials_html($item) . '</td></tr>';
                     if (!empty($item->snapshot) && $item->feedbackplain !== '') {

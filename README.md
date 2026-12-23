@@ -773,6 +773,16 @@ Release rules carry over: assignment attempts follow marking workflow and gradeb
 
 **Databases as assessments:** turn on *Ratings* in the database settings (for example, a *Not satisfactory, Satisfactory* scale with *Maximum rating*), set a *Grade to pass*, and use the completion condition *Receive a grade → Passing grade*. Assessors rate each entry and write their feedback as comments on it.
 
+## Group assignments
+
+When *Students submit in groups* is on, Moodle keeps the submitted work against the group. Evidence Reporter puts that work
+in the pack of every learner in the group, and shows the group, its grouping and the other learners in it on the attempt
+record and the evidence summary. Each learner keeps their own grade and feedback.
+
+Moodle only knows who is in a group *now*. If a learner joined after the work was submitted, or has since changed groups so
+their group's submission can't be found, the record says so and a person should check. Avoid changing groups once they've
+submitted. Redacting names also redacts the other learners in the group, but not inside uploaded files.
+
 ## Printable evidence summary
 
 Each learner has a **Competency evidence summary**, suitable for printing or saving as a PDF to hand to an auditor. Open it from:
