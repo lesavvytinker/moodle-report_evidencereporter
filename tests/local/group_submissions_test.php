@@ -23,6 +23,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/mod/assign/tests/generator.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(group_submissions::class)]
 /**
  * Tests for group assignments: the group's work, name and members in each learner's evidence, redaction, learners who
  * changed group, and archives made before group work was included.
@@ -33,7 +34,6 @@ require_once($CFG->dirroot . '/mod/assign/tests/generator.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \report_evidencereporter\local\group_submissions
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(group_submissions::class)]
 final class group_submissions_test extends \advanced_testcase {
     use \mod_assign_test_generator;
 
