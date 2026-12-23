@@ -136,14 +136,13 @@ final class review_sheet_test extends \advanced_testcase {
 
     /**
      * Preview then import: answers set, a bad answer and a No without notes flagged, findings become strengths or
-     * improvements (with no owner yet), the sheet is kept as a document, and Vera must confirm again.
+     * improvements (with no owner yet), and the sheet is kept as a document. With a check unanswered, nobody can confirm.
      */
     public function test_import(): void {
         $d = $this->setup_review();
         validation::set_check($d->id, 'validity', 'yes', 'Looks right.');
         $this->setUser($d->vera);
         validation::declare_independence((int) validation::get_validators($d->id)[0]->id, (object) []);
-        validation::confirm((int) validation::get_validators($d->id)[0]->id);
         $this->setAdminUser();
 
         $answers = array_fill_keys(array_keys(tool_review::CHECKS), ['Yes', '', '', '']);
@@ -196,9 +195,10 @@ final class review_sheet_test extends \advanced_testcase {
 
         $validation = validation::get($d->id);
         $validator = validation::get_validators($d->id)[0];
-        $this->assertSame(validation::CONFIRM_STALE, validation::confirmation_state($validator));
+        $this->assertSame(validation::CONFIRM_NONE, validation::confirmation_state($validator));
         $missing = implode(' ', validation::missing($validation));
         $this->assertStringContainsString(get_string('validationmissingaction', 'report_evidencereporter'), $missing);
+        $this->assertCount(2, validation::unanswered($validation));
 
         // Importing again changes nothing: answers and findings are already there.
         $preview = review_import::preview($csv, $validation);
@@ -291,6 +291,11 @@ final class review_sheet_test extends \advanced_testcase {
         $this->assertSame(0, (int) $finding->ownerid);
 
         validation::declare_independence((int) validation::get_validators($d->id)[0]->id, (object) []);
+        foreach (array_keys(tool_review::CHECKS) as $check) {
+            if ($check !== 'validity') {
+                validation::set_check($d->id, $check, 'yes', '');
+            }
+        }
         validation::confirm((int) validation::get_validators($d->id)[0]->id);
         $this->setAdminUser();
         $colin = $this->getDataGenerator()->create_user(['firstname' => 'Colin', 'lastname' => 'Builder']);

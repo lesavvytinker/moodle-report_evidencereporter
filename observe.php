@@ -29,6 +29,7 @@ use report_evidencereporter\local\checklist_items;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\observations;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $sessionid = optional_param('session', 0, PARAM_INT);
 $session = $sessionid ? observations::get_session($sessionid) : null;
@@ -119,7 +120,7 @@ if (!$session) {
                 (int) $s->status === observations::STATUS_FINISHED ? $str('obsfinished') : $str('obsinprogress'),
             ];
         }
-        echo html_writer::table($table);
+        echo sticky_table::render($table);
     }
     // Each learner: how many items are Yes, and when they were last observed.
     $items = array_filter(observations::items($cmid), fn($i) => !$i->isheading);
@@ -141,7 +142,7 @@ if (!$session) {
             html_writer::link(new moodle_url($cmurl, ['start' => 'learner', 'userid' => $userid]), $str('obsobservelearner')),
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
     echo $OUTPUT->footer();
     exit;
 }

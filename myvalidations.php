@@ -27,10 +27,12 @@
 require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\dates;
+use report_evidencereporter\local\notifications;
 use report_evidencereporter\local\terms;
 use report_evidencereporter\local\tool_review;
 use report_evidencereporter\local\validation;
 use report_evidencereporter\local\validation_documents;
+use report_evidencereporter\output\sticky_table;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -79,7 +81,7 @@ if (!$id) {
             s(validation::confirmation_text($validator, validation::reviewed_hash($v))),
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
     echo $OUTPUT->footer();
     exit;
 }
@@ -102,11 +104,20 @@ if ($action === 'confirm' && !$final) {
     if (!$validator->declared) {
         redirect($url, $str('validatordeclarefirst'), null, \core\output\notification::NOTIFY_ERROR);
     }
+    if ($unanswered = validation::unanswered($validation)) {
+        redirect(
+            $url,
+            get_string('validatorconfirmunanswered', 'report_evidencereporter', implode(' ', $unanswered)),
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
+    }
     validation::confirm((int) $validator->id);
     redirect($url, $str('validatorconfirmdone'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
-// A draft: the validator adds supporting documents; on a pre-use review they answer the checks and suggest findings.
+// A draft: the validator adds supporting documents, answers the checks (a pre-use review) or judges each sampled
+// judgement, and suggests findings.
 $declareform = $answerform = $suggestform = $documentsform = null;
 if (!$final) {
     // Their own independence declaration, starting from the involvement entered when they were added.
@@ -125,35 +136,49 @@ if (!$final) {
     }
 }
 if (validation::can_answer($validation, (int) $USER->id)) {
-    $facts = validation::get_facts($validation);
-    $checks = validation::get_checks($id);
-    $checkhtml = [];
-    foreach (array_keys(tool_review::CHECKS) as $check) {
-        $c = $checks[$check] ?? null;
-        $by = $c && (int) $c->userid ? core_user::get_user((int) $c->userid) : null;
-        $checkhtml[$check] = tool_review::facts_html($facts, $check) . ($by
-            ? html_writer::div($str('preuseansweredby', ['name' => fullname($by),
-                'when' => dates::datetime((int) $c->timemodified)]), 'small text-muted mb-2')
-            : '');
-    }
-    $answerform = new \report_evidencereporter\form\validation_checks_form($url, ['checks' => $checkhtml,
-        'nosummary' => true, 'action' => 'answer']);
-    $defaults = ['id' => $id, 'response' => [], 'notes' => []];
-    foreach ($checks as $check => $c) {
-        $defaults['response'][$check] = $c->response;
-        $defaults['notes'][$check] = $c->notes;
-    }
-    $answerform->set_data($defaults);
-    if ($action === 'answer' && ($data = $answerform->get_data())) {
+    if (validation::is_preuse($validation)) {
+        $facts = validation::get_facts($validation);
+        $checks = validation::get_checks($id);
+        $checkhtml = [];
         foreach (array_keys(tool_review::CHECKS) as $check) {
-            validation::set_check(
-                $id,
-                $check,
-                (string) ($data->response[$check] ?? ''),
-                trim((string) ($data->notes[$check] ?? ''))
-            );
+            $c = $checks[$check] ?? null;
+            $by = $c && (int) $c->userid ? core_user::get_user((int) $c->userid) : null;
+            $checkhtml[$check] = tool_review::facts_html($facts, $check) . ($by
+                ? html_writer::div($str('preuseansweredby', ['name' => fullname($by),
+                    'when' => dates::datetime((int) $c->timemodified)]), 'small text-muted mb-2')
+                : '');
         }
-        redirect($url, $str('myvalidationanswerssaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+        $answerform = new \report_evidencereporter\form\validation_checks_form($url, ['checks' => $checkhtml,
+            'nosummary' => true, 'action' => 'answer']);
+        $defaults = ['id' => $id, 'response' => [], 'notes' => []];
+        foreach ($checks as $check => $c) {
+            $defaults['response'][$check] = $c->response;
+            $defaults['notes'][$check] = $c->notes;
+        }
+        $answerform->set_data($defaults);
+        if ($action === 'answer' && ($data = $answerform->get_data())) {
+            foreach (array_keys(tool_review::CHECKS) as $check) {
+                validation::set_check(
+                    $id,
+                    $check,
+                    (string) ($data->response[$check] ?? ''),
+                    trim((string) ($data->notes[$check] ?? ''))
+                );
+            }
+            notifications::ready_to_confirm($id);
+            redirect($url, $str('myvalidationanswerssaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+        }
+    } else {
+        // The sampled judgements: theirs of each, with the evidence.
+        $answerform = new \report_evidencereporter\form\validation_judgements_form($url, [
+            'items' => validation::item_labels($validation), 'judgements' => validation::get_judgements($id),
+            'nosummary' => true]);
+        $answerform->set_data(['id' => $id]);
+        if ($action === 'judge' && ($data = $answerform->get_data())) {
+            $answerform->save($id, $data);
+            notifications::ready_to_confirm($id);
+            redirect($url, $str('myvalidationanswerssaved'), null, \core\output\notification::NOTIFY_SUCCESS);
+        }
     }
     $suggestform = new \report_evidencereporter\form\validation_finding_form($url, ['suggest' => true,
         'action' => 'suggest']);
@@ -181,7 +206,8 @@ if ($declareform) {
 }
 if ($answerform) {
     echo $OUTPUT->heading($str('myvalidationanswer'), 4);
-    echo html_writer::tag('p', $str('myvalidationanswerintro'));
+    echo html_writer::tag('p', $str(validation::is_preuse($validation)
+        ? 'myvalidationanswerintro' : 'myvalidationjudgeintro'));
     $answerform->display();
     echo $OUTPUT->heading($str('myvalidationsuggest'), 4);
     echo html_writer::tag('p', $str('myvalidationsuggestintro'));
@@ -201,6 +227,11 @@ if ($final) {
     echo $OUTPUT->notification($str('myvalidationfinal'), \core\output\notification::NOTIFY_INFO);
 } else if (!$validator->declared) {
     echo $OUTPUT->notification($str('validatordeclarefirst'), \core\output\notification::NOTIFY_INFO);
+} else if ($unanswered = validation::unanswered($validation)) {
+    echo $OUTPUT->notification(
+        get_string('validatorconfirmunanswered', 'report_evidencereporter', s(implode(' ', $unanswered))),
+        \core\output\notification::NOTIFY_INFO
+    );
 } else if ($state !== validation::CONFIRM_DONE) {
     // The statement, then the record it's about.
     $button = new single_button(

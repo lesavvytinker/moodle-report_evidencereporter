@@ -29,6 +29,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\reconciliation;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $download = optional_param('download', '', PARAM_ALPHA);
 $template = optional_param('template', 0, PARAM_BOOL);
@@ -152,7 +153,7 @@ if ($data = $form->get_data()) {
                 }
                 $table->data[] = $tr;
             }
-            $output .= html_writer::div(html_writer::table($table), 'table-responsive');
+            $output .= sticky_table::render($table);
         }
         $output .= $OUTPUT->download_dataformat_selector(
             $str('recdownload'),
@@ -208,6 +209,6 @@ if ($runs) {
         }
         $table->data[] = $row;
     }
-    echo html_writer::div(html_writer::table($table), 'table-responsive');
+    echo sticky_table::render($table);
 }
 echo $OUTPUT->footer();

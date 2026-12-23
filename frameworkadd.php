@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use report_evidencereporter\form\framework_add_form;
 use report_evidencereporter\local\framework_additions;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 admin_externalpage_setup('report_evidencereporter_frameworkadd');
 $str = fn($key, $a = null) => terms::str($key, $a);
@@ -115,7 +116,7 @@ if ($data = $form->get_data()) {
                     s($row->parent !== '' ? $row->parent : $str('fwadd_toplevel')),
                     html_writer::span(s($labels[$row->status]), $classes[$row->status]), s($row->note)];
             }
-            echo html_writer::table($table);
+            echo sticky_table::render($table);
         }
         if ($c['add']) {
             echo html_writer::tag('p', s($str('fwadd_confirmnote')));

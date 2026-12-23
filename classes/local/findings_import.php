@@ -297,6 +297,7 @@ class findings_import {
         }
         $fs->create_file_from_storedfile(['filepath' => '/', 'filename' => $name], $file);
         $file->delete();
+        notifications::ready_to_confirm((int) $validation->id);
         return $count;
     }
 

@@ -31,6 +31,7 @@ use report_evidencereporter\form\default_import_form;
 use report_evidencereporter\local\declaration_defaults;
 use report_evidencereporter\local\declarations;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $contextid = required_param('contextid', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -248,7 +249,7 @@ if ($records) {
                 html_writer::link(new moodle_url($baseurl, ['action' => 'delete', 'userid' => $id]), get_string('remove')),
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 } else {
     echo html_writer::div(get_string('ddefnolearners', 'report_evidencereporter'), 'text-muted mb-2');
 }
@@ -279,7 +280,7 @@ if ($importresults) {
         foreach ($importresults->errors as $line => $error) {
             $table->data[] = [$line, s($error)];
         }
-        echo html_writer::table($table);
+        echo sticky_table::render($table);
     }
 }
 $importform->display();

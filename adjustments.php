@@ -26,6 +26,7 @@ require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\reasonable_adjustments;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $cmid = required_param('cmid', PARAM_INT);
 $delete = optional_param('delete', 0, PARAM_INT);
@@ -146,5 +147,5 @@ foreach ($learners as $learner) {
         $table->data[] = array_merge([$i === 0 ? $name . html_writer::div($add) : ''], $row);
     }
 }
-echo html_writer::table($table);
+echo sticky_table::render($table);
 echo $OUTPUT->footer();

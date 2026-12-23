@@ -45,18 +45,61 @@ class validation_judgements_form extends \moodleform {
         foreach (\report_evidencereporter\local\validation::JUDGEMENT_OPTIONS as $option) {
             $options[$option] = $str('validationjudgement_' . $option);
         }
+        $judgements = $this->_customdata['judgements'] ?? [];
         foreach ($this->_customdata['items'] ?? [] as $itemid => $label) {
+            $j = $judgements[$itemid] ?? null;
             $mform->addElement('header', 'item' . $itemid, $label['title']);
             $mform->setExpanded('item' . $itemid, true);
             $mform->addElement('static', 'links' . $itemid, '', $label['details']);
             $mform->addElement('select', 'judgement[' . $itemid . ']', $str('validationjudgement'), $options);
             $mform->addElement('textarea', 'notes[' . $itemid . ']', $str('validationnotes'), ['rows' => 2, 'cols' => 70]);
             $mform->setType('notes[' . $itemid . ']', PARAM_TEXT);
+            $mform->setDefault('judgement[' . $itemid . ']', $j ? (string) $j->judgement : '');
+            $mform->setDefault('notes[' . $itemid . ']', $j ? (string) $j->notes : '');
+            // What this person saw, so saving doesn't undo what another validator has entered since.
+            $mform->addElement('hidden', 'seen[' . $itemid . ']', self::mark(
+                $j ? (string) $j->judgement : '',
+                $j ? (string) $j->notes : ''
+            ));
+            $mform->setType('seen[' . $itemid . ']', PARAM_ALPHANUM);
         }
-        $mform->addElement('header', 'summaryheader', $str('validationsummary'));
-        $mform->addElement('textarea', 'summary', $str('validationsummary'), ['rows' => 4, 'cols' => 70]);
-        $mform->setType('summary', PARAM_TEXT);
-        $mform->addHelpButton('summary', terms::help('validationsummary'), 'report_evidencereporter');
+        if (empty($this->_customdata['nosummary'])) {
+            $mform->addElement('header', 'summaryheader', $str('validationsummary'));
+            $mform->addElement('textarea', 'summary', $str('validationsummary'), ['rows' => 4, 'cols' => 70]);
+            $mform->setType('summary', PARAM_TEXT);
+            $mform->addHelpButton('summary', terms::help('validationsummary'), 'report_evidencereporter');
+        } else {
+            $mform->closeHeaderBefore('submitbutton');
+        }
         $this->add_action_buttons(false, $str('validationsavejudgements'));
+    }
+
+    /**
+     * A judgement and its notes, shortened to compare.
+     *
+     * @param string $judgement
+     * @param string $notes
+     * @return string
+     */
+    private static function mark(string $judgement, string $notes): string {
+        return sha1($judgement . '|' . trim(str_replace("\r\n", "\n", $notes)));
+    }
+
+    /**
+     * Save the judgements this person changed. Ones they left as they were are skipped, so two validators working at the
+     * same time don't undo each other's.
+     *
+     * @param int $validationid
+     * @param \stdClass $data Submitted form data
+     */
+    public function save(int $validationid, \stdClass $data): void {
+        foreach (array_keys($this->_customdata['items'] ?? []) as $itemid) {
+            $judgement = (string) ($data->judgement[$itemid] ?? '');
+            $notes = trim((string) ($data->notes[$itemid] ?? ''));
+            if (self::mark($judgement, $notes) === (string) ($data->seen[$itemid] ?? '')) {
+                continue;
+            }
+            \report_evidencereporter\local\validation::set_judgement($validationid, (int) $itemid, $judgement, $notes);
+        }
     }
 }

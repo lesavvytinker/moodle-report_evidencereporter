@@ -463,7 +463,7 @@ class validation {
         ]);
         self::touch($validationid);
         if ($userid) {
-            self::notify_validator($validationid, $userid);
+            notifications::validator_added($validationid, $userid);
         }
         return $id;
     }
@@ -539,6 +539,54 @@ class validation {
             return [];
         }
         return sampling::get_items((int) $validation->sampleid, false);
+    }
+
+    /**
+     * Each sampled judgement as a validator sees it: whose, for which unit and course, who made it, a link to the
+     * evidence, and who has judged it so far.
+     *
+     * @param stdClass $validation
+     * @return array sample item ID => ['title' => text, 'details' => HTML]
+     */
+    public static function item_labels(stdClass $validation): array {
+        global $DB;
+        $person = function (int $userid): string {
+            $user = $userid ? \core_user::get_user($userid) : null;
+            return $user ? fullname($user) : '-';
+        };
+        $judgements = self::get_judgements((int) $validation->id);
+        $units = [];
+        $labels = [];
+        foreach (self::get_items($validation) as $n => $item) {
+            $learner = \core_user::get_user($item->userid);
+            $units[$item->competencyid] ??= $DB->get_record(
+                'competency',
+                ['id' => $item->competencyid],
+                'id, shortname, idnumber'
+            );
+            $unit = $units[$item->competencyid] ? scope::unit_label($units[$item->competencyid]) : '';
+            $summary = new \moodle_url('/report/evidencereporter/print.php', ['userid' => $item->userid,
+                'scope' => scope::UNIT, 'competencyid' => $item->competencyid, 'courseid' => $item->courseid]);
+            $j = $judgements[(int) $item->id] ?? null;
+            $details = implode(' · ', array_filter([
+                terms::get('assessor') . ': ' . s($person((int) $item->assessorid)),
+                terms::str('sampleresult') . ': ' . s($item->result),
+                $item->judged ? terms::str('samplejudged') . ': ' . dates::date((int) $item->judged) : '',
+                \html_writer::link($summary, terms::str('validationopenevidence'), ['target' => '_blank']),
+            ]));
+            if ($j && (int) $j->userid) {
+                $details .= \html_writer::div(s(get_string('validationjudgedby', 'report_evidencereporter', [
+                    'name' => $person((int) $j->userid),
+                    'when' => dates::datetime((int) $j->timemodified),
+                ])), 'small text-muted');
+            }
+            $labels[(int) $item->id] = [
+                'title' => '#' . ($n + 1) . ' ' . ($learner ? fullname($learner) : '') . ' — ' . $unit . ' — '
+                    . format_string((string) $DB->get_field('course', 'shortname', ['id' => $item->courseid])),
+                'details' => $details,
+            ];
+        }
+        return $labels;
     }
 
     /**
@@ -655,7 +703,8 @@ class validation {
     }
 
     /**
-     * Whether a user is a validator on a draft pre-use review, and so may answer its checks and suggest findings.
+     * Whether a user is a validator on a draft, and so may answer a pre-use review's checks or judge a sample's
+     * judgements, and suggest findings.
      *
      * @param stdClass $validation
      * @param int $userid
@@ -663,7 +712,7 @@ class validation {
      */
     public static function can_answer(stdClass $validation, int $userid): bool {
         global $DB;
-        return $userid && self::is_preuse($validation) && !self::is_final($validation)
+        return $userid && !self::is_final($validation)
             && $DB->record_exists(self::VALIDATORS, ['validationid' => $validation->id, 'userid' => $userid]);
     }
 
@@ -807,6 +856,25 @@ class validation {
                 $missing[] = get_string('validationstaleconfirmation', 'report_evidencereporter', $validator->name);
             }
         }
+        $missing = array_merge($missing, self::unanswered($validation));
+        foreach (self::get_findings((int) $validation->id) as $finding) {
+            if ($finding->type === 'improvement' && ($finding->action === '' || !$finding->ownerid)) {
+                $missing[] = get_string('validationmissingaction', 'report_evidencereporter');
+                break;
+            }
+        }
+        return $missing;
+    }
+
+    /**
+     * What the validators still have to answer before anyone can confirm the record: checks without an answer, sampled
+     * judgements without theirs, and reasons for a No or a Disagree.
+     *
+     * @param stdClass $validation
+     * @return string[]
+     */
+    public static function unanswered(stdClass $validation): array {
+        $missing = [];
         if (self::is_preuse($validation)) {
             $checks = self::get_checks((int) $validation->id);
             $unanswered = count(array_filter(
@@ -839,12 +907,6 @@ class validation {
         foreach ($judgements as $judgement) {
             if ($judgement->judgement === 'disagree' && trim((string) $judgement->notes) === '') {
                 $missing[] = terms::str('validationmissingdisagreecomment');
-                break;
-            }
-        }
-        foreach (self::get_findings((int) $validation->id) as $finding) {
-            if ($finding->type === 'improvement' && ($finding->action === '' || !$finding->ownerid)) {
-                $missing[] = get_string('validationmissingaction', 'report_evidencereporter');
                 break;
             }
         }
@@ -1069,7 +1131,8 @@ class validation {
 
     /**
      * Confirm the record of a validation: by the validator themselves, or recorded for them by someone who records
-     * validations, with a note saying how they confirmed (and any file, such as a signed report).
+     * validations, with a note saying how they confirmed (and any file, such as a signed report). There has to be
+     * something to confirm: every check answered, or every sampled judgement judged.
      *
      * @param int $validatorid
      * @param string $note Required when recording for someone else
@@ -1090,6 +1153,14 @@ class validation {
             if ($note === '') {
                 throw new \moodle_exception('validatorconfirmnoteneeded', 'report_evidencereporter');
             }
+        }
+        if ($unanswered = self::unanswered(self::get($validationid))) {
+            throw new \moodle_exception(
+                'validatorconfirmunanswered',
+                'report_evidencereporter',
+                '',
+                implode(' ', $unanswered)
+            );
         }
         $DB->update_record(self::VALIDATORS, (object) [
             'id' => $validatorid,
@@ -1148,24 +1219,6 @@ class validation {
             ['userid' => $userid]
         ));
     }
-
-    /**
-     * Let a validator with a Moodle account know they've been asked to confirm a validation.
-     *
-     * @param int $validationid
-     * @param int $userid
-     */
-    private static function notify_validator(int $validationid, int $userid): void {
-        global $USER;
-        $validation = self::get($validationid);
-        $url = new \moodle_url('/report/evidencereporter/myvalidations.php', ['id' => $validationid]);
-        $name = format_string($validation->name);
-        notifications::send_email('validationconfirm', 'validationconfirm', $userid, ['name' => $name], [
-            [get_string('emaill_record', 'report_evidencereporter'), $name],
-            [get_string('emaill_openrecord', 'report_evidencereporter'), $url],
-        ], $url, terms::str('myvalidations'));
-    }
-
 
     /**
      * Delete a draft validation and everything on it.

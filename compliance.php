@@ -33,6 +33,7 @@ use report_evidencereporter\local\dates;
 use report_evidencereporter\local\learner_progress;
 use report_evidencereporter\local\terms;
 use report_evidencereporter\local\validation;
+use report_evidencereporter\output\sticky_table;
 
 $categoryid = optional_param('categoryid', 0, PARAM_INT);
 $unitid = optional_param('unitid', 0, PARAM_INT);
@@ -203,7 +204,7 @@ if ($userid) {
             ];
         }
     }
-    echo $table->data ? html_writer::table($table) : $OUTPUT->notification($str('cmlearnernounits'), 'info');
+    echo $table->data ? sticky_table::render($table) : $OUTPUT->notification($str('cmlearnernounits'), 'info');
     echo $OUTPUT->footer();
     exit;
 }
@@ -222,7 +223,7 @@ if ($unitid && isset($rows[$unitid])) {
     foreach (compliance::checks($row) as $check) {
         $table->data[] = [s($check['label']), s($check['value']), $badge($check['level'])];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 
     // Pull it together.
     echo html_writer::start_div('card mb-4');
@@ -287,7 +288,7 @@ if ($unitid && isset($rows[$unitid])) {
             ) : ''),
         ];
     }
-    echo $table->data ? html_writer::table($table) : $OUTPUT->notification($str('cmreason_notools'), 'warning');
+    echo $table->data ? sticky_table::render($table) : $OUTPUT->notification($str('cmreason_notools'), 'warning');
 
     // Mapping.
     echo $OUTPUT->heading($str('cmsection_mapping'), 4);
@@ -314,7 +315,7 @@ if ($unitid && isset($rows[$unitid])) {
             $final ? dates::date((int) $v->timefinalised) : '',
         ];
     }
-    echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('cmnovalidations'), ['class' => 'text-muted']);
+    echo $table->data ? sticky_table::render($table) : html_writer::tag('p', $str('cmnovalidations'), ['class' => 'text-muted']);
     echo html_writer::tag('p', html_writer::link(
         new moodle_url('/report/evidencereporter/schedule.php', ['categoryid' => $categoryid]),
         $str('cmscheduleline', (object) ['status' => $str('schedulestatus_' . $row->status),
@@ -331,7 +332,7 @@ if ($unitid && isset($rows[$unitid])) {
         $table->data[] = [s($name($assessorid)), s(credentials::plain($assessorid, time())),
             $badge($level) . ' ' . s($status ? $str('cmcredstatus_' . $status) : $str('cmcredstatus_none'))];
     }
-    echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('cmnoassessors'), ['class' => 'text-muted']);
+    echo $table->data ? sticky_table::render($table) : html_writer::tag('p', $str('cmnoassessors'), ['class' => 'text-muted']);
 
     // Improvements.
     echo $OUTPUT->heading($str('cmsection_improvements'), 4);
@@ -346,7 +347,7 @@ if ($unitid && isset($rows[$unitid])) {
             ($item->duedate ? s(dates::date($item->duedate)) : '') . ($item->overdue ? ' ' . $badge('red') : ''),
         ];
     }
-    echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('cmnoimprovements'), ['class' => 'text-muted']);
+    echo $table->data ? sticky_table::render($table) : html_writer::tag('p', $str('cmnoimprovements'), ['class' => 'text-muted']);
 
     // Appeals.
     echo $OUTPUT->heading($str('appeals'), 4);
@@ -369,7 +370,7 @@ if ($unitid && isset($rows[$unitid])) {
             ($open ? s(dates::date((int) $appeal->duedate)) : '') . ($overdue ? ' ' . $badge('red') : ''),
         ];
     }
-    echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('appealsnone'), ['class' => 'text-muted']);
+    echo $table->data ? sticky_table::render($table) : html_writer::tag('p', $str('appealsnone'), ['class' => 'text-muted']);
 
     // Learners.
     echo $OUTPUT->heading($str('cmsection_learners'), 4);
@@ -389,7 +390,7 @@ if ($unitid && isset($rows[$unitid])) {
                 ),
         ];
     }
-    echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('cmnolearners'), ['class' => 'text-muted']);
+    echo $table->data ? sticky_table::render($table) : html_writer::tag('p', $str('cmnolearners'), ['class' => 'text-muted']);
     echo $OUTPUT->footer();
     exit;
 }
@@ -569,6 +570,6 @@ foreach ($pagerows as $id => $r) {
     ]);
     $table->data[] = $cells;
 }
-echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('cmnomatchunits'), ['class' => 'text-muted']);
+echo $table->data ? sticky_table::render($table) : html_writer::tag('p', $str('cmnomatchunits'), ['class' => 'text-muted']);
 echo $OUTPUT->paging_bar($count, $page, $perpage, $listurl);
 echo $OUTPUT->footer();

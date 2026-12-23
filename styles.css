@@ -738,3 +738,107 @@
 .er-cm-units td {
     vertical-align: top;
 }
+
+/* Tables whose headings stay on screen: the heading row when scrolling down, the first column when scrolling across. */
+.er-stickytable {
+    max-height: max(16rem, calc(100vh - 9rem));
+    overflow: auto;
+    isolation: isolate;
+    margin-bottom: 1rem;
+}
+
+.er-stickytable > table {
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.er-stickytable > table > thead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+
+.er-stickytable > table > thead > tr > * {
+    background-color: #fff;
+    border-bottom: 2px solid #adb5bd;
+}
+
+.er-stickytable > table > tbody > tr > * {
+    border-bottom: 1px solid #dee2e6;
+}
+
+.er-stickytable > table > thead > tr:first-child > :first-child,
+.er-stickytable > table > tbody > tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    /* Opaque, with the row's own colour on top, so nothing shows through. */
+    background-color: #fff;
+    background-image: linear-gradient(var(--bs-table-bg, transparent), var(--bs-table-bg, transparent));
+    border-right: 2px solid #adb5bd;
+}
+
+/* The first column is only a number: keep the second. */
+.er-stickytable.er-stickysecond > table > thead > tr:first-child > :first-child,
+.er-stickytable.er-stickysecond > table > tbody > tr > :first-child {
+    position: static;
+    border-right-width: 0;
+}
+
+.er-stickytable.er-stickysecond > table > thead > tr:first-child > :nth-child(2),
+.er-stickytable.er-stickysecond > table > tbody > tr > :nth-child(2) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: #fff;
+    border-right: 2px solid #adb5bd;
+}
+
+/* Long item wording can't fill the screen: it scrolls inside its heading. */
+.er-stickytable > table > thead .er-obs-itemtext {
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+/* Section headings stay readable while scrolling across. */
+.er-stickytable .er-obs-headingtext {
+    display: inline-block;
+    position: sticky;
+    left: .5rem;
+}
+
+.er-stickytable > table > thead .er-obs-headingtext {
+    left: 13rem;
+}
+
+@media (max-width: 767.98px) {
+    .er-stickytable > table > thead > tr:first-child > :first-child,
+    .er-stickytable > table > tbody > tr > :first-child {
+        min-width: 7rem;
+        max-width: 42vw;
+        overflow-wrap: break-word;
+    }
+
+    .er-stickytable.er-stickysecond > table > thead > tr:first-child > :first-child,
+    .er-stickytable.er-stickysecond > table > tbody > tr > :first-child {
+        min-width: 0;
+    }
+
+    .er-stickytable > table > thead .er-obs-headingtext {
+        left: 43vw;
+    }
+}
+
+@media print {
+    .er-stickytable {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .er-stickytable > table > thead,
+    .er-stickytable > table > thead > tr > *,
+    .er-stickytable > table > tbody > tr > * {
+        position: static !important; /* stylelint-disable-line declaration-no-important */
+    }
+}

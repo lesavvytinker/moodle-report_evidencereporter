@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\signoff;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $courseid = required_param('courseid', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -236,7 +237,7 @@ foreach ($grid->rows as $row) {
 
 $form = html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
     html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'review']) .
-    html_writer::div(html_writer::table($table), 'table-responsive') .
+    sticky_table::render($table) .
     html_writer::div(
         html_writer::label($str('signoffnote'), 'er-so-note', true, ['class' => 'form-label']) .
         html_writer::tag('textarea', '', ['name' => 'note', 'id' => 'er-so-note', 'rows' => 2, 'cols' => 70,

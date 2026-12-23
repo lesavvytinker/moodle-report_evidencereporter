@@ -200,6 +200,7 @@ final class validation_test extends \advanced_testcase {
         $sink->close();
         $this->assertCount(1, $messages);
         $this->assertSame('validationconfirm', $messages[0]->eventtype);
+        $this->assertSame("You've been asked to validate: T1 validation", $messages[0]->subject);
         $this->assertEquals($vera->id, $messages[0]->useridto);
         validation::set_judgement($id, $itemids[0], 'agree', '');
         validation::set_judgement($id, $itemids[1], 'agree', '');
@@ -341,9 +342,12 @@ final class validation_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
         $this->setAdminUser();
-        [$sampleid, , $asha] = $this->setup_sample();
+        [$sampleid, , $asha, , $itemids] = $this->setup_sample();
         $id = validation::create('T1 validation', $sampleid);
         $irisid = validation::add_validator($id, (object) ['userid' => 0, 'name' => 'Iris Independent', 'declared' => 1]);
+        foreach ($itemids as $itemid) {
+            validation::set_judgement($id, $itemid, 'agree', '');
+        }
 
         try {
             validation::confirm($irisid, '  ');
@@ -364,5 +368,106 @@ final class validation_test extends \advanced_testcase {
         $text = validation::confirmation_text($record, validation::reviewed_hash(validation::get($id)));
         $this->assertStringContainsString('Recorded by Admin User', $text);
         $this->assertStringContainsString('Signed report received', $text);
+    }
+
+    /**
+     * A validator with an account judges the sample themselves: asked when added, can't confirm until every judgement has
+     * an answer, and the others are asked to confirm once it has. Saving skips what they didn't change.
+     */
+    public function test_validator_judges(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$sampleid, , , , $itemids] = $this->setup_sample();
+        $gen = $this->getDataGenerator();
+        $vera = $gen->create_user(['firstname' => 'Vera', 'lastname' => 'Validator']);
+        $omar = $gen->create_user(['firstname' => 'Omar', 'lastname' => 'Validator']);
+        $id = validation::create('T1 validation', $sampleid);
+        $sink = $this->redirectMessages();
+        $subjects = function () use ($sink): array {
+            $lines = array_map(
+                fn($m) => fullname(\core_user::get_user($m->useridto)) . ': ' . $m->subject,
+                $sink->get_messages()
+            );
+            $sink->clear();
+            sort($lines);
+            return $lines;
+        };
+        $veraid = validation::add_validator($id, (object) ['userid' => $vera->id]);
+        validation::add_validator($id, (object) ['userid' => $omar->id]);
+        $this->assertSame([
+            "Omar Validator: You've been asked to validate: T1 validation",
+            "Vera Validator: You've been asked to validate: T1 validation",
+        ], $subjects());
+        $this->assertTrue(validation::can_answer(validation::get($id), (int) $vera->id));
+        $this->assertFalse(validation::can_answer(validation::get($id), (int) $gen->create_user()->id));
+
+        // Nothing to confirm yet.
+        $this->setUser($vera);
+        validation::declare_independence($veraid, (object) []);
+        try {
+            validation::confirm($veraid);
+            $this->fail('Nothing is judged yet');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('validatorconfirmunanswered', $e->errorcode);
+        }
+        $this->assertSame([], $subjects());
+
+        // Vera judges the first; Omar, whose page was opened before that, judges the second. Vera's stays.
+        $this->judge($id, [$itemids[0] => ['agree', '']]);
+        $this->assertSame([], $subjects());
+        $this->setUser($omar);
+        $this->judge($id, [$itemids[1] => ['disagree', 'Not enough evidence.']], [$itemids[0]]);
+        $judgements = validation::get_judgements($id);
+        $this->assertSame('agree', $judgements[$itemids[0]]->judgement);
+        $this->assertEquals($vera->id, $judgements[$itemids[0]]->userid);
+        $this->assertEquals($omar->id, $judgements[$itemids[1]]->userid);
+        $this->assertStringContainsString('Entered by Vera Validator', validation::item_labels(
+            validation::get($id)
+        )[$itemids[0]]['details']);
+
+        // Everything is judged: Vera is asked to confirm, once. Omar saved the last one, so he isn't emailed.
+        $this->assertSame(['Vera Validator: Please confirm the validation "T1 validation"'], $subjects());
+        $this->assertSame(0, notifications::ready_to_confirm($id));
+        $this->setUser($vera);
+        validation::confirm($veraid);
+        $this->assertSame(
+            validation::CONFIRM_DONE,
+            validation::confirmation_state(validation::get_validators($id)[0])
+        );
+
+        // Someone added now has only the record to confirm.
+        $this->setAdminUser();
+        $subjects();
+        validation::add_validator($id, (object) ['userid' => $gen->create_user(['firstname' => 'Lee', 'lastname' => 'Late'])->id]);
+        $this->assertSame(['Lee Late: Please confirm the validation "T1 validation"'], $subjects());
+
+        // Locked once finalised.
+        global $DB;
+        $DB->set_field(validation::TABLE, 'status', validation::FINAL, ['id' => $id]);
+        $this->assertFalse(validation::can_answer(validation::get($id), (int) $vera->id));
+    }
+
+    /**
+     * Save the judgements form as the current user.
+     *
+     * @param int $id Validation
+     * @param array $changes Sample item ID => [judgement, notes]
+     * @param int[] $stale Items this person saw before anyone had judged them, and left alone
+     */
+    private function judge(int $id, array $changes, array $stale = []): void {
+        $judgements = validation::get_judgements($id);
+        $data = ['judgement' => [], 'notes' => [], 'seen' => []];
+        $seen = fn(string $judgement, string $notes) => sha1($judgement . '|' . $notes);
+        $labels = validation::item_labels(validation::get($id));
+        foreach (array_keys($labels) as $itemid) {
+            $j = in_array($itemid, $stale, true) ? null : ($judgements[$itemid] ?? null);
+            [$was, $wasnotes] = [$j ? $j->judgement : '', $j ? $j->notes : ''];
+            $data['seen'][$itemid] = $seen($was, $wasnotes);
+            [$data['judgement'][$itemid], $data['notes'][$itemid]] = $changes[$itemid] ?? [$was, $wasnotes];
+        }
+        $form = new \report_evidencereporter\form\validation_judgements_form(null, ['items' => $labels,
+            'judgements' => $judgements, 'nosummary' => true]);
+        $form->save($id, (object) $data);
+        notifications::ready_to_confirm($id);
     }
 }

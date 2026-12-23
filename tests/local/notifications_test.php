@@ -131,7 +131,7 @@ final class notifications_test extends \advanced_testcase {
         $this->assertSame([
             'handoff to Admin User: Ready to finalise: Pre-use review: Assessment 1',
             'handoff to Colin Builder: Changes needed: Assessment 1',
-            'validationconfirm to Vera Validator: Please confirm the validation "Pre-use review: Assessment 1"',
+            'validationconfirm to Vera Validator: You\'ve been asked to validate: Pre-use review: Assessment 1',
         ], $this->sent($sink));
         $this->assertNull(tool_details::review_request((int) $d->task->cmid));
     }

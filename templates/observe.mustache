@@ -80,13 +80,13 @@
 
     {{#grid}}
     {{#hasrows}}
-    <div class="table-responsive er-obs-gridwrap">
+    <div class="er-stickytable er-obs-gridwrap" tabindex="0" role="group" aria-label="{{#str}} tablescroll, report_evidencereporter {{/str}}">
         <table class="table table-bordered table-sm er-obs-grid{{#finished}} er-obs-readonly{{/finished}}">
             <thead>
                 {{#hasheadings}}
                 <tr>
                     <th scope="col" rowspan="{{learnerrowspan}}" class="er-obs-learnercol">{{lbl.obslearners}}</th>
-                    {{#sections}}{{#hasitems}}<th scope="colgroup" colspan="{{colspan}}" class="er-obs-heading">{{heading}}</th>{{/hasitems}}{{/sections}}
+                    {{#sections}}{{#hasitems}}<th scope="colgroup" colspan="{{colspan}}" class="er-obs-heading"><span class="er-obs-headingtext">{{heading}}</span></th>{{/hasitems}}{{/sections}}
                 </tr>
                 {{/hasheadings}}
                 <tr>
@@ -120,7 +120,7 @@
 
     {{#transposed}}
     {{#hasrows}}
-    <div class="table-responsive er-obs-gridwrap">
+    <div class="er-stickytable er-obs-gridwrap" tabindex="0" role="group" aria-label="{{#str}} tablescroll, report_evidencereporter {{/str}}">
         <table class="table table-bordered table-sm er-obs-grid er-obs-transposed{{#finished}} er-obs-readonly{{/finished}}">
             <thead>
                 <tr>
@@ -134,7 +134,7 @@
             </thead>
             <tbody>
                 {{#itemrows}}
-                {{#hasheading}}<tr><th scope="rowgroup" colspan="{{colspan}}" class="er-obs-heading text-start">{{heading}}</th></tr>{{/hasheading}}
+                {{#hasheading}}<tr><th scope="rowgroup" colspan="{{colspan}}" class="er-obs-heading text-start"><span class="er-obs-headingtext">{{heading}}</span></th></tr>{{/hasheading}}
                 {{#items}}
                 <tr>
                     <th scope="row" class="er-obs-itemrow">

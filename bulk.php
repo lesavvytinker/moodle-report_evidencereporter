@@ -27,6 +27,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\bulk;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $fileid = optional_param('fileid', 0, PARAM_INT);
@@ -124,6 +125,6 @@ if (!$files) {
             html_writer::link($delete, get_string('delete'), ['class' => 'btn btn-sm btn-outline-danger']),
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 }
 echo $OUTPUT->footer();

@@ -343,6 +343,8 @@ class validation_report {
                 . '<td width="12%">' . s((string) $item->result) . '<br><small>'
                     . s($item->judged ? dates::date((int) $item->judged) : '') . '</small></td>'
                 . '<td width="13%">' . s($j && $j->judgement !== '' ? $str('validationjudgement_' . $j->judgement) : '-')
+                    . ($j && (int) $j->userid ? '<br><small>' . s($this->person((int) $j->userid)) . ', '
+                        . s(dates::date((int) $j->timemodified)) . '</small>' : '')
                     . '</td>'
                 . '<td width="18%">' . nl2br(s($j ? (string) $j->notes : '')) . '</td></tr>';
         }

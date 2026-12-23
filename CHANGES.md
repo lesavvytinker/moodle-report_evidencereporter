@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.84.0 (2026-12-23)
+- **Validators judge the sample themselves.** On a validation made from a sample, validators with a Moodle login now open
+  each sampled judgement's evidence, agree or disagree, and suggest findings in My validations, as they already could for
+  a pre-use review. Validators share one set of judgements; each shows who entered it and when, on the page and in the
+  report. Two people working at once don't undo each other's.
+- **Validators are asked to do the work first, then to confirm.** Being added sends "You've been asked to validate" (a new
+  email, editable like the others). "Please confirm" now goes once every check or judgement has an answer.
+- **Fixed: a validation could be confirmed with nothing judged**, and its recorder was then told it was ready to finalise.
+  A validator can confirm, or have it recorded for them, only once everything has an answer. A signed review sheet with
+  unanswered checks is imported without the confirmation.
+- **Table headings stay on screen.** On observation grids, the marking page, mapping matrix, Sign off units and the other
+  wide tables, the heading row stays when scrolling down and the first column when scrolling across.
+- **Fixed: a PC matrix's results weren't in the attempt record.** Evidence packs now show what assignment feedback plugins
+  other than comments and files recorded for each attempt: for the PC matrix, every criterion's result (Not yet as well as
+  Met), files and comment.
+
 ## 0.83.0 (2026-12-23)
 - **Fixed: learners had no way to reach Appeals or Work placements.** Both were only in the course's Reports menu, which
   learners can't open. Learners now have **Appeals** in the course menu (in courses that deliver units), and **Work

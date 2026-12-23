@@ -29,6 +29,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\improvements;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $status = optional_param('status', 'open', PARAM_ALPHA);
@@ -223,7 +224,7 @@ if (!$items) {
             $effcell,
         ];
     }
-    echo html_writer::div(html_writer::table($table), 'table-responsive');
+    echo sticky_table::render($table);
     echo $OUTPUT->download_dataformat_selector(
         $str('cidownload'),
         $url->out_omit_querystring(),

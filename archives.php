@@ -29,6 +29,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use report_evidencereporter\local\archives;
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -172,7 +173,7 @@ if ($archive) {
     foreach ($details as $label => $value) {
         $table->data[] = [html_writer::tag('strong', s($label)), $value];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
     $buttons = [];
     if ($canretry) {
         $buttons[] = $OUTPUT->single_button(
@@ -235,7 +236,7 @@ if ($archive) {
                 'file' => $row->filename, 'sesskey' => sesskey()]), s($row->filename)) : '',
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
     echo $OUTPUT->footer();
     exit;
 }
@@ -300,6 +301,6 @@ if (!$list) {
             s(dates::date((int) $a->keepuntil)),
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 }
 echo $OUTPUT->footer();

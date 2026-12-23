@@ -408,7 +408,7 @@ class mapping_matrix {
             }
             $table->data[] = $tr;
         }
-        $out .= \html_writer::div(\html_writer::table($table), 'table-responsive');
+        $out .= $forpdf ? \html_writer::table($table) : \report_evidencereporter\output\sticky_table::render($table);
         $out .= \html_writer::tag('p', s($str('mmkey')), ['class' => 'small text-muted']);
 
         // The tasks themselves.

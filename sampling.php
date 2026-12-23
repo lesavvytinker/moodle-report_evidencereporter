@@ -31,6 +31,7 @@ use report_evidencereporter\local\dates;
 use report_evidencereporter\local\sampling;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -89,7 +90,7 @@ if (!$id) {
                 (int) $sample->swapped,
             ];
         }
-        echo html_writer::table($table);
+        echo sticky_table::render($table);
     }
     echo $OUTPUT->heading($str('samplenew'), 3);
     $form->display();
@@ -253,7 +254,7 @@ foreach ($items as $item) {
     }
     $table->data[] = $row;
 }
-echo html_writer::table($table);
+echo sticky_table::render($table, 2);
 
 echo $OUTPUT->heading($str('samplebuild'), 3);
 echo html_writer::tag('p', $str('samplebuildintro'));

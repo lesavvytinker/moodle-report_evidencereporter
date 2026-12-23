@@ -97,6 +97,35 @@ final class group_submissions_test extends \advanced_testcase {
     }
 
     /**
+     * The PC matrix's results are in each member's attempt record: Not yet as well as Met, with the comment.
+     */
+    public function test_pcmatrix_in_attempt_record(): void {
+        if (!class_exists('\\assignfeedback_pcmatrix\\local\\matrix')) {
+            $this->markTestSkipped('Needs the PC matrix plugin');
+        }
+        global $DB;
+        $d = $this->setup_data();
+        $d->assign->get_feedback_plugin_by_type('pcmatrix')->enable();
+        $this->setUser($d->asha);
+        $pc = (int) $d->unit->get('id');
+        $d->assign->save_grade($d->mark->id, (object) ['attemptnumber' => 0, 'grade' => '80', 'applytoall' => 1,
+            'assignfeedbackcomments_editor' => ['text' => 'Good work', 'format' => FORMAT_HTML],
+            'pcm_status' => [$pc => 2], 'pcm_files' => [$pc => ['bella_bright_report.txt']],
+            'pcm_comment' => [$pc => 'Budget missing']]);
+        $this->setAdminUser();
+        $method = new \ReflectionMethod(source\assign::class, 'other_feedback_content');
+        foreach ([$d->mark, $d->bella] as $learner) {
+            $gradeid = (int) $DB->get_field('assign_grades', 'id', ['userid' => $learner->id,
+                'assignment' => $d->assign->get_instance()->id]);
+            $pack = new evidence_pack((int) $learner->id, scope::for_unit((int) $learner->id, $pc));
+            $html = $method->invoke(null, $d->assign, $gradeid, $pack);
+            $this->assertStringContainsString('Not yet', $html);
+            $this->assertStringContainsString('Budget missing', $html);
+            $this->assertStringContainsString('bella_bright_report.txt', $html);
+        }
+    }
+
+    /**
      * A learner's evidence pack for the unit: file name => contents.
      *
      * @param \stdClass $d

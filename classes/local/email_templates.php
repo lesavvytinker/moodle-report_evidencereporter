@@ -39,6 +39,7 @@ class email_templates {
         'reviewapproved' => ['name', 'course', 'version', 'by'],
         'reviewchanges' => ['name', 'course', 'version', 'by', 'checks'],
         'allconfirmed' => ['name'],
+        'validationasked' => ['name'],
         'validationconfirm' => ['name'],
         'actionassigned' => ['from', 'due'],
         'toolchanged' => ['name', 'course', 'reviewed'],
@@ -307,6 +308,7 @@ class email_templates {
                 return [$tool, [$str('emaill_notmet'), $v['checks']], [$str('emaill_openreview'), $url],
                     [$str('emaill_opentool'), $url]];
             case 'allconfirmed':
+            case 'validationasked':
             case 'validationconfirm':
                 return [[$str('emaill_record'), $v['from']], [$str('emaill_openrecord'), $url]];
             case 'actionassigned':

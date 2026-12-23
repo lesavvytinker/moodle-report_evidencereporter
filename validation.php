@@ -32,12 +32,14 @@ use report_evidencereporter\local\findings_import;
 use report_evidencereporter\local\review_import;
 use report_evidencereporter\local\review_sheet;
 use report_evidencereporter\local\sampling;
+use report_evidencereporter\local\notifications;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\terms;
 use report_evidencereporter\local\tool_details;
 use report_evidencereporter\local\tool_review;
 use report_evidencereporter\local\validation;
 use report_evidencereporter\local\validation_documents;
+use report_evidencereporter\output\sticky_table;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -173,7 +175,7 @@ if (!$id) {
                 $v->timefinalised ? dates::date((int) $v->timefinalised) : '-',
             ];
         }
-        echo html_writer::table($table);
+        echo sticky_table::render($table);
     }
     echo $OUTPUT->heading($str('validationnew'), 3);
     if ($form) {
@@ -284,28 +286,8 @@ if (
 }
 
 // The sample's judgements, with labels for the form.
-$items = validation::get_items($validation);
 $judgements = validation::get_judgements($id);
-$units = [];
-$labels = [];
-foreach ($items as $n => $item) {
-    $learner = core_user::get_user($item->userid);
-    $units[$item->competencyid] ??= $DB->get_record('competency', ['id' => $item->competencyid], 'id, shortname, idnumber');
-    $unit = $units[$item->competencyid] ? scope::unit_label($units[$item->competencyid]) : '';
-    $summary = new moodle_url('/report/evidencereporter/print.php', ['userid' => $item->userid,
-        'scope' => scope::UNIT, 'competencyid' => $item->competencyid, 'courseid' => $item->courseid]);
-    $details = implode(' · ', array_filter([
-        terms::get('assessor') . ': ' . $userlink((int) $item->assessorid),
-        $str('sampleresult') . ': ' . s($item->result),
-        $item->judged ? $str('samplejudged') . ': ' . dates::date((int) $item->judged) : '',
-        html_writer::link($summary, $str('validationopenevidence'), ['target' => '_blank']),
-    ]));
-    $labels[(int) $item->id] = [
-        'title' => '#' . ($n + 1) . ' ' . ($learner ? fullname($learner) : '') . ' — ' . $unit . ' — '
-            . format_string((string) $DB->get_field('course', 'shortname', ['id' => $item->courseid])),
-        'details' => $details,
-    ];
-}
+$labels = validation::item_labels($validation);
 
 // A pre-use review's tool and its facts (as kept at sign-off, or as they are now).
 $preuse = validation::is_preuse($validation);
@@ -367,6 +349,14 @@ if (!$final) {
     // Record a validator's confirmation for them.
     $confirmform = null;
     if ($action === 'recordconfirm') {
+        if ($unanswered = validation::unanswered($validation)) {
+            redirect(
+                $url,
+                get_string('validatorconfirmunanswered', 'report_evidencereporter', implode(' ', $unanswered)),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
         $validatorid = required_param('validatorid', PARAM_INT);
         $validator = $DB->get_record(validation::VALIDATORS, ['id' => $validatorid, 'validationid' => $id], '*', MUST_EXIST);
         $confirmform = new \report_evidencereporter\form\validation_confirm_form($url, ['name' => $validator->name]);
@@ -419,26 +409,17 @@ if (!$final) {
                 );
             }
             validation::set_summary($id, trim((string) $data->summary));
+            notifications::ready_to_confirm($id);
             redirect($url, $str('validationsaved'), null, \core\output\notification::NOTIFY_SUCCESS);
         }
     }
-    $judgeform = new \report_evidencereporter\form\validation_judgements_form($url, ['items' => $labels]);
-    $defaults = ['id' => $id, 'summary' => $validation->summary, 'judgement' => [], 'notes' => []];
-    foreach ($judgements as $itemid => $j) {
-        $defaults['judgement'][$itemid] = $j->judgement;
-        $defaults['notes'][$itemid] = $j->notes;
-    }
-    $judgeform->set_data($defaults);
+    $judgeform = new \report_evidencereporter\form\validation_judgements_form($url, ['items' => $labels,
+        'judgements' => $judgements]);
+    $judgeform->set_data(['id' => $id, 'summary' => $validation->summary]);
     if ($action === 'judge' && ($data = $judgeform->get_data())) {
-        foreach (array_keys($labels) as $itemid) {
-            validation::set_judgement(
-                $id,
-                $itemid,
-                (string) ($data->judgement[$itemid] ?? ''),
-                trim((string) ($data->notes[$itemid] ?? ''))
-            );
-        }
+        $judgeform->save($id, $data);
         validation::set_summary($id, trim((string) $data->summary));
+        notifications::ready_to_confirm($id);
         redirect($url, $str('validationsaved'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
 
@@ -623,7 +604,7 @@ if ($validators) {
                 'sesskey' => sesskey()]), get_string('remove')),
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 }
 if (!empty($confirmform)) {
     echo $OUTPUT->heading($str('validatorconfirmrecord'), 4);
@@ -678,7 +659,7 @@ if ($preuse && !$final && $tool) {
                         . ($row->notes !== '' ? html_writer::div(s($row->notes), 'small') : ''),
                     $badge($row->status) . ($row->message !== '' ? html_writer::div(s($row->message), 'small') : '')];
             }
-            echo html_writer::table($table);
+            echo sticky_table::render($table, 2);
             if ($preview->findings) {
                 $table = new html_table();
                 $table->head = [$str('rsheetnumber'), $str('validationfindingtype'), $str('validationfinding'),
@@ -688,7 +669,7 @@ if ($preuse && !$final && $tool) {
                         nl2br(s($row->action)),
                         $badge($row->status) . ($row->message !== '' ? html_writer::div(s($row->message), 'small') : '')];
                 }
-                echo html_writer::table($table);
+                echo sticky_table::render($table);
             }
             $saving = review_import::saving($preview);
             echo html_writer::tag('p', $str('rimportsummary'));
@@ -772,7 +753,7 @@ if (!$preuse) {
                     html_writer::span($str('importfindingsstatus_' . $row->status), 'badge ' . $badge)
                         . ($row->message !== '' ? html_writer::div(s($row->message), 'small') : '')];
             }
-            echo html_writer::table($table);
+            echo sticky_table::render($table, 2);
             $saving = ($counts['new'] ?? 0) + ($counts['changed'] ?? 0);
             echo html_writer::tag('p', $str('importfindingssummary', (object) ['saving' => $saving,
                 'errors' => $counts['error'] ?? 0]));
@@ -822,7 +803,7 @@ if (!$preuse && $judgeform) {
         $table->data[] = [++$n, s($label['title']) . html_writer::div($label['details'], 'small'),
             $j && $j->judgement !== '' ? $str('validationjudgement_' . $j->judgement) : '-', $j ? s($j->notes) : ''];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table, 2);
     if (trim((string) $validation->summary) !== '') {
         echo $OUTPUT->heading($str('validationsummary'), 4);
         echo html_writer::tag('p', nl2br(s($validation->summary)));
@@ -877,7 +858,7 @@ if ($findings) {
             $links,
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 }
 if ($editfindingform) {
     echo html_writer::tag('a', '', ['id' => 'editfinding']);

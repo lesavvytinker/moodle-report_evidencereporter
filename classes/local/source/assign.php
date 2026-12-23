@@ -210,6 +210,10 @@ class assign extends base {
         }
 
         if ($showfeedback) {
+            // What other feedback plugins show: a PC matrix's result, files and comment for each criterion, for example.
+            $assign ??= self::get_assign($context, $cm);
+            $record .= self::other_feedback_content($assign, (int) $row->attemptid, $pack);
+
             // Files from every feedback plugin (annotated PDFs, feedback files, Poodll audio or video feedback...).
             $assign ??= self::get_assign($context, $cm);
             $areas = self::plugin_file_areas(
@@ -309,20 +313,49 @@ class assign extends base {
      * @return string HTML for the attempt record
      */
     private static function other_submission_content(?\assign $assign, stdClass $submission, evidence_pack $pack): string {
-        global $CFG;
         if (!$assign) {
             return '';
         }
+        $html = self::plugin_views($assign->get_submission_plugins(), ['file', 'onlinetext', 'comments'], $submission, $pack);
+        return $html !== '' ? '<h3>' . s(get_string('packothersubmission', 'report_evidencereporter')) . '</h3>' . $html : '';
+    }
+
+    /**
+     * What feedback plugins other than comments, files and annotated PDFs show for this attempt, such as the PC matrix:
+     * the result, evidence files and comment for each criterion, including the ones not met.
+     *
+     * @param \assign|null $assign
+     * @param int $gradeid The attempt's assign_grades ID
+     * @param evidence_pack $pack
+     * @return string HTML for the attempt record
+     */
+    private static function other_feedback_content(?\assign $assign, int $gradeid, evidence_pack $pack): string {
+        global $DB;
+        $grade = $assign && $gradeid ? $DB->get_record('assign_grades', ['id' => $gradeid]) : null;
+        return $grade ? self::plugin_views($assign->get_feedback_plugins(), ['comments', 'file', 'editpdf'], $grade, $pack) : '';
+    }
+
+    /**
+     * What plugins show for a submission or a grade.
+     *
+     * @param \assign_plugin[] $plugins
+     * @param string[] $skip Types shown elsewhere in the pack
+     * @param stdClass $item The submission or grade
+     * @param evidence_pack $pack
+     * @return string HTML
+     */
+    private static function plugin_views(array $plugins, array $skip, stdClass $item, evidence_pack $pack): string {
+        global $CFG;
         $html = '';
-        foreach ($assign->get_submission_plugins() as $plugin) {
+        foreach ($plugins as $plugin) {
             try {
                 if (
-                    in_array($plugin->get_type(), ['file', 'onlinetext', 'comments'], true) || !$plugin->is_enabled()
-                        || !$plugin->is_visible() || $plugin->is_empty($submission)
+                    in_array($plugin->get_type(), $skip, true) || !$plugin->is_enabled()
+                        || !$plugin->is_visible() || $plugin->is_empty($item)
                 ) {
                     continue;
                 }
-                $view = (string) $plugin->view($submission);
+                $view = (string) $plugin->view($item);
             } catch (\Throwable $e) {
                 continue;
             }
@@ -350,6 +383,6 @@ class assign extends base {
                 $html .= '<p>' . s($link) . '</p>';
             }
         }
-        return $html !== '' ? '<h3>' . s(get_string('packothersubmission', 'report_evidencereporter')) . '</h3>' . $html : '';
+        return $html;
     }
 }

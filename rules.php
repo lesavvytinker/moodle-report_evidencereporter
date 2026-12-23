@@ -26,6 +26,7 @@ require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\rule_outcomes;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $contextid = required_param('contextid', PARAM_INT);
 $context = context::instance_by_id($contextid, MUST_EXIST);
@@ -75,7 +76,7 @@ foreach (['course' => $str('rules_courselinks'), 'activity' => $str('rules_activ
 if ($context instanceof context_coursecat) {
     echo html_writer::tag('p', s($str('rules_coursecount', count($courseids))));
 }
-echo html_writer::table($table);
+echo sticky_table::render($table);
 
 $notnone = fn($kind) => array_sum($counts[$kind]) - $counts[$kind][\core_competency\course_competency::OUTCOME_NONE];
 if ($notnone('course') || $notnone('activity')) {

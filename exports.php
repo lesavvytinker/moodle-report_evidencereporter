@@ -29,6 +29,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\exports;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $type = optional_param('type', '', PARAM_ALPHA);
@@ -166,7 +167,7 @@ if (!$entries) {
             $sentto,
         ];
     }
-    echo html_writer::div(html_writer::table($table), 'table-responsive');
+    echo sticky_table::render($table);
     echo $OUTPUT->download_dataformat_selector($str('exportdownload'), $url->out_omit_querystring(), 'download', $params);
 }
 echo $OUTPUT->footer();

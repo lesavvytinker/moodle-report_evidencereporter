@@ -32,6 +32,7 @@ use report_evidencereporter\local\dates;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\placements;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -161,7 +162,7 @@ if (!$placement) {
                     : html_writer::span($str('plcnotverified'), 'badge bg-light text-dark'),
             ];
         }
-        echo html_writer::table($table);
+        echo sticky_table::render($table);
     } else if ($canmanage) {
         echo html_writer::tag('p', $str('plcnone'), ['class' => 'text-muted']);
     }
@@ -321,7 +322,7 @@ $table->attributes['class'] = 'generaltable er-placement-details';
 foreach ($details as $label => $value) {
     $table->data[] = [html_writer::tag('strong', s($label)), $value];
 }
-echo html_writer::table($table);
+echo sticky_table::render($table);
 
 // Staff actions.
 if ($canmanage) {
@@ -402,7 +403,7 @@ if (!$entries) {
         html_writer::tag('strong', s(placements::hours($totals->logged))),
         '', '', '', '',
     ];
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 }
 
 // Sign-offs.
@@ -427,6 +428,6 @@ if (!$signoffs) {
             html_writer::span($str($intact ? 'plcintact' : 'plcchanged'), 'badge ' . ($intact ? 'bg-success' : 'bg-danger')),
         ];
     }
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 }
 echo $OUTPUT->footer();

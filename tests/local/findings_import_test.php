@@ -149,6 +149,9 @@ final class findings_import_test extends \advanced_testcase {
         [$validation, $itemids] = $this->setup_validation();
         $validatorid = validation::add_validator((int) $validation->id, (object) ['userid' => 0, 'name' => 'Iris',
             'declared' => 1]);
+        foreach ($itemids as $itemid) {
+            validation::set_judgement((int) $validation->id, (int) $itemid, 'agreenotes', 'By phone');
+        }
         validation::confirm($validatorid, 'Signed report received');
 
         $draftitemid = file_get_unused_draft_itemid();

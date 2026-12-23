@@ -289,8 +289,9 @@ class review_import {
                 . ' ' . $file->get_filename()
         );
         $file->delete();
-        // The validator signed the sheet: record their confirmation of the record as it now is.
-        if ($preview->signer) {
+        notifications::ready_to_confirm((int) $validation->id);
+        // The validator signed the sheet: record their confirmation of the record as it now is, if it's complete.
+        if ($preview->signer && !validation::unanswered(validation::get((int) $validation->id))) {
             validation::confirm((int) $preview->signer->id, get_string(
                 'rimportsignnote',
                 'report_evidencereporter',

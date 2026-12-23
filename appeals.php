@@ -31,6 +31,7 @@ use report_evidencereporter\local\appeals;
 use report_evidencereporter\local\dates;
 use report_evidencereporter\local\marking;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $id = optional_param('id', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -145,7 +146,7 @@ if (!$appeal) {
                     : s($str('appealdays', appeals::days_taken($a))),
             ];
         }
-        echo html_writer::table($table);
+        echo sticky_table::render($table);
     }
     echo $OUTPUT->footer();
     exit;
@@ -239,7 +240,7 @@ $table->attributes['class'] = 'generaltable er-appeal';
 foreach ($details as $label => $value) {
     $table->data[] = [html_writer::tag('strong', s($label)), $value];
 }
-echo html_writer::table($table);
+echo sticky_table::render($table);
 
 if (in_array((int) $USER->id, appeals::original_assessors($appeal), true) && in_array($appeal->status, appeals::OPEN, true)) {
     echo $OUTPUT->notification($str('appealyouassessed'), 'info', false);

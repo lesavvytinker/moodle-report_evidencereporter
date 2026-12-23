@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use report_evidencereporter\local\email_templates;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $email = optional_param('email', '', PARAM_ALPHA);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -128,7 +129,7 @@ foreach (array_keys(email_templates::EMAILS) as $key) {
         html_writer::link(new moodle_url($listurl, ['email' => $key]), get_string('edit')),
     ];
 }
-echo html_writer::table($table);
+echo sticky_table::render($table);
 echo $OUTPUT->heading($str('emailsite'), 3);
 echo html_writer::tag('p', $str('emailsiteintro'));
 $siteform->display();

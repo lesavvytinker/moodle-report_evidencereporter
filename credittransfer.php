@@ -30,6 +30,7 @@ use report_evidencereporter\local\marking;
 use report_evidencereporter\local\scope;
 use report_evidencereporter\local\signoff;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $courseid = required_param('courseid', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -126,6 +127,6 @@ if (!$records) {
             ),
         ];
     }
-    echo html_writer::div(html_writer::table($table), 'table-responsive');
+    echo sticky_table::render($table);
 }
 echo $OUTPUT->footer();

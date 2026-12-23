@@ -342,6 +342,67 @@ class notifications {
     }
 
     /**
+     * Someone on this site was named as a validator: asked to do it, or, when there's nothing left to answer, to confirm.
+     *
+     * @param int $validationid
+     * @param int $userid
+     * @return bool Told
+     */
+    public static function validator_added(int $validationid, int $userid): bool {
+        $ready = !validation::unanswered(validation::get($validationid));
+        return self::tell_validator($ready ? 'validationconfirm' : 'validationasked', $validationid, $userid);
+    }
+
+    /**
+     * Answers were saved: once every check or judgement has one, the validators on this site who haven't confirmed are
+     * asked to, once each. Whoever saved the last answer isn't: they're on the page with the button.
+     *
+     * @param int $validationid
+     * @return int Told
+     */
+    public static function ready_to_confirm(int $validationid): int {
+        global $USER;
+        $validation = validation::get($validationid);
+        if (validation::is_final($validation) || validation::unanswered($validation)) {
+            return 0;
+        }
+        $told = 0;
+        $reviewed = validation::reviewed_hash($validation);
+        foreach (validation::get_validators($validationid) as $validator) {
+            $userid = (int) $validator->userid;
+            if (
+                $userid && $userid !== (int) $USER->id
+                    && validation::confirmation_state($validator, $reviewed) !== validation::CONFIRM_DONE
+                    && !self::sent('validationconfirm', 'val:' . $validationid, $userid, 'ready')
+            ) {
+                $told += (int) self::tell_validator('validationconfirm', $validationid, $userid);
+            }
+        }
+        return $told;
+    }
+
+    /**
+     * Send a validator an email about their validation.
+     *
+     * @param string $email validationasked or validationconfirm
+     * @param int $validationid
+     * @param int $userid
+     * @return bool Told
+     */
+    private static function tell_validator(string $email, int $validationid, int $userid): bool {
+        $name = format_string(validation::get($validationid)->name);
+        $url = new moodle_url('/report/evidencereporter/myvalidations.php', ['id' => $validationid]);
+        $sent = self::send_email('validationconfirm', $email, $userid, ['name' => $name], [
+            [self::str('emaill_record'), $name],
+            [self::str('emaill_openrecord'), $url],
+        ], $url, terms::str('myvalidations'));
+        if ($sent && $email === 'validationconfirm') {
+            self::log('validationconfirm', 'val:' . $validationid, $userid, 'ready');
+        }
+        return $sent;
+    }
+
+    /**
      * A validator confirmed: when every validator has, whoever is recording the validation is told it can be finalised.
      *
      * @param int $validationid
@@ -350,6 +411,9 @@ class notifications {
     public static function validator_confirmed(int $validationid): bool {
         global $USER;
         $validation = validation::get($validationid);
+        if (validation::unanswered($validation)) {
+            return false;
+        }
         $reviewed = validation::reviewed_hash($validation);
         foreach (validation::get_validators($validationid) as $validator) {
             if (!$validator->declared || validation::confirmation_state($validator, $reviewed) !== validation::CONFIRM_DONE) {

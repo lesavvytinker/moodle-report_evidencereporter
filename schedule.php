@@ -30,6 +30,7 @@ use report_evidencereporter\local\dates;
 use report_evidencereporter\local\terms;
 use report_evidencereporter\local\validation;
 use report_evidencereporter\local\validation_schedule;
+use report_evidencereporter\output\sticky_table;
 
 $categoryid = optional_param('categoryid', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -188,7 +189,7 @@ foreach ($rows as $unitid => $row) {
         $due,
     ];
 }
-echo html_writer::div(html_writer::table($table), 'table-responsive');
+echo sticky_table::render($table);
 echo $OUTPUT->download_dataformat_selector(
     $str('scheduledownload'),
     $url->out_omit_querystring(),

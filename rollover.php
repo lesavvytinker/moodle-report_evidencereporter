@@ -26,6 +26,7 @@ require_once(__DIR__ . '/../../config.php');
 
 use report_evidencereporter\local\rollover;
 use report_evidencereporter\local\terms;
+use report_evidencereporter\output\sticky_table;
 
 $courseid = required_param('courseid', PARAM_INT);
 $course = get_course($courseid);
@@ -63,7 +64,7 @@ if ($check->default) {
     $table = new html_table();
     $table->attributes['class'] = 'generaltable';
     $table->data[] = [html_writer::tag('strong', $str('rolloverdefault')), s($check->default[1]), $badge($check->default[0])];
-    echo html_writer::table($table);
+    echo sticky_table::render($table);
 }
 
 $table = new html_table();
@@ -83,6 +84,6 @@ foreach ($check->rows as $row) {
         $badge($row->status),
     ];
 }
-echo $table->data ? html_writer::table($table) : html_writer::tag('p', $str('rollovernoassessments'), ['class' => 'text-muted']);
+echo $table->data ? sticky_table::render($table) : html_writer::tag('p', $str('rollovernoassessments'), ['class' => 'text-muted']);
 echo html_writer::tag('p', $str('rolloverhelp'), ['class' => 'small text-muted']);
 echo $OUTPUT->footer();
