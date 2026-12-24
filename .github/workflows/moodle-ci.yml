@@ -1,10 +1,74 @@
 name: Moodle Plugin CI
 
-on: [push, pull_request]
+# Private repositories have a monthly allowance of test minutes, so:
+# - a push runs the quick set: the oldest and newest supported Moodle, one on each database
+# - a commit that has already passed (a branch fast-forwarded onto main) isn't tested again
+# - the full set runs weekly if main has changed, and on request: Actions > Moodle Plugin CI > Run workflow
+# Do a full run before each release.
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  schedule:
+    - cron: '17 16 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# A newer push to a branch stops the run it replaces.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  test:
+  plan:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Choose which tests to run
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          quick='{"php":"8.1","moodle-branch":"MOODLE_405_STABLE","database":"pgsql"},
+                 {"php":"8.4","moodle-branch":"MOODLE_502_STABLE","database":"mariadb"}'
+          others='{"php":"8.3","moodle-branch":"MOODLE_405_STABLE","database":"mariadb"},
+                  {"php":"8.2","moodle-branch":"MOODLE_501_STABLE","database":"mariadb"},
+                  {"php":"8.3","moodle-branch":"MOODLE_501_STABLE","database":"pgsql"},
+                  {"php":"8.3","moodle-branch":"MOODLE_502_STABLE","database":"pgsql"}'
+          run=true
+          set="$quick,$others"
+          if [ "$EVENT" = push ]; then
+            set="$quick"
+            passed=$(gh api "repos/$REPO/actions/workflows/moodle-ci.yml/runs?head_sha=$SHA&status=success" --jq .total_count)
+            if [ "$passed" -gt 0 ]; then
+              run=false
+              echo "This commit has already passed, so it isn't tested again." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          elif [ "$EVENT" = schedule ]; then
+            since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+            changed=$(gh api "repos/$REPO/commits?sha=$SHA&since=$since&per_page=1" --jq length)
+            if [ "$changed" -eq 0 ]; then
+              run=false
+              echo "Nothing has changed this week, so there is nothing to test." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(echo "{\"include\":[$set]}" | jq -c .)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    if: ${{ needs.plan.outputs.run == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
 
     services:
       postgres:
@@ -29,26 +93,7 @@ jobs:
 
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - php: '8.1'
-            moodle-branch: 'MOODLE_405_STABLE'
-            database: 'pgsql'
-          - php: '8.3'
-            moodle-branch: 'MOODLE_405_STABLE'
-            database: 'mariadb'
-          - php: '8.2'
-            moodle-branch: 'MOODLE_501_STABLE'
-            database: 'mariadb'
-          - php: '8.3'
-            moodle-branch: 'MOODLE_501_STABLE'
-            database: 'pgsql'
-          - php: '8.3'
-            moodle-branch: 'MOODLE_502_STABLE'
-            database: 'pgsql'
-          - php: '8.4'
-            moodle-branch: 'MOODLE_502_STABLE'
-            database: 'mariadb'
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     steps:
       - name: Check out repository code
