@@ -180,6 +180,206 @@ final class declarations_test extends \advanced_testcase {
     }
 
     /**
+     * Is a learner's grade hidden from them (the whole item, or their own grade)?
+     *
+     * @param \cm_info $cm
+     * @param int $userid
+     * @return bool
+     */
+    private function hidden_from(\cm_info $cm, int $userid): bool {
+        $item = $this->item($cm);
+        $grade = \grade_grade::fetch(['itemid' => $item->id, 'userid' => $userid]);
+        return (int) $item->hidden === 1 || ($grade && (int) $grade->hidden === 1);
+    }
+
+    /**
+     * An assignment with separate groups: one and three in group A, two and four in group B.
+     *
+     * @return stdClass
+     */
+    private function setup_groups(): stdClass {
+        $d = $this->setup_data();
+        $gen = $this->getDataGenerator();
+        $d->three = $gen->create_and_enrol($d->course, 'student', ['firstname' => 'Cy', 'lastname' => 'Three']);
+        $d->four = $gen->create_and_enrol($d->course, 'student', ['firstname' => 'Di', 'lastname' => 'Four']);
+        $d->groupa = $gen->create_group(['courseid' => $d->course->id, 'name' => 'A']);
+        $d->groupb = $gen->create_group(['courseid' => $d->course->id, 'name' => 'B']);
+        foreach ([[$d->groupa, $d->one], [$d->groupa, $d->three], [$d->groupb, $d->two], [$d->groupb, $d->four]] as [$g, $u]) {
+            $gen->create_group_member(['groupid' => $g->id, 'userid' => $u->id]);
+        }
+        $d->grouped = $this->add_assign($d, 'AT6 Grouped', ['groupmode' => SEPARATEGROUPS]);
+        return $d;
+    }
+
+    /**
+     * Grade a learner in an assignment.
+     *
+     * @param stdClass $d
+     * @param \cm_info $cm
+     * @param int $userid
+     */
+    private function grade(stdClass $d, \cm_info $cm, int $userid): void {
+        grade_update('mod/assign', $d->course->id, 'mod', 'assign', $cm->instance, 0, [$userid => (object) [
+            'userid' => $userid, 'rawgrade' => 80]]);
+    }
+
+    /**
+     * Separate groups: each group is released when everyone in it is recorded, graded or not.
+     */
+    public function test_released_group_by_group(): void {
+        $d = $this->setup_groups();
+        $cm = $d->grouped;
+        $no = [false, '', false, ''];
+        $this->assertTrue(release_hold::status($cm)->held);
+        $this->assertTrue(release_hold::status($cm)->bygroup);
+        $this->grade($d, $cm, (int) $d->one->id);
+        $this->grade($d, $cm, (int) $d->two->id);
+
+        $this->record($d, $cm, [$d->one->id => $no]);
+        $this->assertTrue($this->hidden_from($cm, (int) $d->one->id), 'Recorded, but the group isn\'t finished');
+        $this->record($d, $cm, [$d->three->id => $no]);
+        $this->assertFalse($this->hidden_from($cm, (int) $d->one->id), 'Group A is finished');
+        $this->assertFalse($this->hidden_from($cm, (int) $d->three->id));
+        $this->assertTrue($this->hidden_from($cm, (int) $d->two->id), 'Group B: graded already, still held');
+        $this->assertTrue($this->hidden_from($cm, (int) $d->four->id));
+        $status = release_hold::status($cm);
+        $this->assertFalse($status->held);
+        $this->assertSame([], $status->lateusers);
+        $this->assertFalse(release_hold::holds_any($status, [$d->one->id, $d->three->id]));
+        $this->assertTrue(release_hold::holds_any($status, [$d->two->id]));
+
+        // A grade given while the group is held stays held.
+        $this->grade($d, $cm, (int) $d->four->id);
+        $this->record($d, $cm, [$d->two->id => $no]);
+        $this->assertTrue($this->hidden_from($cm, (int) $d->two->id));
+        $this->assertTrue($this->hidden_from($cm, (int) $d->four->id));
+
+        $this->record($d, $cm, [$d->four->id => $no]);
+        foreach ([$d->one, $d->two, $d->three, $d->four] as $user) {
+            $this->assertFalse($this->hidden_from($cm, (int) $user->id));
+        }
+        $this->assertSame(0, release_hold::status($cm)->learnersheld);
+    }
+
+    /**
+     * Someone who joins a released group is held alone; someone who joins a held group waits with it.
+     */
+    public function test_joining_a_group(): void {
+        $d = $this->setup_groups();
+        $cm = $d->grouped;
+        $gen = $this->getDataGenerator();
+        $no = [false, '', false, ''];
+        $this->record($d, $cm, [$d->one->id => $no, $d->three->id => $no]);
+        $latea = $gen->create_and_enrol($d->course, 'student');
+        $gen->create_group_member(['groupid' => $d->groupa->id, 'userid' => $latea->id]);
+        $lateb = $gen->create_and_enrol($d->course, 'student');
+        $gen->create_group_member(['groupid' => $d->groupb->id, 'userid' => $lateb->id]);
+        release_hold::update($cm);
+        $this->assertFalse($this->hidden_from($cm, (int) $d->one->id), 'Group A stays released, though nobody has a grade');
+        $this->assertTrue($this->hidden_from($cm, (int) $latea->id));
+        $this->assertSame([(int) $latea->id], release_hold::status($cm)->lateusers);
+        $this->record($d, $cm, [$latea->id => $no, $lateb->id => $no]);
+        $this->assertFalse($this->hidden_from($cm, (int) $latea->id));
+        $this->assertTrue($this->hidden_from($cm, (int) $lateb->id), 'Waits for the rest of group B');
+
+        // Moving to a released group releases them.
+        groups_remove_member($d->groupb->id, $lateb->id);
+        groups_add_member($d->groupa->id, $lateb->id);
+        release_hold::update($cm);
+        $this->assertFalse($this->hidden_from($cm, (int) $lateb->id));
+        $this->record($d, $cm, [$d->two->id => $no, $d->four->id => $no]);
+        $this->assertFalse($this->hidden_from($cm, (int) $d->two->id));
+    }
+
+    /**
+     * In several groups: waits for all of them. In none: released together, without holding up the groups.
+     */
+    public function test_several_groups_and_none(): void {
+        $d = $this->setup_groups();
+        $cm = $d->grouped;
+        $gen = $this->getDataGenerator();
+        $gen->create_group_member(['groupid' => $d->groupb->id, 'userid' => $d->one->id]);
+        $none = $gen->create_and_enrol($d->course, 'student');
+        release_hold::update($cm);
+        $no = [false, '', false, ''];
+        $this->record($d, $cm, [$d->one->id => $no, $d->three->id => $no]);
+        $this->assertFalse($this->hidden_from($cm, (int) $d->three->id));
+        $this->assertTrue($this->hidden_from($cm, (int) $d->one->id), 'Also in group B');
+        $this->assertTrue($this->hidden_from($cm, (int) $none->id));
+        $this->record($d, $cm, [$none->id => $no]);
+        $this->assertFalse($this->hidden_from($cm, (int) $none->id));
+        $this->record($d, $cm, [$d->two->id => $no, $d->four->id => $no]);
+        $this->assertFalse($this->hidden_from($cm, (int) $d->one->id));
+    }
+
+    /**
+     * Without separate groups, or with the setting off, everyone waits for everyone.
+     */
+    public function test_group_release_off(): void {
+        $d = $this->setup_groups();
+        $no = [false, '', false, ''];
+        $visible = $this->add_assign($d, 'AT7 Visible', ['groupmode' => VISIBLEGROUPS]);
+        $this->record($d, $visible, [$d->one->id => $no, $d->three->id => $no]);
+        $this->assertTrue($this->hidden_from($visible, (int) $d->one->id));
+
+        set_config('releaseholdgroups', 0, 'report_evidencereporter');
+        $this->record($d, $d->grouped, [$d->one->id => $no, $d->three->id => $no]);
+        $this->assertTrue($this->hidden_from($d->grouped, (int) $d->one->id));
+        // On again: group A is released, and stays released if it's turned off.
+        set_config('releaseholdgroups', 1, 'report_evidencereporter');
+        release_hold::update($d->grouped);
+        $this->assertFalse($this->hidden_from($d->grouped, (int) $d->one->id));
+        set_config('releaseholdgroups', 0, 'report_evidencereporter');
+        release_hold::update($d->grouped);
+        $this->assertFalse($this->hidden_from($d->grouped, (int) $d->one->id));
+        $this->assertTrue($this->hidden_from($d->grouped, (int) $d->two->id));
+    }
+
+    /**
+     * An assessment built before anyone is enrolled is held when learners join, and released ones with no grades from
+     * before that was so are decided again on upgrade.
+     */
+    public function test_built_before_learners_enrol(): void {
+        global $DB;
+        $d = $this->setup_data();
+        $gen = $this->getDataGenerator();
+        $d->course = $gen->create_course();
+        $d->cgen->create_course_competency(['courseid' => $d->course->id, 'competencyid' => $d->pc->get('id')]);
+        $cm = $this->add_assign($d, 'AT8 Early');
+        $this->assertFalse($DB->record_exists(release_hold::TABLE, ['cmid' => $cm->id]), 'Nothing decided yet');
+        $this->assertEquals(0, $this->item($cm)->hidden);
+        $gen->create_and_enrol($d->course, 'student');
+        release_hold::update($cm);
+        $this->assertTrue(release_hold::status($cm)->held);
+
+        // As it was left before 0.86.0.
+        $DB->set_field(release_hold::TABLE, 'state', release_hold::CLEARED, ['cmid' => $cm->id]);
+        $item = $this->item($cm);
+        $DB->set_field('grade_items', 'hidden', 0, ['id' => $item->id]);
+        $this->assertSame(1, release_hold::reset_ungraded());
+        release_hold::update($cm);
+        $this->assertTrue(release_hold::status($cm)->held);
+        $this->assertEquals(1, $this->item($cm)->hidden);
+    }
+
+    /**
+     * A change of group is checked in the background.
+     */
+    public function test_group_change_checked(): void {
+        $d = $this->setup_groups();
+        $no = [false, '', false, ''];
+        $this->record($d, $d->grouped, [$d->one->id => $no, $d->three->id => $no, $d->two->id => $no]);
+        $this->assertTrue($this->hidden_from($d->grouped, (int) $d->two->id));
+        groups_remove_member($d->groupb->id, $d->two->id);
+        groups_add_member($d->groupa->id, $d->two->id);
+        ob_start();
+        $this->runAdhocTasks(\report_evidencereporter\task\update_holds::class);
+        ob_end_clean();
+        $this->assertFalse($this->hidden_from($d->grouped, (int) $d->two->id));
+        $this->assertTrue($this->hidden_from($d->grouped, (int) $d->four->id));
+    }
+
+    /**
      * Already graded when holds began: exempt; graded learners stay visible, ungraded ones are held one by one.
      */
     public function test_exempt_when_already_graded(): void {

@@ -119,6 +119,12 @@ if ($hassiteconfig && $settings) {
     );
     $setting->set_updatedcallback('report_evidencereporter_releasehold_updated');
     $settings->add($setting);
+    $settings->add(new admin_setting_configcheckbox(
+        'report_evidencereporter/releaseholdgroups',
+        get_string('settings_releaseholdgroups', 'report_evidencereporter'),
+        get_string('settings_releaseholdgroups_desc', 'report_evidencereporter'),
+        1
+    ));
     $setting = new admin_setting_configselect(
         'report_evidencereporter/newrules',
         get_string('settings_newrules', 'report_evidencereporter'),

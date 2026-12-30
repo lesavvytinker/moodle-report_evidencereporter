@@ -71,6 +71,31 @@ $observers = [
         'eventname' => '\core\event\user_enrolment_deleted',
         'callback' => '\report_evidencereporter\observer::learners_changed',
     ],
+    // With separate groups, grades are released group by group.
+    [
+        'eventname' => '\core\event\group_member_added',
+        'callback' => '\report_evidencereporter\observer::learners_changed',
+    ],
+    [
+        'eventname' => '\core\event\group_member_removed',
+        'callback' => '\report_evidencereporter\observer::learners_changed',
+    ],
+    [
+        'eventname' => '\core\event\group_deleted',
+        'callback' => '\report_evidencereporter\observer::learners_changed',
+    ],
+    [
+        'eventname' => '\core\event\group_updated',
+        'callback' => '\report_evidencereporter\observer::learners_changed',
+    ],
+    [
+        'eventname' => '\core\event\grouping_group_assigned',
+        'callback' => '\report_evidencereporter\observer::learners_changed',
+    ],
+    [
+        'eventname' => '\core\event\grouping_group_unassigned',
+        'callback' => '\report_evidencereporter\observer::learners_changed',
+    ],
     [
         'eventname' => '\core\event\role_assigned',
         'callback' => '\report_evidencereporter\observer::learners_changed',

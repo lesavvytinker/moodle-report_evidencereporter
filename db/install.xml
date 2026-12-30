@@ -153,7 +153,7 @@
         <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The assessment"/>
         <FIELD NAME="gradeitemid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Its grade item"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0: the whole item; otherwise one learner's grade"/>
-        <FIELD NAME="state" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="held" SEQUENCE="false" COMMENT="held, cleared (all recorded once) or exempt (had grades before holds began)"/>
+        <FIELD NAME="state" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="held" SEQUENCE="false" COMMENT="held, cleared (all recorded once), groups (some groups released) or exempt (had grades before holds began); for a learner, held (with their group) or late (on their own)"/>
         <FIELD NAME="prevhidden" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The hidden value to restore when the hold is lifted"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

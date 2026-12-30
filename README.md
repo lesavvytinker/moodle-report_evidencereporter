@@ -378,6 +378,7 @@ The same document goes in every evidence pack, in each assessment's folder (sett
 | **Required tool details** | The assessment tool details that must be filled in before marking (see *Before marking*). Version, review date and reviewer by default. |
 | **Fewest responses shown** | In the Assessment feedback report, results from fewer responses are hidden to keep answers confidential. Default 5. |
 | **Hold grades until RA and LLN are recorded** | For assessments that count toward the final grade: keep grades and feedback hidden until RA and LLN are recorded for every learner (see *RA and LLN before release*). On by default. |
+| **Release held grades group by group** | In activities with separate groups, release each group's grades once everyone in that group is recorded, without waiting for the other groups. On by default. |
 | **Attempts allowed** | For databases, forums, workshops and checklists, which have no attempt limit of their own: the number shown on the marking page ("Attempt 2 of 3") and when **No attempts left** appears. Default 3; 0 for no limit. |
 | **Summary sections** | Show or hide the evidence detail, the assessment attempts and the sign-off block. |
 | **Change history in packs** | Add each assessment's change history to evidence packs. On by default. |
@@ -630,7 +631,8 @@ spoken responses, an alternative format and so on), the details, the reason and 
 
 For every learner in an assessment, the assessor records whether a **reasonable adjustment (RA)** was made and whether
 the learner had **language, literacy and numeracy (LLN)** needs or support, with details for each "yes". Assessments
-that count toward the final grade aren't released until every learner is recorded.
+that count toward the final grade aren't released until every learner is recorded, or, with separate groups, until
+everyone in the learner's group is.
 
 - **Where:** each activity's **More > RA and LLN** page, or the *RA/LLN* link under each assessment on the marking page
   (which shows how many learners are still to record, and a **Grades held** badge). The page starts with a short
@@ -646,6 +648,12 @@ that count toward the final grade aren't released until every learner is recorde
   also hides assignment feedback. Until every learner is recorded, the whole grade item is hidden; then the hidden
   setting it had is put back. If a teacher shows a held item, it's hidden again and shown once the hold lifts. A learner
   who joins after that has only their own grade held, so other learners' released grades stay visible.
+  An assessment built before anyone is enrolled is held when learners join.
+- **Group by group:** in activities with **separate groups**, each group is released once everyone in it is recorded, so
+  one assessor doesn't wait for another. A learner in several groups waits for all of them, and learners in no group are
+  released together. Only participation groups in the activity's grouping count. Someone who joins a released group has
+  only their own grade held. The RA and LLN page and the **Grades held** badge show what applies to the learners you're
+  looking at. Without separate groups, or with **Release held grades group by group** off, everyone waits for everyone.
 - **Attempts share records:** activities in one gradebook category (no subcategories, two or more activities) that
   takes the **Highest grade**, or whose activities are all linked to the same competencies, are treated as attempts of
   one assessment. A learner recorded in one is recorded in all, so a resubmission isn't held and nothing is entered

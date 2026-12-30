@@ -137,9 +137,13 @@ if (data_submitted() && confirm_sesskey()) {
         $message = $changed ? get_string('declsaved', 'report_evidencereporter', $changed)
             : get_string('declnochanges', 'report_evidencereporter');
         if (!$learnermode) {
-            $outstanding = count(declarations::get_outstanding($cm));
-            if ($outstanding && release_hold::status($cm)->held) {
-                $message .= ' ' . get_string('declsavedstillheld', 'report_evidencereporter', $outstanding);
+            // With group release, only the learners in the group shown matter here.
+            $status = release_hold::status($cm);
+            $outstanding = declarations::get_outstanding($cm);
+            $shownids = array_keys($items);
+            $count = count($status->bygroup ? array_intersect($outstanding, $shownids) : $outstanding);
+            if ($count && ($status->held || ($status->bygroup && release_hold::holds_any($status, $shownids)))) {
+                $message .= ' ' . get_string('declsavedstillheld', 'report_evidencereporter', $count);
             }
         }
         redirect($url, $message, null, \core\output\notification::NOTIFY_SUCCESS);
@@ -184,7 +188,7 @@ foreach ($items as $key => $item) {
     );
     if ($learnermode) {
         $hold = release_hold::status($item->cm);
-        $row['held'] = $hold->applies && ($hold->held || $hold->learnersheld > 0);
+        $row['held'] = release_hold::holds_any($hold, [$item->userid]);
         $row['url'] = (new moodle_url('/report/evidencereporter/declarations.php', ['cmid' => $id]))->out(false);
     }
     $rows[] = $row;
@@ -204,12 +208,22 @@ $data = [
 if (!$learnermode) {
     $status = release_hold::status($cm);
     $outstanding = declarations::get_outstanding($cm);
+    $lateusers = $status->lateusers;
+    $groupheld = false;
+    if ($status->bygroup) {
+        // Released group by group: what's said here is about the learners shown (a group, or everyone the viewer sees).
+        $shownids = array_keys($items);
+        $outstanding = array_intersect($outstanding, $shownids);
+        $lateusers = array_intersect($lateusers, $shownids);
+        $groupheld = $status->held || (bool) array_diff(array_intersect($status->heldusers, $shownids), $lateusers);
+    }
     $data += [
         'applies' => $status->applies,
-        'held' => $status->applies && $status->held,
+        'held' => $status->applies && ($status->bygroup ? $groupheld : $status->held),
         'exempt' => $status->applies && $status->exempt,
-        'learnersheld' => $status->learnersheld,
-        'haslearnersheld' => $status->learnersheld > 0,
+        'bygroup' => $status->bygroup,
+        'learnersheld' => count($lateusers),
+        'haslearnersheld' => (bool) $lateusers,
         'outstanding' => count($outstanding),
         'hasoutstanding' => (bool) $outstanding,
         'detailedurl' => $canmanage

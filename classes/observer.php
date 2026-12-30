@@ -43,7 +43,7 @@ class observer {
     }
 
     /**
-     * Learners joined, left or changed role: re-check the course's release holds (in the background).
+     * Learners joined, left, or changed role or group: re-check the course's release holds (in the background).
      *
      * @param \core\event\base $event
      */

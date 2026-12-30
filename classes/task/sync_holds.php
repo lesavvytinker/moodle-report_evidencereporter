@@ -41,7 +41,7 @@ class sync_holds extends \core\task\scheduled_task {
         global $DB;
         if (
             !\report_evidencereporter\local\release_hold::enabled()
-                && !$DB->record_exists(\report_evidencereporter\local\release_hold::TABLE, ['state' => 'held'])
+                && !$DB->record_exists_select(\report_evidencereporter\local\release_hold::TABLE, "state = 'held' OR userid > 0")
         ) {
             return;
         }

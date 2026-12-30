@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.86.0 (2026-12-30)
+- **Held grades are released group by group.** In activities with separate groups, each group's grades and feedback are
+  released once RA and LLN are recorded for everyone in that group, so one assessor no longer waits for another. The RA
+  and LLN page and the Grades held badge show what applies to the learners you're looking at. New setting **Release held
+  grades group by group** (on by default); without separate groups, everyone still waits for everyone.
+- **Fixed: assessments built before learners were enrolled were never held as a whole.** With nobody to record, they
+  counted as released, so learners' grades were only held one by one. They're now held when learners join. On upgrade,
+  assessments with no grades yet are checked again.
+- The Grades held badge on a learner's own RA and LLN page shows only when that learner's grade is held.
+
 ## 0.85.1 (2026-12-23)
 - **Fixed: rubric and marking guide results for assignments were missing from evidence packs.** The attempt record now
   shows every criterion with its level or score and the marker's remark, for each attempt and each learner in a group.
