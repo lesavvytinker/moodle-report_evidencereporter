@@ -291,6 +291,12 @@ final class assessor_guide_test extends \advanced_testcase {
         $this->assertFalse($mform->elementExists('ertool_examples'));
         $this->assertSame('', $mform->getElement('ertool_resources')->getValue());
 
+        // Example text that was saved is pointed out again.
+        tool_details::save((int) $quiz->cmid, (object) ['resources' => tool_details::example('resources')]);
+        $mform = new \MoodleQuickForm('saved', 'post', '');
+        tool_details::add_form_elements($mform, 'quiz', (int) $quiz->cmid);
+        $this->assertTrue($mform->elementExists('ertool_examples'));
+
         $mform = new \MoodleQuickForm('test2', 'post', '');
         tool_details::add_form_elements($mform, 'label', 0);
         $this->assertFalse($mform->elementExists('ertool_toolversion'));
