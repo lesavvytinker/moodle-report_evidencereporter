@@ -101,7 +101,10 @@ foreach ($grid->assessments as $cmid => $assessment) {
         $hold = \report_evidencereporter\local\release_hold::status($assessment->cm);
         $decl = ['url' => (new moodle_url('/report/evidencereporter/declarations.php', ['cmid' => $cmid]))->out(false),
             'outstanding' => $outstanding, 'hasoutstanding' => $outstanding > 0,
-            'held' => $hold->applies && ($hold->held || $hold->learnersheld > 0)];
+            'held' => \report_evidencereporter\local\release_hold::holds_any(
+                $hold,
+                array_map(fn($r) => (int) $r->user->id, $grid->rows)
+            )];
     }
     $assessments[] = ['name' => $assessment->cm->get_formatted_name(), 'url' => $assessment->cm->url->out(false),
         'icon' => $assessment->cm->get_icon_url()->out(false), 'decl' => $decl,

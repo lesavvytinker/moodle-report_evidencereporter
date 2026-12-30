@@ -24,6 +24,7 @@
     {
         "action": "https://example.com/report/evidencereporter/declarations.php?cmid=1", "sesskey": "abc",
         "canmanage": true, "learnermode": false, "rowlabel": "Learner", "applies": true, "held": true, "exempt": false,
+        "bygroup": false,
         "learnersheld": 0, "haslearnersheld": false, "outstanding": 1, "hasoutstanding": true, "hasrows": true,
         "lbl": {"adjustmentsnonelearners": "No learners are enrolled."},
         "shared": "AT1 Attempt 2", "backurl": null,
@@ -64,11 +65,11 @@
     {{^learnermode}}
     {{#applies}}
     <div class="alert {{#held}}alert-danger{{/held}}{{^held}}{{#hasoutstanding}}alert-warning{{/hasoutstanding}}{{^hasoutstanding}}alert-success{{/hasoutstanding}}{{/held}} er-declhold" role="status">
-        <p class="fw-bold mb-1">{{#str}} declholdwarning, report_evidencereporter {{/str}}</p>
+        <p class="fw-bold mb-1">{{#bygroup}}{{#str}} declholdwarninggroups, report_evidencereporter {{/str}}{{/bygroup}}{{^bygroup}}{{#str}} declholdwarning, report_evidencereporter {{/str}}{{/bygroup}}</p>
         {{#held}}<p class="mb-0">{{#str}} declheldnow, report_evidencereporter, {{outstanding}} {{/str}}</p>{{/held}}
         {{^held}}
         {{#exempt}}<p class="mb-0">{{#str}} declexempt, report_evidencereporter {{/str}}</p>{{/exempt}}
-        {{^exempt}}{{^hasoutstanding}}<p class="mb-0">{{#str}} declallrecorded, report_evidencereporter {{/str}}</p>{{/hasoutstanding}}{{/exempt}}
+        {{^exempt}}{{^hasoutstanding}}<p class="mb-0">{{#bygroup}}{{#str}} declallrecordedgroup, report_evidencereporter {{/str}}{{/bygroup}}{{^bygroup}}{{#str}} declallrecorded, report_evidencereporter {{/str}}{{/bygroup}}</p>{{/hasoutstanding}}{{/exempt}}
         {{#hasoutstanding}}<p class="mb-0">{{#str}} decloutstanding, report_evidencereporter, {{outstanding}} {{/str}}</p>{{/hasoutstanding}}
         {{#haslearnersheld}}<p class="mb-0">{{#str}} decllearnersheld, report_evidencereporter, {{learnersheld}} {{/str}}</p>{{/haslearnersheld}}
         {{/held}}

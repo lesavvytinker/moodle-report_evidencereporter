@@ -30,6 +30,13 @@ use stdClass;
  * item while it's held, it's hidden again, and shown when the hold lifts). After that, a learner who joins later and
  * isn't recorded has only their own grade held, so other learners' released grades stay visible.
  *
+ * In an activity with separate groups, each group is released once everyone in it is recorded (setting
+ * releaseholdgroups, on by default). The grade item is shown when the first group is released, and learners in the
+ * other groups have their own grade held until their group is done. A learner in several groups waits for all of them;
+ * learners in no group are released together, like a group of their own.
+ *
+ * An assessment nobody can take yet (no learners enrolled) isn't decided either way: it's held when learners join.
+ *
  * Assessments that already had grades when holds began are exempt as a whole (their grades stay as learners see them),
  * but learners without a grade in them are still held one by one.
  *
@@ -47,6 +54,10 @@ class release_hold {
     public const CLEARED = 'cleared';
     /** @var string Had grades before holds began; learners without a grade are held one by one. */
     public const EXEMPT = 'exempt';
+    /** @var string At least one group is released; learners in the other groups are held (their own rows). */
+    public const GROUPS = 'groups';
+    /** @var string A learner who joined a released group (or joined later) and is held on their own. */
+    public const LATE = 'late';
 
     /** @var bool True while this class changes grade items (so its own changes aren't taken as a teacher's). */
     private static bool $updating = false;
@@ -59,6 +70,57 @@ class release_hold {
     public static function enabled(): bool {
         $value = get_config('report_evidencereporter', 'releasehold');
         return $value === false || $value === null || (bool) $value;
+    }
+
+    /**
+     * Are an activity's grades released group by group? With separate groups, unless the site setting is off.
+     *
+     * @param cm_info $cm
+     * @return bool
+     */
+    public static function by_group(cm_info $cm): bool {
+        $value = get_config('report_evidencereporter', 'releaseholdgroups');
+        return ($value === false || $value === null || (bool) $value)
+            && (int) groups_get_activity_groupmode($cm) === SEPARATEGROUPS;
+    }
+
+    /**
+     * The sets of learners released together: each group, and those in no group; or everyone, when grades aren't
+     * released group by group. Read from the database, so it doesn't depend on which groups the current user may see.
+     *
+     * @param cm_info $cm
+     * @param int[] $userids The activity's learners
+     * @return int[][] Learners' ids in each set (none empty)
+     */
+    private static function get_sets(cm_info $cm, array $userids): array {
+        global $DB;
+        if (!$userids || !self::by_group($cm)) {
+            return $userids ? [$userids] : [];
+        }
+        $join = '';
+        $params = ['courseid' => $cm->course];
+        if ($cm->groupingid) {
+            $join = 'JOIN {groupings_groups} gg ON gg.groupid = g.id AND gg.groupingid = :groupingid';
+            $params['groupingid'] = $cm->groupingid;
+        }
+        $members = $DB->get_records_sql("SELECT gm.id, gm.groupid, gm.userid
+                                           FROM {groups_members} gm
+                                           JOIN {groups} g ON g.id = gm.groupid
+                                                {$join}
+                                          WHERE g.courseid = :courseid AND g.participation = 1", $params);
+        $learners = array_flip($userids);
+        $sets = [];
+        $grouped = [];
+        foreach ($members as $member) {
+            if (isset($learners[(int) $member->userid])) {
+                $sets[(int) $member->groupid][] = (int) $member->userid;
+                $grouped[(int) $member->userid] = true;
+            }
+        }
+        if ($ungrouped = array_values(array_filter($userids, fn($userid) => !isset($grouped[$userid])))) {
+            $sets[0] = $ungrouped;
+        }
+        return $sets;
     }
 
     /**
@@ -127,29 +189,58 @@ class release_hold {
      * Where things stand for an activity, for the RA and LLN page and the marking page.
      *
      * @param cm_info $cm
-     * @return stdClass applies (bool: holding is on and a grade item counts), held (bool: grades are held now),
-     *                  learnersheld (int: learners held one by one), exempt (bool)
+     * @return stdClass applies (bool: holding is on and a grade item counts), held (bool: everyone's grades are held
+     *                  now), learnersheld (int: learners whose own grade is held), exempt (bool), bygroup (bool: grades
+     *                  are released group by group), heldusers (int[]: those learners), lateusers (int[]: the ones among
+     *                  them held on their own, not with their group)
      */
     public static function status(cm_info $cm): stdClass {
         global $DB;
-        $result = (object) ['applies' => false, 'held' => false, 'learnersheld' => 0, 'exempt' => false];
+        $result = (object) ['applies' => false, 'held' => false, 'learnersheld' => 0, 'exempt' => false,
+            'bygroup' => false, 'heldusers' => [], 'lateusers' => []];
         if (!self::enabled() || !declarations::available($cm)) {
             return $result;
         }
+        $result->bygroup = self::by_group($cm);
         foreach (self::get_grade_items($cm) as $item) {
             if (self::counts_toward_final($item)) {
                 $result->applies = true;
             }
         }
-        foreach ($DB->get_records(self::TABLE, ['cmid' => $cm->id]) as $row) {
+        $rows = $DB->get_records(self::TABLE, ['cmid' => $cm->id]);
+        $states = [];
+        foreach ($rows as $row) {
             if ((int) $row->userid === 0) {
+                $states[(int) $row->gradeitemid] = $row->state;
                 $result->held = $result->held || $row->state === self::HELD;
                 $result->exempt = $result->exempt || $row->state === self::EXEMPT;
-            } else {
-                $result->learnersheld++;
             }
         }
+        foreach ($rows as $row) {
+            $userid = (int) $row->userid;
+            if ($userid === 0) {
+                continue;
+            }
+            $result->heldusers[$userid] = $userid;
+            if ($row->state === self::LATE || ($states[(int) $row->gradeitemid] ?? '') !== self::GROUPS) {
+                $result->lateusers[$userid] = $userid;
+            }
+        }
+        $result->heldusers = array_values($result->heldusers);
+        $result->lateusers = array_values($result->lateusers);
+        $result->learnersheld = count($result->heldusers);
         return $result;
+    }
+
+    /**
+     * Are any of these learners' grades held now?
+     *
+     * @param stdClass $status See {@see status()}
+     * @param int[] $userids
+     * @return bool
+     */
+    public static function holds_any(stdClass $status, array $userids): bool {
+        return $status->applies && ($status->held || array_intersect($status->heldusers, array_map('intval', $userids)));
     }
 
     /**
@@ -166,7 +257,9 @@ class release_hold {
         $items = self::get_grade_items($cm);
         $active = self::enabled() && declarations::available($cm)
             && array_filter($items, fn($item) => self::counts_toward_final($item));
-        $outstanding = $active ? declarations::get_outstanding($cm) : [];
+        $learners = $active ? array_map('intval', array_keys(declarations::get_learners($cm))) : [];
+        $outstanding = $learners ? array_values(array_intersect($learners, declarations::get_outstanding($cm))) : [];
+        $sets = $outstanding ? self::get_sets($cm, $learners) : [];
         $seen = [];
         self::$updating = true;
         try {
@@ -179,26 +272,45 @@ class release_hold {
                     continue;
                 }
                 $itemrow = $itemrows[0] ?? null;
+                if (!$learners && (!$itemrow || $itemrow->state === self::HELD)) {
+                    // Nobody to record yet, so nothing is decided: it's held when learners join.
+                    self::lift_all($item, $itemrows);
+                    continue;
+                }
                 unset($itemrows[0]);
-                if (!$itemrow) {
-                    $itemrow = self::add_row($cm, $item, 0, $outstanding ? self::HELD : self::CLEARED, (int) $item->hidden);
-                    if ($outstanding) {
-                        self::set_item_hidden($item, 1);
+                if (!$itemrow || $itemrow->state === self::HELD) {
+                    $held = self::learners_waiting($sets, $outstanding);
+                    if ($held && count($held) === count($learners)) {
+                        // The whole item is held: no one-by-one holds needed.
+                        if (!$itemrow) {
+                            self::add_row($cm, $item, 0, self::HELD, (int) $item->hidden);
+                            self::set_item_hidden($item, 1);
+                        } else {
+                            self::keep_item_hidden($item, $itemrow);
+                        }
+                        self::lift_learners($item, $itemrows);
+                        continue;
                     }
-                } else if ($itemrow->state === self::HELD) {
-                    if ($outstanding) {
-                        self::keep_item_hidden($item, $itemrow);
+                    // Hide the learners still held before showing the item to the rest.
+                    foreach ($held as $userid) {
+                        if (!isset($itemrows[$userid])) {
+                            $itemrows[$userid] = self::hold_learner($cm, $item, $userid, self::HELD);
+                        }
+                    }
+                    $state = $held ? self::GROUPS : self::CLEARED;
+                    if (!$itemrow) {
+                        $itemrow = self::add_row($cm, $item, 0, $state, (int) $item->hidden);
                     } else {
                         self::set_item_hidden($item, (int) $itemrow->prevhidden);
-                        $itemrow->state = self::CLEARED;
-                        $itemrow->timemodified = time();
-                        $DB->update_record(self::TABLE, $itemrow);
+                        self::set_state($itemrow, $state);
                     }
                 }
-                if ($itemrow->state === self::HELD) {
-                    // The whole item is held: no one-by-one holds needed.
-                    self::lift_learners($item, $itemrows);
-                    continue;
+                if ($itemrow->state === self::GROUPS) {
+                    if ($outstanding) {
+                        self::update_groups($cm, $item, $itemrows, $learners, $outstanding, $sets);
+                        continue;
+                    }
+                    self::set_state($itemrow, self::CLEARED);
                 }
                 // Cleared or exempt: hold learners still to record, one by one (only those without a grade yet).
                 foreach ($itemrows as $userid => $row) {
@@ -212,12 +324,9 @@ class release_hold {
                     if (isset($itemrows[$userid])) {
                         continue;
                     }
-                    $grade = grade_grade::fetch(['itemid' => $itemid, 'userid' => $userid]);
-                    if ($grade && $grade->finalgrade !== null) {
-                        continue;
+                    if (!self::has_grade($item, $userid)) {
+                        self::hold_learner($cm, $item, $userid, self::HELD);
                     }
-                    self::add_row($cm, $item, $userid, self::HELD, $grade ? (int) $grade->hidden : 0);
-                    self::set_grade_hidden($item, $userid, 1);
                 }
             }
         } finally {
@@ -225,6 +334,64 @@ class release_hold {
         }
         foreach (array_diff_key($rows, $seen) as $itemid => $gone) {
             $DB->delete_records(self::TABLE, ['gradeitemid' => $itemid]);
+        }
+    }
+
+    /**
+     * The learners in a set where someone is still to record.
+     *
+     * @param int[][] $sets See {@see get_sets()}
+     * @param int[] $outstanding
+     * @return int[]
+     */
+    private static function learners_waiting(array $sets, array $outstanding): array {
+        $held = [];
+        foreach ($sets as $userids) {
+            if (array_intersect($userids, $outstanding)) {
+                $held = array_merge($held, $userids);
+            }
+        }
+        return array_values(array_unique($held));
+    }
+
+    /**
+     * Some groups are released: release the ones now finished, and hold learners who've joined since. A learner who
+     * joins a released group is held on their own, so grades the others can see stay visible.
+     *
+     * @param cm_info $cm
+     * @param grade_item $item
+     * @param stdClass[] $rows userid => row (learners held now)
+     * @param int[] $learners
+     * @param int[] $outstanding
+     * @param int[][] $sets See {@see get_sets()}
+     */
+    private static function update_groups(
+        cm_info $cm,
+        grade_item $item,
+        array $rows,
+        array $learners,
+        array $outstanding,
+        array $sets
+    ): void {
+        $withgroup = array_keys(array_filter($rows, fn($row) => $row->state !== self::LATE));
+        $late = array_diff(array_keys($rows), $withgroup);
+        // Sets not released yet: someone in them is held with their group.
+        $unreleased = array_filter($sets, fn($userids) => (bool) array_intersect($userids, $withgroup));
+        $held = self::learners_waiting($unreleased, array_diff($outstanding, $late));
+        foreach ($rows as $userid => $row) {
+            if (in_array($userid, $row->state === self::LATE ? $outstanding : $held)) {
+                self::keep_grade_hidden($item, $row);
+            } else {
+                self::lift_learners($item, [$userid => $row]);
+            }
+        }
+        // Groups released before separate groups (or the setting) were turned off stay released.
+        $join = self::by_group($cm) ? $held : [];
+        foreach (array_diff($learners, array_keys($rows)) as $userid) {
+            $state = in_array($userid, $join) ? self::HELD : (in_array($userid, $outstanding) ? self::LATE : null);
+            if ($state !== null && !self::has_grade($item, $userid)) {
+                self::hold_learner($cm, $item, $userid, $state);
+            }
         }
     }
 
@@ -285,6 +452,26 @@ class release_hold {
     }
 
     /**
+     * On upgrade: forget releases decided before an assessment had any grades. Before 0.86.0, one built before learners
+     * were enrolled counted as released, so its grades were only ever held one by one. The next check decides again.
+     *
+     * @return int How many
+     */
+    public static function reset_ungraded(): int {
+        global $DB;
+        $sql = "SELECT h.id
+                  FROM {" . self::TABLE . "} h
+                 WHERE h.userid = 0 AND h.state = :cleared
+                       AND NOT EXISTS (SELECT 1 FROM {grade_grades} gg
+                                        WHERE gg.itemid = h.gradeitemid AND gg.finalgrade IS NOT NULL)";
+        $ids = $DB->get_fieldset_sql($sql, ['cleared' => self::CLEARED]);
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $DB->delete_records_list(self::TABLE, 'id', $chunk);
+        }
+        return count($ids);
+    }
+
+    /**
      * Add a hold record.
      *
      * @param cm_info $cm
@@ -299,6 +486,47 @@ class release_hold {
         $row = (object) ['cmid' => (int) $cm->id, 'gradeitemid' => (int) $item->id, 'userid' => $userid,
             'state' => $state, 'prevhidden' => $prevhidden, 'timecreated' => time(), 'timemodified' => time()];
         $row->id = $DB->insert_record(self::TABLE, $row);
+        return $row;
+    }
+
+    /**
+     * Change what a grade item's record says.
+     *
+     * @param stdClass $row
+     * @param string $state
+     */
+    private static function set_state(stdClass $row, string $state): void {
+        global $DB;
+        $row->state = $state;
+        $row->timemodified = time();
+        $DB->update_record(self::TABLE, $row);
+    }
+
+    /**
+     * Does the learner have a grade for this item already?
+     *
+     * @param grade_item $item
+     * @param int $userid
+     * @return bool
+     */
+    private static function has_grade(grade_item $item, int $userid): bool {
+        $grade = grade_grade::fetch(['itemid' => $item->id, 'userid' => $userid]);
+        return $grade && $grade->finalgrade !== null;
+    }
+
+    /**
+     * Hold one learner's grade.
+     *
+     * @param cm_info $cm
+     * @param grade_item $item
+     * @param int $userid
+     * @param string $state HELD or LATE
+     * @return stdClass The record
+     */
+    private static function hold_learner(cm_info $cm, grade_item $item, int $userid, string $state): stdClass {
+        $grade = grade_grade::fetch(['itemid' => $item->id, 'userid' => $userid]);
+        $row = self::add_row($cm, $item, $userid, $state, $grade ? (int) $grade->hidden : 0);
+        self::set_grade_hidden($item, $userid, 1);
         return $row;
     }
 

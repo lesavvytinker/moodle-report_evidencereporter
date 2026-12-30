@@ -936,5 +936,11 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027013200, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027013700) {
+        // Assessments built before learners were enrolled counted as released: decide them again (the hourly task).
+        \report_evidencereporter\local\release_hold::reset_ungraded();
+        upgrade_plugin_savepoint(true, 2027013700, 'report', 'evidencereporter');
+    }
+
     return true;
 }
