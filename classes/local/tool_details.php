@@ -215,6 +215,7 @@ class tool_details {
      * @param int $cmid 0 for a new activity
      */
     public static function add_form_elements(MoodleQuickForm $mform, string $modname, int $cmid): void {
+        global $PAGE;
         if (!in_array($modname, self::get_modnames())) {
             return;
         }
@@ -258,6 +259,7 @@ class tool_details {
             $mform->hideIf($name, 'teamsubmission', 'eq', 0);
         }
 
+        $examples = false;
         if (self::exists($cmid)) {
             $details = self::get($cmid);
             if ($modname === 'assign') {
@@ -268,16 +270,28 @@ class tool_details {
             $mform->setDefault($p . 'reviewedby', $details->reviewedby);
             foreach (self::TEXTFIELDS as $field) {
                 $mform->setDefault($p . $field, $details->$field);
+                $examples = $examples || self::is_example((string) $details->$field);
             }
         } else if (assessor_guide::supports($modname)) {
             // Nothing saved yet: start from example text, clearly marked, so there's something to edit.
             foreach (self::TEXTFIELDS as $field) {
                 $mform->setDefault($p . $field, self::example($field));
             }
+            $examples = true;
+        }
+
+        // Shown while a box has example text, saved or not; tool_examples.js hides it once it's all replaced.
+        if ($examples) {
+            $PAGE->requires->js(new \moodle_url('/report/evidencereporter/tool_examples.js'));
             $mform->insertElementBefore(
                 $mform->createElement('static', $p . 'examples', '', \html_writer::div(
                     terms::str('tooldetails_examples'),
-                    'alert alert-info'
+                    'alert alert-info',
+                    [
+                        'data-region' => 'er-toolexamples',
+                        'data-marker' => get_string('toolexample', 'report_evidencereporter'),
+                        'data-fields' => json_encode(array_map(fn($field) => $p . $field, self::TEXTFIELDS)),
+                    ]
                 )),
                 $p . 'toolversion'
             );

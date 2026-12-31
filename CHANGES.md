@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.86.1 (2026-12-31)
+- **The note about example text goes once it's all replaced.** In Assessment tool details, it stayed until the activity was
+  saved, even with no example text left. It now also shows when you reopen an activity that was saved with example text
+  still in it.
+
 ## 0.86.0 (2026-12-30)
 - **Held grades are released group by group.** In activities with separate groups, each group's grades and feedback are
   released once RA and LLN are recorded for everyone in that group, so one assessor no longer waits for another. The RA
