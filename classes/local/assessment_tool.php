@@ -400,7 +400,7 @@ class assessment_tool {
     private function task_numbers(int $competencyid): string {
         $tasks = array_filter($this->tasks, fn($task) => in_array($competencyid, $task->competencyids, true));
         return $tasks ? '<br><small style="color:#5f6b76;">' . s(implode(', ', array_map(
-            fn($task) => assignment_tasks::number_label($task->number),
+            fn($task) => $task->heading,
             $tasks
         ))) . '</small>' : '';
     }

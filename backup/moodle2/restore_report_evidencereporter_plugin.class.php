@@ -165,6 +165,7 @@ class restore_report_evidencereporter_plugin extends restore_plugin {
         $now = time();
         $newid = $DB->insert_record('report_evidencereporter_task', [
             'cmid' => (int) $this->task->get_moduleid(),
+            'heading' => (string) ($data->heading ?? ''),
             'name' => (string) $data->name,
             'sortorder' => (int) $data->sortorder,
             'usermodified' => (int) $USER->id,

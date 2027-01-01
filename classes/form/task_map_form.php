@@ -49,6 +49,7 @@ class task_map_form extends \moodleform {
         $repeat = [
             $mform->createElement('header', 'taskheader', $str('taskheading', '{no}')),
             $mform->createElement('hidden', 'taskid', 0),
+            $mform->createElement('text', 'taskheading', $str('tasklabel'), ['size' => 20, 'maxlength' => 50]),
             $mform->createElement('text', 'taskname', $str('taskname'), ['size' => 50, 'maxlength' => 255]),
             $mform->createElement(
                 'autocomplete',
@@ -60,11 +61,12 @@ class task_map_form extends \moodleform {
             $mform->createElement('select', 'taskplace', $str('taskplace'), $places),
             $mform->createElement('submit', 'taskdelete', $str('taskdelete'), [], false),
         ];
-        $this->repeat_elements(
+        $repeats = $this->repeat_elements(
             $repeat,
             $count,
             [
                 'taskid' => ['type' => PARAM_INT],
+                'taskheading' => ['type' => PARAM_TEXT, 'helpbutton' => ['tasklabel', 'report_evidencereporter']],
                 'taskname' => ['type' => PARAM_TEXT],
                 'taskcomps' => ['type' => PARAM_INT],
                 'taskplace' => ['type' => PARAM_INT, 'default' => '{no}'],
@@ -78,21 +80,60 @@ class task_map_form extends \moodleform {
             'taskdelete'
         );
         $mform->closeHeaderBefore('taskadd');
+        // Suggest a label for each new task, carrying on from the one before, and head each section with its label.
+        $entered = optional_param_array('taskheading', [], PARAM_TEXT);
+        $names = optional_param_array('taskname', [], PARAM_TEXT);
+        $previous = '';
+        for ($i = 0; $i < $repeats; $i++) {
+            if (!$mform->elementExists("taskheading[{$i}]")) {
+                continue;
+            }
+            $task = $this->_customdata['tasks'][$i] ?? null;
+            $suggested = $task ? $task->heading : assignment_tasks::next_heading($previous, $i + 1);
+            $mform->setDefault("taskheading[{$i}]", $suggested);
+            $previous = trim($entered[$i] ?? $suggested);
+            $name = trim($names[$i] ?? ($task ? $task->name : ''));
+            $mform->getElement("taskheader[{$i}]")->setText(s($previous . ($name !== '' ? ': ' . $name : '')));
+        }
         $this->add_action_buttons(true, $str('clmapsave'));
+    }
+
+    /**
+     * Two tasks can't have the same label: the matrix and the assessor guide show tasks by it.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array
+     */
+    public function validation($data, $files) {
+        $errors = parent::validation($data, $files);
+        $seen = [];
+        foreach ($data['taskheading'] ?? [] as $i => $heading) {
+            $heading = \core_text::strtolower(trim($heading));
+            if ($heading !== '' && isset($seen[$heading])) {
+                $errors["taskheading[{$i}]"] = terms::str('tasklabelused');
+            }
+            $seen[$heading] = true;
+        }
+        return $errors;
     }
 
     /**
      * The tasks as entered, in the order chosen: a task moved to a place goes in front of the one that was there.
      *
      * @param \stdClass $data From get_data()
-     * @return array[] id, name, competencyids; for {@see assignment_tasks::save()}
+     * @return array[] id, heading ('' where it's just "Task" and its number, so it follows the order), name,
+     *     competencyids; for {@see assignment_tasks::save()}
      */
     public static function rows(\stdClass $data): array {
         $rows = [];
         foreach (array_keys((array) ($data->taskname ?? [])) as $position => $i) {
-            $rows[] = ['id' => (int) ($data->taskid[$i] ?? 0), 'name' => (string) $data->taskname[$i],
+            $heading = trim((string) ($data->taskheading[$i] ?? ''));
+            $automatic = [assignment_tasks::number_label($i + 1), assignment_tasks::number_label($position + 1)];
+            $rows[] = ['id' => (int) ($data->taskid[$i] ?? 0), 'heading' => in_array($heading, $automatic, true) ? '' : $heading,
+                'name' => (string) $data->taskname[$i],
                 'competencyids' => array_map('intval', (array) ($data->taskcomps[$i] ?? [])),
-                'from' => $position + 1, 'number' => $i + 1, 'to' => (int) ($data->taskplace[$i] ?? $i + 1)];
+                'number' => $i + 1, 'to' => (int) ($data->taskplace[$i] ?? $i + 1)];
         }
         // Tasks whose place wasn't changed stay in order; each moved one is then put where it was asked for.
         $moved = array_filter($rows, fn($row) => $row['to'] !== $row['number']);
@@ -101,6 +142,6 @@ class task_map_form extends \moodleform {
         foreach ($moved as $row) {
             array_splice($result, $row['to'] - 1, 0, [$row]);
         }
-        return array_map(fn($row) => array_intersect_key($row, ['id' => 1, 'name' => 1, 'competencyids' => 1]), $result);
+        return array_map(fn($row) => array_diff_key($row, ['number' => 1, 'to' => 1]), $result);
     }
 }

@@ -54,7 +54,8 @@ class assignment_tasks {
      * An assignment's tasks, in order.
      *
      * @param int $cmid
-     * @return stdClass[] id => id, number (from 1), name, label ("Task 2: Plan together"), competencyids int[]
+     * @return stdClass[] id => id, number (from 1), custom (its own heading, '' for none), heading ("Task 2", or
+     *     its own, e.g. "Part B"), name, label ("Task 2: Plan together"), competencyids int[]
      */
     public static function get(int $cmid): array {
         global $DB;
@@ -63,11 +64,15 @@ class assignment_tasks {
         foreach ($DB->get_records(self::TABLE, ['cmid' => $cmid], 'sortorder, id') as $row) {
             $n++;
             $name = format_string($row->name, true, ['escape' => false]);
+            $custom = format_string($row->heading, true, ['escape' => false]);
+            $heading = $custom !== '' ? $custom : self::number_label($n);
             $tasks[(int) $row->id] = (object) [
                 'id' => (int) $row->id,
                 'number' => $n,
+                'custom' => $custom,
+                'heading' => $heading,
                 'name' => $name,
-                'label' => self::number_label($n) . ($name !== '' ? ': ' . $name : ''),
+                'label' => $heading . ($name !== '' ? ': ' . $name : ''),
                 'competencyids' => [],
             ];
         }
@@ -81,7 +86,7 @@ class assignment_tasks {
     }
 
     /**
-     * "Task 2".
+     * "Task 2": a task's heading when it has none of its own.
      *
      * @param int $number
      * @return string
@@ -91,11 +96,54 @@ class assignment_tasks {
     }
 
     /**
+     * A heading to suggest for the next task, carrying on from the one before: "Task 3" after "Task 2", "Part C" after
+     * "Part B". "Task n" when there's nothing to carry on from.
+     *
+     * @param string $previous The heading before, '' for none
+     * @param int $number The task's place
+     * @return string
+     */
+    public static function next_heading(string $previous, int $number): string {
+        $previous = trim($previous);
+        if (preg_match('/^(.*?)(\d{1,4})$/u', $previous, $m)) {
+            return $m[1] . ((int) $m[2] + 1);
+        }
+        if (preg_match('/^(.*\s)?([A-Ya-y])$/u', $previous, $m)) {
+            return $m[1] . chr(ord($m[2]) + 1);
+        }
+        return self::number_label($number);
+    }
+
+    /**
+     * The assignment's activity instructions, ready to show.
+     *
+     * @param \cm_info $cm
+     * @return string HTML, '' when there are none
+     */
+    public static function instructions(\cm_info $cm): string {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        $assign = $DB->get_record('assign', ['id' => $cm->instance], 'id, activity, activityformat', MUST_EXIST);
+        if (html_is_blank((string) $assign->activity)) {
+            return '';
+        }
+        $text = file_rewrite_pluginfile_urls(
+            $assign->activity,
+            'pluginfile.php',
+            $cm->context->id,
+            'mod_assign',
+            ASSIGN_ACTIVITYATTACHMENT_FILEAREA,
+            0
+        );
+        return format_text($text, $assign->activityformat, ['context' => $cm->context, 'overflowdiv' => true]);
+    }
+
+    /**
      * Save an assignment's tasks (replacing what it had), and link the assignment to every competency they show.
      *
      * @param int $cmid
-     * @param array[] $rows In order: id (0 for a new task), name, competencyids. Rows with no name and no competencies
-     *     are left out.
+     * @param array[] $rows In order: id (0 for a new task), heading (its own, '' or left out for "Task n"), name,
+     *     competencyids. Rows with none of them are left out.
      * @return int[] Competencies newly linked to the assignment
      */
     public static function save(int $cmid, array $rows): array {
@@ -106,21 +154,26 @@ class assignment_tasks {
         $kept = [];
         $order = 0;
         foreach ($rows as $row) {
-            $name = self::clean_name((string) $row['name']);
+            $heading = \core_text::substr(trim((string) ($row['heading'] ?? '')), 0, 50);
+            $name = self::clean_name((string) $row['name'], $heading);
             $ids = array_values(array_unique(array_filter(array_map('intval', $row['competencyids']))));
-            if ($name === '' && !$ids) {
+            if ($heading === '' && $name === '' && !$ids) {
                 continue;
             }
             $order++;
             $existing = $current[(int) $row['id']] ?? null;
             if ($existing) {
                 $taskid = (int) $existing->id;
-                if ($existing->name !== $name || (int) $existing->sortorder !== $order) {
-                    $DB->update_record(self::TABLE, (object) ['id' => $taskid, 'name' => $name, 'sortorder' => $order,
-                        'usermodified' => (int) $USER->id, 'timemodified' => $now]);
+                if (
+                    $existing->heading !== $heading || $existing->name !== $name
+                    || (int) $existing->sortorder !== $order
+                ) {
+                    $DB->update_record(self::TABLE, (object) ['id' => $taskid, 'heading' => $heading, 'name' => $name,
+                        'sortorder' => $order, 'usermodified' => (int) $USER->id, 'timemodified' => $now]);
                 }
             } else {
-                $taskid = (int) $DB->insert_record(self::TABLE, (object) ['cmid' => $cmid, 'name' => $name,
+                $taskid = (int) $DB->insert_record(self::TABLE, (object) ['cmid' => $cmid, 'heading' => $heading,
+                    'name' => $name,
                     'sortorder' => $order, 'usermodified' => (int) $USER->id, 'timecreated' => $now, 'timemodified' => $now]);
             }
             $kept[$taskid] = true;
@@ -133,16 +186,19 @@ class assignment_tasks {
     }
 
     /**
-     * A task's name without a number of its own ("Task 2: Plan together" becomes "Plan together"): the number comes from
-     * its place in the list.
+     * A task's name without its heading ("Task 2: Plan together" becomes "Plan together"), which is kept separately.
      *
      * @param string $name
+     * @param string $heading The task's own heading, if it has one
      * @return string
      */
-    public static function clean_name(string $name): string {
+    public static function clean_name(string $name, string $heading = ''): string {
         $name = trim($name);
-        $word = preg_quote(trim(get_string('tasknumber', 'report_evidencereporter', '')), '/');
-        $name = (string) preg_replace('/^' . $word . '\s*\d+\s*(?:[:.)\x{2013}\x{2014}-]\s*|$)/iu', '', $name);
+        $start = preg_quote(trim(get_string('tasknumber', 'report_evidencereporter', '')), '/') . '\s*\d+';
+        if ($heading !== '') {
+            $start = '(?:' . $start . '|' . preg_quote($heading, '/') . ')';
+        }
+        $name = (string) preg_replace('/^' . $start . '\s*(?:[:.)\x{2013}\x{2014}-]\s*|$)/iu', '', $name);
         return \core_text::substr($name, 0, 255);
     }
 
@@ -224,7 +280,8 @@ class assignment_tasks {
      * competencies it's linked to that no task shows, and tasks with no competencies. Nothing for one with no tasks.
      *
      * @param int $cmid
-     * @return stdClass {notlinked: competencyid => int[] task numbers, unmapped: competencyid[], empty: int[] task numbers}
+     * @return stdClass {notlinked: competencyid => string[] task headings, unmapped: competencyid[], empty: string[]
+     *     task headings}
      */
     public static function checks(int $cmid): stdClass {
         global $DB;
@@ -237,10 +294,10 @@ class assignment_tasks {
         $mapped = [];
         foreach ($tasks as $task) {
             if (!$task->competencyids) {
-                $result->empty[] = $task->number;
+                $result->empty[] = $task->heading;
             }
             foreach ($task->competencyids as $id) {
-                $mapped[$id][] = $task->number;
+                $mapped[$id][] = $task->heading;
             }
         }
         $exists = $mapped ? $DB->get_records_list('competency', 'id', array_keys($mapped), '', 'id') : [];
@@ -266,10 +323,7 @@ class assignment_tasks {
             $problems['taskunmapped'] = terms::str('taskunmapped', $list($checks->unmapped));
         }
         if ($checks->empty) {
-            $problems['taskempty'] = terms::str('taskempty', implode(', ', array_map(
-                fn($n) => self::number_label($n),
-                $checks->empty
-            )));
+            $problems['taskempty'] = terms::str('taskempty', implode(', ', $checks->empty));
         }
         return $problems;
     }
@@ -294,7 +348,8 @@ class assignment_tasks {
     }
 
     /**
-     * Mapped tasks in a course, for the mapping matrix and the Mapping tracker: "Task 2" by assignment and competency.
+     * Mapped tasks in a course, for the mapping matrix and the Mapping tracker: "Task 2" (or its own heading) by assignment and
+     * competency.
      *
      * @param int $courseid
      * @param int[] $competencyids
@@ -318,7 +373,7 @@ class assignment_tasks {
             foreach (self::get((int) $cmid) as $task) {
                 foreach ($task->competencyids as $id) {
                     if (isset($wanted[$id])) {
-                        $result[(int) $cmid][$id][] = self::number_label($task->number);
+                        $result[(int) $cmid][$id][] = $task->heading;
                     }
                 }
             }

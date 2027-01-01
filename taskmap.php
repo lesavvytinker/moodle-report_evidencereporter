@@ -53,7 +53,7 @@ if (optional_param('link', 0, PARAM_BOOL) && data_submitted() && confirm_sesskey
 
 $tasks = array_values(assignment_tasks::get($cmid));
 $options = assignment_tasks::options((int) $course->id, $cmid);
-$form = new task_map_form($url, ['count' => count($tasks), 'options' => $options]);
+$form = new task_map_form($url, ['count' => count($tasks), 'tasks' => $tasks, 'options' => $options]);
 $defaults = ['cmid' => $cmid];
 foreach ($tasks as $i => $task) {
     $defaults["taskid[{$i}]"] = $task->id;
@@ -91,6 +91,13 @@ if (!$options) {
                 'post'
             ), 'mb-3');
         }
+    }
+    // The instructions learners see, to map from.
+    if (($instructions = assignment_tasks::instructions($cm)) !== '') {
+        $heading = get_string('activityeditor', 'mod_assign');
+        echo html_writer::tag('details', html_writer::tag('summary', $heading)
+            . html_writer::div($instructions, 'er-taskinstructions-text', ['tabindex' => 0, 'role' => 'region',
+                'aria-label' => $heading]), ['class' => 'er-taskinstructions', 'open' => 'open']);
     }
     $form->display();
 }

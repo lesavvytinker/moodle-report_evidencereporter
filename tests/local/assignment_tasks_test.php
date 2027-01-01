@@ -101,7 +101,7 @@ final class assignment_tasks_test extends \advanced_testcase {
         $this->assertCount(3, $this->linked($d->cmid));
         $checks = assignment_tasks::checks($d->cmid);
         $this->assertEqualsCanonicalizing([$d->pc['1.1'], $d->pc['1.2']], $checks->unmapped);
-        $this->assertSame([2], $checks->empty);
+        $this->assertSame(['Task 2'], $checks->empty);
         $this->assertSame(['taskunmapped', 'taskempty'], array_keys(assignment_tasks::problems($d->cmid)));
     }
 
@@ -117,7 +117,7 @@ final class assignment_tasks_test extends \advanced_testcase {
         ]);
         \core_competency\api::remove_competency_from_course_module($d->cmid, $d->pc['1.2']);
         \core_competency\api::add_competency_to_course_module($d->cmid, $d->pc['1.3']);
-        $this->assertSame([$d->pc['1.2'] => [1]], assignment_tasks::checks($d->cmid)->notlinked);
+        $this->assertSame([$d->pc['1.2'] => ['Task 1']], assignment_tasks::checks($d->cmid)->notlinked);
         $this->assertStringContainsString('PC1.2', assignment_tasks::problems($d->cmid)['tasknotlinked']);
 
         $matrix = mapping_matrix::build((int) $d->course->id, $d->unit);
@@ -174,6 +174,44 @@ final class assignment_tasks_test extends \advanced_testcase {
         ) {
             $this->assertSame($expected, assignment_tasks::clean_name($name));
         }
+        $this->assertSame('Listen', assignment_tasks::clean_name('Part A: Listen', 'Part A'));
+    }
+
+    /**
+     * Tasks can have their own headings, shown wherever the task is; the rest stay numbered by place. New ones carry on
+     * from the one before.
+     */
+    public function test_headings(): void {
+        $d = $this->setup_data();
+        assignment_tasks::save($d->cmid, [
+            ['id' => 0, 'heading' => 'Part A', 'name' => 'Part A: Listen', 'competencyids' => [$d->pc['1.1']]],
+            ['id' => 0, 'heading' => '', 'name' => 'Plan', 'competencyids' => [$d->pc['1.1'], $d->pc['1.2']]],
+        ]);
+        $this->assertSame(['Part A: Listen', 'Task 2: Plan'], array_column(array_values(assignment_tasks::get($d->cmid)), 'label'));
+        $matrix = assignment_tasks::for_matrix((int) $d->course->id, [$d->pc['1.1']]);
+        $this->assertSame(['Part A', 'Task 2'], $matrix[$d->cmid][$d->pc['1.1']]);
+
+        foreach (
+            [['', 1, 'Task 1'], ['Task 1', 2, 'Task 2'], ['Part A', 2, 'Part B'], ['Question 9', 2, 'Question 10'],
+            ['B', 3, 'C'], ['Reflection', 3, 'Task 3']] as [$previous, $number, $expected]
+        ) {
+            $this->assertSame($expected, assignment_tasks::next_heading($previous, $number));
+        }
+        $rows = task_map_form::rows((object) ['taskheading' => ['Part A', 'Task 2', 'Task 5'], 'taskname' => ['a', 'b', 'c']]);
+        $this->assertSame(['Part A', '', 'Task 5'], array_column($rows, 'heading'));
+    }
+
+    /**
+     * The activity instructions are shown when there are some.
+     */
+    public function test_instructions(): void {
+        global $DB;
+        $d = $this->setup_data();
+        $cm = get_fast_modinfo($d->course)->get_cm($d->cmid);
+        $DB->set_field('assign', 'activity', '<p> </p>', ['id' => $d->assign->id]);
+        $this->assertSame('', assignment_tasks::instructions($cm));
+        $DB->set_field('assign', 'activity', '<p>Task 1: Listen</p>', ['id' => $d->assign->id]);
+        $this->assertStringContainsString('Task 1: Listen', assignment_tasks::instructions($cm));
     }
 
     /**

@@ -862,3 +862,43 @@
 .er-validatorinfo[hidden] {
     display: none;
 }
+
+/* Map tasks to competencies: each task in its own box, with the assignment's instructions above. */
+#page-report-evidencereporter-taskmap .mform fieldset[id^="id_taskheader"] {
+    margin: 0 0 2rem;
+    padding: 1rem 1.25rem 1.25rem;
+    border: 1px solid #8f959e;
+    border-left-width: 6px;
+    border-radius: .5rem;
+}
+
+#page-report-evidencereporter-taskmap .mform fieldset[id^="id_taskheader"] .fitem {
+    margin-bottom: 1.25rem;
+}
+
+#page-report-evidencereporter-taskmap .mform fieldset[id^="id_taskheader"] .form-autocomplete-selection [role="option"] {
+    margin-bottom: .375rem;
+    white-space: normal;
+    text-align: left;
+    font-weight: normal;
+    line-height: 1.4;
+}
+
+.er-taskinstructions {
+    margin: 1.5rem 0 2rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid #8f959e;
+    border-radius: .5rem;
+}
+
+.er-taskinstructions > summary {
+    font-size: 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.er-taskinstructions-text {
+    max-height: 24rem;
+    margin-top: 1rem;
+    overflow: auto;
+}

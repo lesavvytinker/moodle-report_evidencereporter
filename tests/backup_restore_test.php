@@ -253,13 +253,13 @@ final class backup_restore_test extends \advanced_testcase {
         $d = $this->reviewed_course();
         $criterion = (int) $d->criterion->get('id');
         assignment_tasks::save((int) $d->assign->cmid, [
-            ['id' => 0, 'name' => 'Listen', 'competencyids' => [$criterion]],
+            ['id' => 0, 'heading' => 'Part A', 'name' => 'Listen', 'competencyids' => [$criterion]],
             ['id' => 0, 'name' => 'Review', 'competencyids' => []],
         ]);
         $t2 = $this->backup_and_restore($d->course);
         $copy = array_values(get_fast_modinfo($t2)->get_instances_of('assign'))[0];
         $tasks = array_values(assignment_tasks::get((int) $copy->id));
-        $this->assertSame(['Task 1: Listen', 'Task 2: Review'], array_column($tasks, 'label'));
+        $this->assertSame(['Part A: Listen', 'Task 2: Review'], array_column($tasks, 'label'));
         $this->assertSame([$criterion], $tasks[0]->competencyids);
         $this->assertSame([], assignment_tasks::checks((int) $copy->id)->notlinked);
         $this->assertCount(2, assignment_tasks::get((int) $d->assign->cmid));

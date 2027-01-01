@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.88.1 (2027-01-02)
+- **Map tasks to competencies:** each task's label can be changed, e.g. to Part A or Question 1. It starts as Task 1,
+  Task 2 and so on, and new ones carry on from the last (Part B after Part A). The matrix, assessor guide and Mapping
+  tracker show it. Two tasks can't have the same one.
+- The page shows the assignment's activity instructions, if it has any, and sets each task out in its own box.
+
 ## 0.88.0 (2027-01-02)
 - **Map an assignment's tasks to competencies.** On an assignment, **More > Map tasks to competencies** lists its tasks
   and the competencies each one shows, the way quiz questions and checklist items are mapped. Saving links the assignment

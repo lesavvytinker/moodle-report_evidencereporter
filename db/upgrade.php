@@ -975,5 +975,15 @@ function xmldb_report_evidencereporter_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2027014000, 'report', 'evidencereporter');
     }
 
+    if ($oldversion < 2027014100) {
+        // A task's own heading, e.g. "Part A".
+        $table = new xmldb_table('report_evidencereporter_task');
+        $field = new xmldb_field('heading', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, null, 'cmid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2027014100, 'report', 'evidencereporter');
+    }
+
     return true;
 }

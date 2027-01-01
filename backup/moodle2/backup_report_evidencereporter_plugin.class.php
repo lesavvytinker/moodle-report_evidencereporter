@@ -60,7 +60,7 @@ class backup_report_evidencereporter_plugin extends backup_plugin {
 
         // An assignment's tasks and the competencies each one shows (by ID number too, for restoring on another site).
         $tasks = new backup_nested_element('tasks');
-        $task = new backup_nested_element('task', ['id'], ['name', 'sortorder']);
+        $task = new backup_nested_element('task', ['id'], ['heading', 'name', 'sortorder']);
         $taskmaps = new backup_nested_element('taskmaps');
         $taskmap = new backup_nested_element('taskmap', ['id'], ['idnumber', 'frameworkidnumber']);
         $wrapper->add_child($tasks);

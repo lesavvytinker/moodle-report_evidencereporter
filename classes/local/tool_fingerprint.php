@@ -88,7 +88,7 @@ class tool_fingerprint {
     private static function tasks(cm_info $cm): array {
         return $cm->modname !== 'assign' ? [] : array_values(array_map(function (\stdClass $task): array {
             sort($task->competencyids);
-            return [$task->name, $task->competencyids];
+            return [$task->label, $task->competencyids];
         }, assignment_tasks::get((int) $cm->id)));
     }
 
