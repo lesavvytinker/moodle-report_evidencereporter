@@ -277,6 +277,8 @@ Filter by category and status, and schedule it to email support staff each week.
 
 **Mapping matrix** (course navigation, for course builders and assessors) shows, for each unit the course delivers, every element and criterion down the side (and performance or knowledge evidence, if set up as competencies), every assessment task across the top, and where each is assessed. It's built from the competencies linked in each activity's settings, and, with Question competencies, from each quiz question (shown as Q3, Q7…), so nothing extra needs typing in.
 
+- Each row shows the competency's **description** (its full wording), not its title, as long titles are often cut off with "…". If the description leaves out the item's number, it's added from the title; with no description, the title is shown. Units keep their title. Evidence summaries, evidence packs and blank assessor guides do the same; review notes and one-line lists still use titles. So put the full wording in the description when you build a framework.
+- A sub-point doesn't repeat its parent's wording where the parent is shown too. If a parent's description lists exactly its sub-points, the list becomes "(see sub-points)".
 - ✓ means linked directly; *via unit* means the activity is linked to the whole unit or a level above, not to that row.
 - Criteria no task assesses are highlighted and counted as **gaps**; a unit or element counts as assessed when anything under it is.
 - Each task's tool version heads its column, and an **Assessment tasks** table lists each task's type, version, instructions for the assessor and assessment conditions (from Assessment tool details).
