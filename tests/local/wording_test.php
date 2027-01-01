@@ -16,6 +16,7 @@
 
 namespace report_evidencereporter\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(wording::class)]
 /**
  * Competencies show their full wording from the description.
  *
@@ -24,7 +25,6 @@ namespace report_evidencereporter\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \report_evidencereporter\local\wording
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(wording::class)]
 final class wording_test extends \advanced_testcase {
     /**
      * What's shown for a title and a description.
