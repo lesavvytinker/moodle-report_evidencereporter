@@ -19,6 +19,8 @@ namespace report_evidencereporter\local;
 use core_competency\course_module_competency;
 use report_evidencereporter\form\task_map_form;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(assignment_tasks::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(task_map_form::class)]
 /**
  * Tests for an assignment's tasks mapped to competencies.
  *
@@ -28,8 +30,6 @@ use report_evidencereporter\form\task_map_form;
  * @covers     \report_evidencereporter\local\assignment_tasks
  * @covers     \report_evidencereporter\form\task_map_form
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(assignment_tasks::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(task_map_form::class)]
 final class assignment_tasks_test extends \advanced_testcase {
     /**
      * A unit with three criteria in a course, and an assignment linked to the first.
