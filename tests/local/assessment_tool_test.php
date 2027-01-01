@@ -48,9 +48,10 @@ final class assessment_tool_test extends \advanced_testcase {
         $unit = $cgen->create_competency(['competencyframeworkid' => $framework->get('id'), 'idnumber' => 'CHCLEG003',
             'shortname' => 'Manage legal and ethical compliance']);
         $pc1 = (int) $cgen->create_competency(['competencyframeworkid' => $framework->get('id'), 'idnumber' => 'PC1.1',
-            'shortname' => 'Identify legal requirements', 'parentid' => $unit->get('id')])->get('id');
+            'shortname' => 'Identify legal…', 'description' => '<p>Identify legal requirements</p>',
+            'parentid' => $unit->get('id')])->get('id');
         $pc2 = (int) $cgen->create_competency(['competencyframeworkid' => $framework->get('id'), 'idnumber' => 'PC1.2',
-            'shortname' => 'Check compliance', 'parentid' => $unit->get('id')])->get('id');
+            'shortname' => 'Check compliance', 'description' => '', 'parentid' => $unit->get('id')])->get('id');
         $course = $gen->create_course(['fullname' => 'Diploma of Community Services']);
         foreach ([$pc1, $pc2] as $pc) {
             $cgen->create_course_competency(['courseid' => $course->id, 'competencyid' => $pc]);

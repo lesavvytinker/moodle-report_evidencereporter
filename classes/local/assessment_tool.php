@@ -218,16 +218,21 @@ class assessment_tool {
     private function linked_competencies(): array {
         global $DB;
         $records = $DB->get_records_sql(
-            "SELECT c.id, c.idnumber, c.shortname
+            "SELECT c.id, c.idnumber, c.shortname, c.description, c.descriptionformat, c.parentid
                FROM {competency_modulecomp} mc
                JOIN {competency} c ON c.id = mc.competencyid
               WHERE mc.cmid = :cmid
            ORDER BY mc.sortorder, mc.id",
             ['cmid' => $this->cm->id]
         );
+        $wordings = wording::listed(
+            $records,
+            \context_system::instance(),
+            get_string('seesubpoints', 'report_evidencereporter')
+        );
         $labels = [];
         foreach ($records as $record) {
-            $name = format_string($record->shortname, true, ['escape' => false]);
+            $name = $wordings[(int) $record->id];
             $labels[(int) $record->id] = trim((string) $record->idnumber) !== '' && $record->idnumber !== $name
                 ? $record->idnumber . ' ' . $name : $name;
         }

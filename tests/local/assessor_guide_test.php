@@ -60,9 +60,9 @@ final class assessor_guide_test extends \advanced_testcase {
         $unit = $cgen->create_competency(['competencyframeworkid' => $framework->get('id'), 'idnumber' => 'CSCSAS001',
             'shortname' => 'Maintain security']);
         $pc1 = (int) $cgen->create_competency(['competencyframeworkid' => $framework->get('id'), 'idnumber' => 'PC1.1',
-            'shortname' => 'Identify hazards', 'parentid' => $unit->get('id')])->get('id');
+            'shortname' => 'Identify hazards', 'description' => '', 'parentid' => $unit->get('id')])->get('id');
         $pc2 = (int) $cgen->create_competency(['competencyframeworkid' => $framework->get('id'), 'idnumber' => 'PC1.2',
-            'shortname' => 'Report incidents', 'parentid' => $unit->get('id')])->get('id');
+            'shortname' => 'Report incidents', 'description' => '', 'parentid' => $unit->get('id')])->get('id');
 
         $course = $gen->create_course(['fullname' => 'Cert III']);
         foreach ([$pc1, $pc2] as $pc) {

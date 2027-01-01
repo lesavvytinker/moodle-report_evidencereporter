@@ -62,7 +62,7 @@ class mapping_matrix {
             'id = :id OR ' . $DB->sql_like('path', ':path'),
             ['id' => $unitid, 'path' => '%/' . $unitid . '/%'],
             'path, sortorder, id',
-            'id, idnumber, shortname, path, parentid, sortorder'
+            'id, idnumber, shortname, description, descriptionformat, path, parentid, sortorder'
         );
         $ordered = self::order($competencies, $unitid);
         $ids = array_map(fn($c) => (int) $c->id, $ordered);
@@ -119,6 +119,7 @@ class mapping_matrix {
         foreach ($ordered as $c) {
             $byid[(int) $c->id] = $c;
         }
+        $wordings = wording::listed($ordered, \context_system::instance(), get_string('seesubpoints', 'report_evidencereporter'));
         foreach ($ordered as $c) {
             $ancestors = array_map('intval', array_filter(explode('/', (string) $c->path)));
             $cells = [];
@@ -148,7 +149,7 @@ class mapping_matrix {
                 'id' => (int) $c->id,
                 'parentid' => (int) $c->parentid,
                 'idnumber' => (string) $c->idnumber,
-                'name' => format_string($c->shortname),
+                'name' => $wordings[(int) $c->id],
                 'depth' => (int) $c->depth,
                 'cells' => $cells,
                 'questions' => $qs,

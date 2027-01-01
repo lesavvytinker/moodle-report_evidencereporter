@@ -301,7 +301,18 @@ class summary {
         // Ratings frozen when a plan was completed take the place of current ones.
         $frozen = $scope->get_frozen_ratings();
 
-        // Every competency covered, in order, so gaps show up.
+        // Every competency covered, in order, so gaps show up, in the full wording of its description.
+        $wordings = wording::listed(
+            $DB->get_records_list(
+                'competency',
+                'id',
+                $competencyids,
+                '',
+                'id, parentid, shortname, description, descriptionformat'
+            ),
+            \context_system::instance(),
+            get_string('seesubpoints', 'report_evidencereporter')
+        );
         $competencies = [];
         foreach ($ordered as $comp) {
             $evidence = $evidencebycomp[$comp->id] ?? [];
@@ -328,7 +339,7 @@ class summary {
             $competencies[] = (object) [
                 'id' => $comp->id,
                 'idnumber' => $comp->idnumber,
-                'name' => format_string($comp->shortname, true, ['context' => \context_system::instance()]),
+                'name' => $wordings[(int) $comp->id] ?? '',
                 'depth' => $comp->depth,
                 'path' => (string) ($comp->path ?? ''),
                 'group' => $comp->group ?? '',
