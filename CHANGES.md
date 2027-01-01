@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.87.0 (2027-01-01)
+- **Criteria show their full wording, from the competency's description**, in the mapping matrix (page, PDF and downloads),
+  the evidence summary, evidence packs and the blank assessor guide. Before, they showed the title, which is often cut off
+  with "…". If the description doesn't give the item's number, it's added from the title. With no description, the title
+  is shown. Units keep their title. Review notes and one-line lists of criteria still use titles.
+- **Sub-points don't repeat their parent.** When a sub-point's description gives its parent's wording in brackets, the
+  brackets are left out where the parent is listed too. When a parent's description lists its sub-points, the list
+  becomes "(see sub-points)", as long as it's exactly the sub-points shown.
+
 ## 0.86.1 (2026-12-31)
 - **The note about example text goes once it's all replaced.** In Assessment tool details, it stayed until the activity was
   saved, even with no example text left. It now also shows when you reopen an activity that was saved with example text

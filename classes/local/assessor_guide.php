@@ -566,14 +566,19 @@ class assessor_guide {
             'id',
             $ids,
             'competencyframeworkid, path, sortorder',
-            'id, idnumber, shortname, path, sortorder, competencyframeworkid'
+            'id, idnumber, shortname, description, descriptionformat, parentid, path, sortorder, competencyframeworkid'
+        );
+        $wordings = wording::listed(
+            $competencies,
+            \context_system::instance(),
+            get_string('seesubpoints', 'report_evidencereporter')
         );
         $out .= '<table border="1" cellpadding="4" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
             . '<td width="45%">' . s(terms::get('competency')) . '</td>'
             . '<td width="35%">' . s(get_string('matrixquestions', 'report_evidencereporter')) . '</td>'
             . '<td width="20%">' . s(get_string('matrixlinked', 'report_evidencereporter')) . '</td></tr>';
         foreach ($competencies as $competency) {
-            $name = format_string($competency->shortname, true, ['escape' => false]);
+            $name = $wordings[(int) $competency->id];
             $label = trim((string) $competency->idnumber) !== '' && $competency->idnumber !== $name
                 ? $competency->idnumber . ' ' . $name : $name;
             $numbers = $this->matrix[(int) $competency->id] ?? [];

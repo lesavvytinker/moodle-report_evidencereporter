@@ -2553,6 +2553,7 @@ $string['scopeshow'] = 'Show';
 $string['scopetemplate'] = 'from template: {$a}';
 $string['scopewithevidence'] = '{$a} with evidence';
 $string['score'] = 'Score';
+$string['seesubpoints'] = '(see sub-points)';
 $string['settings_adjustmentdetail'] = 'Show adjustments';
 $string['settings_adjustmentdetail_desc'] = 'Full shows each penalty with its grade and feedback, the calculation, and flags academic integrity penalties. "Adjusted" only shows the final result marked as adjusted, without reasons, e.g. if documents go to people who shouldn\'t see misconduct findings.';
 $string['settings_adjustmentdetail_flag'] = 'Final result marked "Adjusted", no reasons';
