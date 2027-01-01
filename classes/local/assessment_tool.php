@@ -40,6 +40,9 @@ class assessment_tool {
     /** @var bool Whether the PC matrix took the place of the criteria table. */
     private bool $pcmatrix = false;
 
+    /** @var stdClass[] An assignment's tasks. */
+    private array $tasks = [];
+
     /**
      * Constructor.
      *
@@ -168,7 +171,8 @@ class assessment_tool {
         }
 
         // How it's judged.
-        $html .= $this->pcmatrix_html($instance, $competencies)
+        $html .= $this->tasks_html()
+            . $this->pcmatrix_html($instance, $competencies)
             . $this->grading_html()
             . $this->checklist_html($instance, $sat, $nys)
             . $this->workshop_html($instance);
@@ -360,15 +364,45 @@ class assessment_tool {
      * @return bool
      */
     private function uses_pcmatrix(stdClass $instance): bool {
-        global $DB;
-        return $this->cm->modname === 'assign'
-            && \core_component::get_component_directory('assignfeedback_pcmatrix') !== null
-            && $DB->record_exists_select(
-                'assign_plugin_config',
-                "assignment = :assignment AND plugin = 'pcmatrix' AND subtype = 'assignfeedback' AND name = 'enabled' AND "
-                    . $DB->sql_compare_text('value') . " = '1'",
-                ['assignment' => $instance->id]
-            );
+        return $this->cm->modname === 'assign' && assignment_tasks::uses_pcmatrix((int) $instance->id);
+    }
+
+    /**
+     * An assignment's tasks, each with the criteria it shows, and review notes for what doesn't add up.
+     *
+     * @return string HTML
+     */
+    private function tasks_html(): string {
+        $this->tasks = $this->cm->modname === 'assign' ? assignment_tasks::get((int) $this->cm->id) : [];
+        if (!$this->tasks) {
+            return '';
+        }
+        $this->reviewnotes = array_merge($this->reviewnotes, array_values(assignment_tasks::problems((int) $this->cm->id)));
+        $labels = checklist_mappings::labels(array_merge([], ...array_column($this->tasks, 'competencyids')));
+        $out = '<h2>' . s(get_string('tasks', 'report_evidencereporter')) . '</h2>'
+            . '<table border="1" cellpadding="4" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
+            . '<td width="40%">' . s(get_string('mmtask', 'report_evidencereporter')) . '</td>'
+            . '<td width="60%">' . s(terms::str('taskcompetencies')) . '</td></tr>';
+        foreach ($this->tasks as $task) {
+            $names = array_intersect_key($labels, array_flip($task->competencyids));
+            $out .= '<tr nobr="true"><td width="40%">' . s($task->label) . '</td><td width="60%">'
+                . ($names ? implode('<br>', array_map('s', $names)) : $this->notset()) . '</td></tr>';
+        }
+        return $out . '</table>';
+    }
+
+    /**
+     * The tasks a criterion is shown in, for under its name.
+     *
+     * @param int $competencyid
+     * @return string HTML, empty when the assignment has no tasks or none shows it
+     */
+    private function task_numbers(int $competencyid): string {
+        $tasks = array_filter($this->tasks, fn($task) => in_array($competencyid, $task->competencyids, true));
+        return $tasks ? '<br><small style="color:#5f6b76;">' . s(implode(', ', array_map(
+            fn($task) => assignment_tasks::number_label($task->number),
+            $tasks
+        ))) . '</small>' : '';
     }
 
     /**
@@ -395,8 +429,8 @@ class assessment_tool {
             . '<td width="40%">' . s(terms::get('competency')) . '</td>'
             . '<td width="22%">' . s(get_string('result', 'report_evidencereporter')) . '</td>'
             . '<td width="38%">' . s(get_string('evidenceandcomment', 'report_evidencereporter')) . '</td></tr>';
-        foreach ($competencies as $label) {
-            $out .= '<tr nobr="true"><td width="40%">' . s($label) . '</td><td width="22%">'
+        foreach ($competencies as $id => $label) {
+            $out .= '<tr nobr="true"><td width="40%">' . s($label) . $this->task_numbers($id) . '</td><td width="22%">'
                 . $this->boxes($met, $notyet, '<br>') . '</td><td width="38%"></td></tr>';
         }
         return $out . '</table>';
@@ -585,8 +619,8 @@ class assessment_tool {
             . '<td width="45%">' . s(terms::get('competency')) . '</td>'
             . '<td width="25%">' . s(get_string('result', 'report_evidencereporter')) . '</td>'
             . '<td width="30%">' . s(get_string('comment', 'report_evidencereporter')) . '</td></tr>';
-        foreach ($competencies as $label) {
-            $out .= '<tr nobr="true"><td width="45%">' . s($label) . '</td><td width="25%">'
+        foreach ($competencies as $id => $label) {
+            $out .= '<tr nobr="true"><td width="45%">' . s($label) . $this->task_numbers($id) . '</td><td width="25%">'
                 . $this->boxes($sat, $nys, '<br>') . '</td><td width="30%"></td></tr>';
         }
         return $out . '</table>';

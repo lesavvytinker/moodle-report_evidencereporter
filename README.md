@@ -275,7 +275,9 @@ Filter by category and status, and schedule it to email support staff each week.
 
 ## Mapping matrix
 
-**Mapping matrix** (course navigation, for course builders and assessors) shows, for each unit the course delivers, every element and criterion down the side (and performance or knowledge evidence, if set up as competencies), every assessment task across the top, and where each is assessed. It's built from the competencies linked in each activity's settings, and, with Question competencies, from each quiz question (shown as Q3, Q7…), so nothing extra needs typing in.
+**Mapping matrix** (course navigation, for course builders and assessors) shows, for each unit the course delivers, every element and criterion down the side (and performance or knowledge evidence, if set up as competencies), every assessment task across the top, and where each is assessed. It's built from the competencies linked in each activity's settings, and, with Question competencies, from each quiz question (shown as Q3, Q7…).
+
+An assignment's tasks can be mapped too, from **More > Map tasks to competencies** on the assignment: the matrix then shows Task 1, Task 2… in its column. Mapping a task links the assignment to the competency. If they stop matching, the matrix shows *(not linked)* or *(no task)*.
 
 - ✓ means linked directly; *via unit* means the activity is linked to the whole unit or a level above, not to that row.
 - Criteria no task assesses are highlighted and counted as **gaps**; a unit or element counts as assessed when anything under it is.

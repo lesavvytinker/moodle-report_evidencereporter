@@ -31,7 +31,7 @@ use cm_info;
  */
 class tool_fingerprint {
     /** @var string[] The parts, in the order they're listed. */
-    public const PARTS = ['instructions', 'grade', 'gradingform', 'competencies'];
+    public const PARTS = ['instructions', 'grade', 'gradingform', 'competencies', 'tasks'];
 
     /**
      * Fingerprints of each part as the tool is now.
@@ -45,6 +45,7 @@ class tool_fingerprint {
             'grade' => self::hash(self::grade($cm)),
             'gradingform' => self::hash(self::gradingform($cm)),
             'competencies' => self::hash(self::competencies($cm)),
+            'tasks' => self::hash(self::tasks($cm)),
         ];
     }
 
@@ -57,6 +58,8 @@ class tool_fingerprint {
      */
     public static function changed(cm_info $cm, array $reviewed): array {
         $now = self::parts($cm);
+        // Reviewed before tasks could be mapped: there were none.
+        $reviewed += ['tasks' => self::hash([])];
         $changed = [];
         foreach (self::PARTS as $part) {
             if (isset($reviewed[$part]) && $reviewed[$part] !== $now[$part]) {
@@ -74,6 +77,19 @@ class tool_fingerprint {
      */
     public static function describe(array $parts): string {
         return implode(', ', array_map(fn($p) => get_string('toolpart_' . $p, 'report_evidencereporter'), $parts));
+    }
+
+    /**
+     * An assignment's tasks and the competencies each one shows.
+     *
+     * @param cm_info $cm
+     * @return array
+     */
+    private static function tasks(cm_info $cm): array {
+        return $cm->modname !== 'assign' ? [] : array_values(array_map(function (\stdClass $task): array {
+            sort($task->competencyids);
+            return [$task->name, $task->competencyids];
+        }, assignment_tasks::get((int) $cm->id)));
     }
 
     /**

@@ -35,6 +35,8 @@ class restore_report_evidencereporter_plugin extends restore_plugin {
             new restore_path_element('evidencereporter_feedbackfor', $this->get_pathfor('/feedbackfor')),
             new restore_path_element('evidencereporter_origin', $this->get_pathfor('/origin')),
             new restore_path_element('evidencereporter_clmap', $this->get_pathfor('/clmaps/clmap')),
+            new restore_path_element('evidencereporter_task', $this->get_pathfor('/tasks/task')),
+            new restore_path_element('evidencereporter_taskmap', $this->get_pathfor('/tasks/task/taskmaps/taskmap')),
         ];
     }
 
@@ -150,6 +152,48 @@ class restore_report_evidencereporter_plugin extends restore_plugin {
             'usermodified' => (int) $USER->id,
             'timecreated' => $now,
         ]);
+    }
+
+    /**
+     * An assignment's task.
+     *
+     * @param array|stdClass $data
+     */
+    public function process_evidencereporter_task($data) {
+        global $DB, $USER;
+        $data = (object) $data;
+        $now = time();
+        $newid = $DB->insert_record('report_evidencereporter_task', [
+            'cmid' => (int) $this->task->get_moduleid(),
+            'name' => (string) $data->name,
+            'sortorder' => (int) $data->sortorder,
+            'usermodified' => (int) $USER->id,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        $this->set_mapping('evidencereporter_task', $data->id, $newid);
+    }
+
+    /**
+     * A competency a task shows: found by ID number, as Moodle does for the assignment's own links.
+     *
+     * @param array|stdClass $data
+     */
+    public function process_evidencereporter_taskmap($data) {
+        global $DB, $USER;
+        $data = (object) $data;
+        $taskid = (int) $this->get_new_parentid('evidencereporter_task');
+        $competencyid = (int) $DB->get_field_sql(
+            'SELECT c.id
+               FROM {competency} c
+               JOIN {competency_framework} f ON f.id = c.competencyframeworkid
+              WHERE c.idnumber = ? AND f.idnumber = ?',
+            [$data->idnumber, $data->frameworkidnumber]
+        );
+        if ($taskid && $competencyid) {
+            $DB->insert_record('report_evidencereporter_tkmap', ['taskid' => $taskid, 'competencyid' => $competencyid,
+                'usermodified' => (int) $USER->id, 'timecreated' => time()]);
+        }
     }
 
     /**

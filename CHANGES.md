@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.88.0 (2027-01-02)
+- **Map an assignment's tasks to competencies.** On an assignment, **More > Map tasks to competencies** lists its tasks
+  and the competencies each one shows, the way quiz questions and checklist items are mapped. Saving links the assignment
+  to them too, so there's no need to add them in its settings (with PC matrix feedback, set to *Do nothing*, as the matrix
+  records the evidence itself). Only the lowest-level competencies are offered.
+- **Flagged when the two don't match:** a task mapped to a competency the assignment isn't linked to, a linked competency
+  no task shows, or a task with none. Shown on that page, in the mapping matrix, the blank assessor guide's review notes
+  and the pre-use review. Assignments without tasks aren't affected.
+- The mapping matrix shows "Task 2" in the assignment's column. The blank assessor guide lists the tasks and what each one
+  shows, and names the tasks beside each criterion.
+- Task mappings come across in a backup and restore, and the Rollover check compares them with the original. Changing
+  them after a pre-use review flags the tool as changed.
+- The assignment is still marked as a whole. An assignment locked against changes can't be mapped either.
+
 ## 0.87.0 (2027-01-01)
 - **Criteria show their full wording, from the competency's description**, in the mapping matrix (page, PDF and downloads),
   the evidence summary, evidence packs and the blank assessor guide. Before, they showed the title, which is often cut off

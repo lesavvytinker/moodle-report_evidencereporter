@@ -196,8 +196,8 @@ function report_evidencereporter_coursemodule_edit_post_actions($data, $course) 
 }
 
 /**
- * Add "Assessor guide", "Reasonable adjustments" and, on checklists, "Map items to competencies" to the activity's
- * navigation (the More menu).
+ * Add "Assessor guide", "Reasonable adjustments" and, on checklists and assignments, "Map items to competencies" or "Map
+ * tasks to competencies" to the activity's navigation (the More menu).
  *
  * @param navigation_node $navigation
  * @param cm_info $cm
@@ -243,6 +243,17 @@ function report_evidencereporter_extend_navigation_module($navigation, $cm) {
             navigation_node::TYPE_SETTING,
             null,
             'evidencereporterchecklistmap',
+            new pix_icon('i/competencies', '')
+        );
+    }
+    // Assignments: map each task to the competencies it shows.
+    if ($cm->modname === 'assign' && \report_evidencereporter\local\assignment_tasks::can_manage($context)) {
+        $navigation->add(
+            get_string('taskmap', 'report_evidencereporter'),
+            new moodle_url('/report/evidencereporter/taskmap.php', ['cmid' => $cm->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'evidencereportertaskmap',
             new pix_icon('i/competencies', '')
         );
     }

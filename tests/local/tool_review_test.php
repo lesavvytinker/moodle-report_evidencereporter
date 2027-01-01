@@ -95,8 +95,8 @@ final class tool_review_test extends \advanced_testcase {
         $this->assertTrue($facts['instructions']['ok']);
         $this->assertFalse($facts['resources']['ok']);
         foreach (tool_review::CHECKS as $keys) {
-            // Only for group assignments.
-            foreach (array_diff($keys, ['individual']) as $key) {
+            // Only for group assignments, and assignments with tasks.
+            foreach (array_diff($keys, ['individual', 'tasks']) as $key) {
                 $this->assertArrayHasKey($key, $facts);
             }
         }

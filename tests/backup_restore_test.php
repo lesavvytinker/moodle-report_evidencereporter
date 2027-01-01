@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace report_evidencereporter;
 
+use report_evidencereporter\local\assignment_tasks;
 use report_evidencereporter\local\checklist_mappings;
 use report_evidencereporter\local\feedback_surveys;
 use report_evidencereporter\local\rollover;
@@ -241,5 +242,32 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame('Greets client', $DB->get_field('checklist_item', 'displaytext', ['id' => $map->itemid]));
         $this->assertSame((int) $copy->instance, (int) $DB->get_field('checklist_item', 'checklist', ['id' => $map->itemid]));
         $this->assertEquals($d->criterion->get('id'), $map->competencyid);
+    }
+
+    /**
+     * An assignment's tasks come across with what they show, for the rollover check; the copy still carries the review.
+     */
+    public function test_assignment_tasks_restored(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $d = $this->reviewed_course();
+        $criterion = (int) $d->criterion->get('id');
+        assignment_tasks::save((int) $d->assign->cmid, [
+            ['id' => 0, 'name' => 'Listen', 'competencyids' => [$criterion]],
+            ['id' => 0, 'name' => 'Review', 'competencyids' => []],
+        ]);
+        $t2 = $this->backup_and_restore($d->course);
+        $copy = array_values(get_fast_modinfo($t2)->get_instances_of('assign'))[0];
+        $tasks = array_values(assignment_tasks::get((int) $copy->id));
+        $this->assertSame(['Task 1: Listen', 'Task 2: Review'], array_column($tasks, 'label'));
+        $this->assertSame([$criterion], $tasks[0]->competencyids);
+        $this->assertSame([], assignment_tasks::checks((int) $copy->id)->notlinked);
+        $this->assertCount(2, assignment_tasks::get((int) $d->assign->cmid));
+        $row = rollover::check($t2)->rows[(int) $copy->id];
+        $this->assertSame(rollover::OK, $row->checks['checklist'][0]);
+
+        assignment_tasks::save((int) $copy->id, []);
+        $row = rollover::check($t2)->rows[(int) $copy->id];
+        $this->assertSame(rollover::MISSING, $row->checks['checklist'][0]);
     }
 }
