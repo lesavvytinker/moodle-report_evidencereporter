@@ -72,7 +72,7 @@ if ($download) {
         'learnerid' => 0, 'learners' => 0, 'description' => '', 'redactname' => 0, 'redactusername' => 0,
         'redactstaff' => 0, 'includefeedback' => 0, 'filename' => '', 'filesize' => 0, 'sha256' => '',
         'manifestsha256' => '', 'sentto' => '']));
-    \core\dataformat::download_data(
+    \report_evidencereporter\local\pdf_document::download_data(
         clean_filename($str('exportregister') . ' ' . userdate(time(), '%Y-%m-%d')),
         $download,
         $columns,

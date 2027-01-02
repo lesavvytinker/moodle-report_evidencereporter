@@ -210,7 +210,7 @@ final class configurable_test extends \advanced_testcase {
         $this->assertStringContainsString('Provider 12345', $readme);
         $this->assertStringContainsString('Confidential: for audit use only', $readme);
         $summary = $pack->get_rendered_html()[0];
-        $this->assertStringContainsString('Example Institute<br>Provider 12345', $summary);
+        $this->assertStringContainsString("Example Institute\nProvider 12345", $summary);
         $this->assertStringContainsString('<strong>Assessor declaration</strong>', $summary);
         $this->assertStringContainsString('I confirm this evidence is valid and sufficient.', $summary);
         $this->assertStringContainsString('Confidential: for audit use only', $summary);

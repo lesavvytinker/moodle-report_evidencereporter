@@ -463,6 +463,7 @@ class mapping_matrix {
         $title = $str('mmtitle') . ': ' . scope::unit_label($matrix->unit);
         $html = '<h1>' . s($title) . '</h1><p>' . s($coursename) . ' &middot; '
             . s($str('mmgenerated', dates::datetime(time()))) . '</p>' . self::html($matrix, true);
-        return evidence_pack::render_pdf($title, pdf_style::apply(evidence_pack::branded_html($html)), 'L');
+        $html = str_replace(['<table ', '<tr '], ['<table cellpadding="3" ', '<tr nobr="true" '], $html);
+        return pdf_document::render($title, pdf_style::apply($html), 'L');
     }
 }

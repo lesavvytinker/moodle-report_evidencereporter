@@ -1014,59 +1014,12 @@ class evidence_pack {
      * @return string PDF bytes
      */
     public function html_to_pdf(string $title, string $html): string {
-        $html = pdf_style::apply(self::branded_html($html));
+        $html = pdf_style::apply($html);
         if (defined('PHPUNIT_TEST') && PHPUNIT_TEST) {
-            $this->renderedhtml[] = $html;
+            // With the header and footer that each page gets.
+            $this->renderedhtml[] = s(pdf_document::header_text()) . $html . s(branding::get_footer());
         }
-        return self::render_pdf($title, $html);
-    }
-
-    /**
-     * HTML for a PDF with the organisation's name and header text at the top and footer text at the end. Images are
-     * removed: they need a logged-in browser.
-     *
-     * @param string $html
-     * @return string
-     */
-    public static function branded_html(string $html): string {
-        $html = preg_replace('/<img[^>]*>/i', '', $html);
-        return '<p style="color:#555555;font-size:8pt;">' . s(branding::get_orgname())
-            . (branding::get_header() !== '' ? '<br>' . nl2br(s(branding::get_header())) : '') . '</p>'
-            . $html
-            . (branding::get_footer() !== '' ? '<p style="color:#555555;font-size:8pt;">'
-                . nl2br(s(branding::get_footer())) . '</p>' : '');
-    }
-
-    /**
-     * Render HTML (from {@see branded_html()}) to a PDF, with the organisation's logo at the top.
-     *
-     * @param string $title
-     * @param string $html
-     * @param string $orientation P (portrait) or L (landscape)
-     * @return string PDF bytes
-     */
-    public static function render_pdf(string $title, string $html, string $orientation = 'P'): string {
-        global $CFG;
-        require_once($CFG->libdir . '/pdflib.php');
-        $pdf = new \pdf($orientation === 'L' ? 'L' : 'P');
-        $pdf->SetTitle($title);
-        $pdf->SetAuthor(branding::get_orgname());
-        $pdf->setPrintHeader(false);
-        $pdf->setPrintFooter(false);
-        $pdf->SetMargins(15, 15, 15);
-        $pdf->SetAutoPageBreak(true, 15);
-        $pdf->SetFont('freesans', '', 9);
-        $pdf->AddPage();
-        if ($logo = branding::get_logo()) {
-            try {
-                $pdf->Image('@' . $logo->get_content(), 15, 10, 0, 14, '', '', 'N', true);
-                $pdf->Ln(2);
-            } catch (\Throwable $e) {
-                debugging('Evidence Reporter: the logo could not be added to a PDF: ' . $e->getMessage(), DEBUG_DEVELOPER);
-            }
-        }
-        $pdf->writeHTML($html);
-        return $pdf->Output('', 'S');
+        return pdf_document::render($title, $html);
     }
 
     /**
