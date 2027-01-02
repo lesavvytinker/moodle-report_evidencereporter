@@ -155,7 +155,7 @@ class assessment_tool {
         // Reasonable adjustment.
         $html .= '<h2>' . s(get_string('tooladjustments', 'report_evidencereporter')) . '</h2>'
             . '<p>' . $this->text($details->adjustments) . '</p>'
-            . '<table border="1" cellpadding="6" width="100%"><tr><td><strong>'
+            . '<table border="1" cellpadding="6" width="100%" nobr="true"><tr><td><strong>'
             . s(terms::str('adjustmentsmade')) . '</strong><br><br><br><br></td></tr></table>';
         if ($details->adjustments === '') {
             $this->reviewnotes[] = get_string('reviewnote_noadjustments', 'report_evidencereporter');
@@ -182,11 +182,11 @@ class assessment_tool {
 
         // Evidence seen, outcome across attempts, feedback and sign-off.
         $attempts = $this->attempts_allowed($instance);
-        $html .= '<h2>' . s(get_string('evidencecollected', 'report_evidencereporter')) . '</h2>'
+        $html .= '<div nobr="true"><h2>' . s(get_string('evidencecollected', 'report_evidencereporter')) . '</h2>'
             . '<p><small>' . s(terms::str('evidencecollected_help')) . '</small></p>'
-            . '<table border="1" cellpadding="6" width="100%"><tr><td><br><br><br><br></td></tr></table>'
-            . '<h2>' . s(get_string('outcomesummary', 'report_evidencereporter')) . '</h2>'
-            . '<table border="1" cellpadding="6" width="100%" nobr="true"><tr style="background-color:#e9ecef;font-weight:bold;">'
+            . '<table border="1" cellpadding="6" width="100%"><tr><td><br><br><br><br></td></tr></table></div>'
+            . '<div nobr="true"><h2>' . s(get_string('outcomesummary', 'report_evidencereporter')) . '</h2>'
+            . '<table border="1" cellpadding="6" width="100%"><tr style="background-color:#e9ecef;font-weight:bold;">'
             . '<td width="20%">' . s(get_string('attemptnumber', 'report_evidencereporter')) . '</td>'
             . '<td width="20%">' . s(get_string('date')) . '</td>'
             . '<td width="35%">' . s(get_string('attemptresult', 'report_evidencereporter')) . '</td>'
@@ -195,16 +195,16 @@ class assessment_tool {
             $html .= '<tr><td width="20%">' . $i . '</td><td width="20%"></td><td width="35%">'
                 . $this->boxes($sat, $nys) . '</td><td width="25%"></td></tr>';
         }
-        $html .= '</table>'
-            . '<h2>' . s(terms::str('generalfeedback')) . '</h2>'
-            . '<table border="1" cellpadding="6" width="100%"><tr><td><br><br><br><br><br><br></td></tr></table>'
-            . '<h2>' . s(get_string('signoff', 'report_evidencereporter')) . '</h2>'
-            . '<table border="1" cellpadding="6" width="100%" nobr="true">'
+        $html .= '</table></div>'
+            . '<div nobr="true"><h2>' . s(terms::str('generalfeedback')) . '</h2>'
+            . '<table border="1" cellpadding="6" width="100%"><tr><td><br><br><br><br><br><br></td></tr></table></div>'
+            . '<div nobr="true"><h2>' . s(get_string('signoff', 'report_evidencereporter')) . '</h2>'
+            . '<table border="1" cellpadding="6" width="100%">'
             . '<tr><td colspan="3" width="100%"><strong>' . s(get_string('taskoutcome', 'report_evidencereporter'))
             . '</strong>: ' . $this->boxes($sat, $nys) . '</td></tr>'
             . $this->signature_row(terms::str('assessordeclaration'))
             . $this->signature_row(terms::str('learnerdeclaration'))
-            . '</table>';
+            . '</table></div>';
 
         if ($this->reviewnotes) {
             $html .= '<h2>' . s(get_string('reviewnotes', 'report_evidencereporter')) . '</h2>'

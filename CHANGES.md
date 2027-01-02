@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.89.0 (2027-01-02)
+- **Every PDF has the same header and footer on every page.** The logo, organisation name and header text are at the top,
+  and the footer text and page number ("Page 2 of 6") at the bottom. Before, the logo and text were only on the first page
+  and the footer text only after the last line. Covers assessor guides, evidence packs and attempt records, mapping
+  matrices and validation reports.
+- Choosing PDF when downloading the validation schedule, improvement register, export register or an SMS reconciliation
+  gives the same header and footer, a title, and wider columns for longer text.
+- Assessor guides: headings such as *Sign-off* stay with the box below them, and boxes aren't split across two pages. Guides
+  for other activities no longer say "quiz" about the description and grade to pass.
+- Ticks show in the mapping matrix PDF (they came out as an empty box).
+
 ## 0.88.1 (2027-01-02)
 - **Map tasks to competencies:** each task's label can be changed, e.g. to Part A or Question 1. It starts as Task 1,
   Task 2 and so on, and new ones carry on from the last (Part B after Part A). The matrix, assessor guide and Mapping

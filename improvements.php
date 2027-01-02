@@ -120,7 +120,12 @@ if ($download) {
         'effectivenote' => $i->effectivenote,
         'reviewed' => $i->timereviewed ? $userlink($i->reviewedby) . ', ' . dates::date($i->timereviewed) : '',
     ], $items);
-    \core\dataformat::download_data(clean_filename($str('ciregister') . ' ' . date('Y-m-d')), $download, $columns, $rows);
+    \report_evidencereporter\local\pdf_document::download_data(
+        clean_filename($str('ciregister') . ' ' . date('Y-m-d')),
+        $download,
+        $columns,
+        $rows
+    );
     die;
 }
 

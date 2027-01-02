@@ -70,7 +70,7 @@ class validation_report {
      * @return string PDF bytes
      */
     public function build_pdf(): string {
-        return evidence_pack::render_pdf($this->get_title(), pdf_style::apply(evidence_pack::branded_html($this->build_html())));
+        return pdf_document::render($this->get_title(), pdf_style::apply($this->build_html()));
     }
 
     /**

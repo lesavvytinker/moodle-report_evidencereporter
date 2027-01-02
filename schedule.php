@@ -93,7 +93,7 @@ if ($download && $categoryid) {
         ];
     }
     $name = clean_filename($str('schedule') . ' ' . core_course_category::get($categoryid)->get_formatted_name());
-    \core\dataformat::download_data($name, $download, $columns, $data);
+    \report_evidencereporter\local\pdf_document::download_data($name, $download, $columns, $data);
     die;
 }
 

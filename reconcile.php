@@ -77,7 +77,7 @@ if ($download && $runid) {
     if ($lines === null) {
         redirect($url, $str('recexpired'), null, \core\output\notification::NOTIFY_WARNING);
     }
-    \core\dataformat::download_data(
+    \report_evidencereporter\local\pdf_document::download_data(
         clean_filename($str('reconcile') . ' ' . userdate(time(), '%Y-%m-%d')),
         $download,
         $columns(),
