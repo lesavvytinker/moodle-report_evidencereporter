@@ -154,6 +154,15 @@ class rollover {
                     : ($maps ? self::OK : self::WARN),
                     $sourcemaps !== null ? $str('rolloverof', (object) ['n' => $maps, 'of' => $sourcemaps]) : (string) $maps];
             }
+            // Task mappings (assignments with tasks, here or in the source).
+            if ($cm->modname === 'assign') {
+                $maps = assignment_tasks::count((int) $cmid);
+                $sourcemaps = $sourcecm ? assignment_tasks::count((int) $sourcecm->id) : 0;
+                if ($maps || $sourcemaps) {
+                    $row->checks['checklist'] = [$maps < $sourcemaps ? self::MISSING : self::OK, $sourcemaps
+                        ? $str('rolloverof', (object) ['n' => $maps, 'of' => $sourcemaps]) : (string) $maps];
+                }
+            }
             $row->status = self::worst(array_column($row->checks, 0));
             $result->counts[$row->status]++;
             $result->rows[(int) $cmid] = $row;

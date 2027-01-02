@@ -35,7 +35,7 @@ class tool_review {
 
     /** @var array check => facts shown beside it, in order. */
     public const CHECKS = [
-        'validity' => ['competencies', 'unitcoverage', 'uncovered'],
+        'validity' => ['competencies', 'tasks', 'unitcoverage', 'uncovered'],
         'sufficiency' => ['onlysource', 'gradepass'],
         'authenticity' => ['statement', 'submissiontypes', 'individual'],
         'currency' => ['toolversion', 'reviewdate', 'lastchanged'],
@@ -120,6 +120,18 @@ class tool_review {
             (bool) $coverage->linked,
             $coverage->linked
         );
+        if ($tasks = $cm->modname === 'assign' ? assignment_tasks::get((int) $cm->id) : []) {
+            $labels = checklist_mappings::labels(array_merge([], ...array_column($tasks, 'competencyids')));
+            $facts['tasks'] = $fact(
+                'tasks',
+                $str('toolfactcount', count($tasks)),
+                !assignment_tasks::problems((int) $cm->id),
+                array_map(fn($task) => $task->label . ' (' . (implode(', ', array_intersect_key(
+                    $labels,
+                    array_flip($task->competencyids)
+                )) ?: $str('toolfactnone')) . ')', $tasks)
+            );
+        }
         $unitlines = [];
         foreach ($coverage->units as $unit) {
             $unitlines[] = $str('toolfactunitline', $unit);

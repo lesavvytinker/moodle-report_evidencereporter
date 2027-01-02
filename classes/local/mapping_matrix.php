@@ -52,7 +52,7 @@ class mapping_matrix {
      * @return stdClass unit, rows (id, parentid, idnumber, name, depth, leaf, cells (cmid => DIRECT|INHERITED|null),
      *     questions (cmid => string[]), covered (bool: it or something under it is assessed), direct (int)),
      *     tasks (cmid, name, modname, version, instructions, conditions, url,
-     *     hidden), gaps (int)
+     *     hidden, parts (string[], an assignment's own tasks)), gaps (int)
      */
     public static function build(int $courseid, int $unitid): stdClass {
         global $DB;
@@ -89,6 +89,26 @@ class mapping_matrix {
                 $questions[$cmid][$competencyid] = array_merge($questions[$cmid][$competencyid] ?? [], $labels);
             }
         }
+        // Assignments' tasks mapped to the competencies ("Task 2"), flagged where the task and the assignment's own
+        // link don't match.
+        $assignmenttasks = assignment_tasks::for_matrix($courseid, $ids);
+        $tasklabels = [];
+        foreach (array_unique(array_merge(array_keys($linked), array_keys($assignmenttasks))) as $cmid) {
+            if (!$labels = array_column(assignment_tasks::get((int) $cmid), 'label')) {
+                continue;
+            }
+            $tasklabels[$cmid] = $labels;
+            $mapped = $assignmenttasks[$cmid] ?? [];
+            foreach (array_keys($mapped + ($linked[$cmid] ?? [])) as $competencyid) {
+                $text = implode(', ', $mapped[$competencyid] ?? []);
+                if ($text === '') {
+                    $text = get_string('mmnotask', 'report_evidencereporter');
+                } else if (!isset($linked[$cmid][$competencyid])) {
+                    $text = get_string('mmtasknotlinked', 'report_evidencereporter', $text);
+                }
+                $questions[$cmid][$competencyid] = [$text];
+            }
+        }
         foreach ($questions as $cmid => $bycomp) {
             $linked[$cmid] ??= [];
         }
@@ -110,6 +130,7 @@ class mapping_matrix {
                 'conditions' => trim(html_to_text((string) ($details->conditions ?? ''), 0, false)),
                 'url' => $cm->url ? $cm->url->out(false) : '',
                 'hidden' => !$cm->visible,
+                'parts' => $tasklabels[(int) $cm->id] ?? [],
             ];
         }
 
@@ -422,7 +443,8 @@ class mapping_matrix {
             $tasks->size = ['22%', '12%', '10%', '30%', '26%'];
         }
         foreach ($matrix->tasks as $task) {
-            $tasks->data[] = [s($task->name) . ($task->hidden ? ' (' . get_string('hidden', 'grades') . ')' : ''),
+            $tasks->data[] = [s($task->name) . ($task->hidden ? ' (' . get_string('hidden', 'grades') . ')' : '')
+                . ($task->parts ? '<br><span class="small">' . implode('<br>', array_map('s', $task->parts)) . '</span>' : ''),
                 s($task->modname), s($task->version), nl2br(s($task->instructions)), nl2br(s($task->conditions))];
         }
         $out .= \html_writer::table($tasks);

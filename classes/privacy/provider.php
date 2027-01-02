@@ -189,6 +189,15 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'usermodified' => 'privacy:metadata:clmap:usermodified',
             'timecreated' => 'privacy:metadata:clmap:timecreated',
         ], 'privacy:metadata:clmap');
+        $collection->add_database_table(\report_evidencereporter\local\assignment_tasks::TABLE, [
+            'usermodified' => 'privacy:metadata:task:usermodified',
+            'timecreated' => 'privacy:metadata:task:timecreated',
+            'timemodified' => 'privacy:metadata:task:timemodified',
+        ], 'privacy:metadata:task');
+        $collection->add_database_table(\report_evidencereporter\local\assignment_tasks::MAPS, [
+            'usermodified' => 'privacy:metadata:tkmap:usermodified',
+            'timecreated' => 'privacy:metadata:tkmap:timecreated',
+        ], 'privacy:metadata:tkmap');
         $collection->add_database_table(\report_evidencereporter\local\notifications::LOG, [
             'userid' => 'privacy:metadata:nlog:userid',
             'kind' => 'privacy:metadata:nlog:kind',
@@ -1058,6 +1067,8 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             \report_evidencereporter\local\notifications::LOG => ['userid'],
             \report_evidencereporter\local\tool_details::TABLE => ['reviewrequestedby'],
             \report_evidencereporter\local\checklist_mappings::TABLE => ['usermodified'],
+            \report_evidencereporter\local\assignment_tasks::TABLE => ['usermodified'],
+            \report_evidencereporter\local\assignment_tasks::MAPS => ['usermodified'],
         ];
     }
 

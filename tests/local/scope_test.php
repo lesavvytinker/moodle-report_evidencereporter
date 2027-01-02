@@ -44,6 +44,7 @@ final class scope_test extends \advanced_testcase {
      * @return array framework, student, competencies by idnumber, core plan, electives plan, assignment cmid
      */
     private function setup_data(): array {
+        global $DB;
         $gen = $this->getDataGenerator();
         /** @var \core_competency_generator $cgen */
         $cgen = $gen->get_plugin_generator('core_competency');
@@ -81,6 +82,9 @@ final class scope_test extends \advanced_testcase {
         $electives = $cgen->create_plan(['userid' => $student->id, 'name' => 'Diploma electives',
             'status' => plan::STATUS_ACTIVE]);
         $cgen->create_plan_competency(['planid' => $electives->get('id'), 'competencyid' => $comps['ELEC1']->get('id')]);
+
+        // Plans are listed by when they changed: the same time for both, however long the setup takes.
+        $DB->set_field('competency_plan', 'timemodified', time(), ['userid' => $student->id]);
 
         // Evidence on a performance criterion, beneath the unit that's in the plan.
         $egen->create_evidence(['userid' => $student->id, 'competencyid' => $comps['CORE1.E1.PC1.1']->get('id'),

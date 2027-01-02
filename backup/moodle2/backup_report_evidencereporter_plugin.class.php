@@ -58,6 +58,26 @@ class backup_report_evidencereporter_plugin extends backup_plugin {
         $clmaps->add_child($clmap);
         $clmap->set_source_table('report_evidencereporter_clmap', ['cmid' => backup::VAR_MODID]);
 
+        // An assignment's tasks and the competencies each one shows (by ID number too, for restoring on another site).
+        $tasks = new backup_nested_element('tasks');
+        $task = new backup_nested_element('task', ['id'], ['heading', 'name', 'sortorder']);
+        $taskmaps = new backup_nested_element('taskmaps');
+        $taskmap = new backup_nested_element('taskmap', ['id'], ['idnumber', 'frameworkidnumber']);
+        $wrapper->add_child($tasks);
+        $tasks->add_child($task);
+        $task->add_child($taskmaps);
+        $taskmaps->add_child($taskmap);
+        $task->set_source_table('report_evidencereporter_task', ['cmid' => backup::VAR_MODID], 'sortorder, id');
+        $taskmap->set_source_sql(
+            'SELECT m.id, c.idnumber, f.idnumber AS frameworkidnumber
+               FROM {report_evidencereporter_tkmap} m
+               JOIN {competency} c ON c.id = m.competencyid
+               JOIN {competency_framework} f ON f.id = c.competencyframeworkid
+              WHERE m.taskid = ?
+           ORDER BY m.id',
+            [backup::VAR_PARENTID]
+        );
+
         $feedbackfor = new backup_nested_element('feedbackfor', ['id'], ['assesscmid']);
         $wrapper->add_child($feedbackfor);
         $feedbackfor->set_source_table('report_evidencereporter_fbk', ['cmid' => backup::VAR_MODID]);

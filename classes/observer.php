@@ -38,6 +38,7 @@ class observer {
         local\before_marking::delete_for_activity((int) $event->objectid);
         local\feedback_surveys::delete_for_activity((int) $event->objectid);
         local\checklist_mappings::delete_for_activity((int) $event->objectid);
+        local\assignment_tasks::delete_for_activity((int) $event->objectid);
         local\observations::delete_for_activity((int) $event->objectid);
         local\rollover::delete_for_activity((int) $event->objectid);
     }
