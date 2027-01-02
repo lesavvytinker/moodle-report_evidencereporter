@@ -277,14 +277,14 @@ Filter by category and status, and schedule it to email support staff each week.
 
 **Mapping matrix** (course navigation, for course builders and assessors) shows, for each unit the course delivers, every element and criterion down the side (and performance or knowledge evidence, if set up as competencies), every assessment task across the top, and where each is assessed. It's built from the competencies linked in each activity's settings, and, with Question competencies, from each quiz question (shown as Q3, Q7…).
 
-An assignment's tasks can be mapped too, from **More > Map tasks to competencies** on the assignment: the matrix then shows Task 1, Task 2… in its column. Mapping a task links the assignment to the competency. If they stop matching, the matrix shows *(not linked)* or *(no task)*.
+An assignment's tasks can be mapped too, from **More > Map tasks to competencies** on the assignment: the matrix then shows Task 1, Task 2… in its column. A label can be changed (Part A, Question 1), and a competency can go on more than one task: the matrix shows each of them (*Part 1, Part 2*), and the assignment still counts once. Mapping a task links the assignment to the competency. If they stop matching, the matrix shows *(not linked)* or *(no task)*.
 
 - ✓ means linked directly; *via unit* means the activity is linked to the whole unit or a level above, not to that row.
 - Criteria no task assesses are highlighted and counted as **gaps**; a unit or element counts as assessed when anything under it is.
 - Each task's tool version heads its column, and an **Assessment tasks** table lists each task's type, version, instructions for the assessor and assessment conditions (from Assessment tool details).
 - Download as a landscape PDF, or as CSV, Excel and other formats.
 
-Tip: make each assessment task its own activity. Moodle links competencies to a whole activity, so an assignment with Part A and Part B can't show which part covers which criterion.
+Tip: Moodle links competencies to a whole activity. Where an assignment has Part A and Part B, map its tasks so the matrix shows which part covers which criterion, or make each part its own activity.
 
 ## Credit transfer
 
